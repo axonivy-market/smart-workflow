@@ -122,6 +122,9 @@
       <plugin>
         <groupId>com.axonivy.ivy.ci</groupId>
         <artifactId>project-build-plugin</artifactId>
+        <configuration>
+          <skipComponentsReport>false</skipComponentsReport>
+        </configuration>
       </plugin>
     </plugins>
   </build>
