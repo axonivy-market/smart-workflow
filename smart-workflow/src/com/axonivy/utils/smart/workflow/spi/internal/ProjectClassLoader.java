@@ -8,8 +8,8 @@ public class ProjectClassLoader {
     return of(Project.current());
   }
 
-  public static ClassLoader of(Project pmv) {
-    return ch.ivyteam.ivy.java.project.ProjectClassLoader.of(pmv);
+  public static ClassLoader of(Project project) {
+    return ch.ivyteam.ivy.java.project.DesignProjectClassLoader.of(project);
   }
 
 }
