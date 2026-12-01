@@ -78,7 +78,6 @@
       <plugin>
         <groupId>com.axonivy.ivy.ci</groupId>
         <artifactId>project-build-plugin</artifactId>
-        <version>14.0.1</version>
         <extensions>true</extensions>
       </plugin>
       <plugin>
@@ -138,7 +137,6 @@
           <plugin>
             <groupId>com.axonivy.ivy.ci</groupId>
             <artifactId>project-build-plugin</artifactId>
-            <version>14.0.1</version>
             <executions>
               <execution>
                 <id>fetch-engine1</id>
