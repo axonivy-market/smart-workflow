@@ -12,6 +12,7 @@
     "name" : "prompt"
   }, {
     "name" : "governanceReport",
-    "type" : "com.axonivy.utils.smart.workflow.governance.history.entity.AiGovernanceReport"
+    "type" : "com.axonivy.utils.smart.workflow.governance.history.entity.AiGovernanceReport",
+    "modifiers" : [ ]
   } ]
 }

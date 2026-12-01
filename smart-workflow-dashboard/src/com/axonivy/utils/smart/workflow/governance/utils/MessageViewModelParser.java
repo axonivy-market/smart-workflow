@@ -28,7 +28,7 @@ public class MessageViewModelParser {
       return Map.of();
     }
     CacheKey cacheKey = new CacheKey(entry.getCaseUuid(), entry.getTaskUuid(), entry.getAgentId());
-    return cache.computeIfAbsent(cacheKey, key -> groupByRole(parseJson(entry.getMessagesJson(), cacheKey.taskUuid)));
+    return cache.computeIfAbsent(cacheKey, _ -> groupByRole(parseJson(entry.getMessagesJson(), cacheKey.taskUuid)));
   }
 
   private List<MessageViewModel> parseJson(String json, String taskUuid) {
@@ -38,7 +38,7 @@ public class MessageViewModelParser {
       for (ChatMessage msg : messages) {
         switch (msg) {
           case SystemMessage sm ->
-              result.add(new MessageViewModel(Role.SYSTEM, sm.text()));
+            result.add(new MessageViewModel(Role.SYSTEM, sm.text()));
           case UserMessage um -> {
             String text = um.contents().stream()
                 .filter(TextContent.class::isInstance)
@@ -48,10 +48,11 @@ public class MessageViewModelParser {
             result.add(new MessageViewModel(Role.USER, text));
           }
           case AiMessage am ->
-              result.add(new MessageViewModel(Role.ASSISTANT, am.text()));
+            result.add(new MessageViewModel(Role.ASSISTANT, am.text()));
           case ToolExecutionResultMessage tm ->
-              result.add(new MessageViewModel(Role.TOOL, formatToolMessage(tm)));
-          default -> { }
+            result.add(new MessageViewModel(Role.TOOL, formatToolMessage(tm)));
+          default -> {
+          }
         }
       }
       return result;
@@ -69,7 +70,8 @@ public class MessageViewModelParser {
     return Map.copyOf(messages.stream().collect(Collectors.groupingBy(MessageViewModel::getRole)));
   }
 
-  private record CacheKey(String caseUuid, String taskUuid, String agentId) {}
+  private record CacheKey(String caseUuid, String taskUuid, String agentId) {
+  }
 
   public enum Role {
     SYSTEM, USER, ASSISTANT, TOOL
