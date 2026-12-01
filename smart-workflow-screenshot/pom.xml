@@ -154,7 +154,6 @@
               </execution>
             </executions>
             <configuration>
-              <useLatestMinor>true</useLatestMinor>
               <skipDeploy>false</skipDeploy>
               <additionalVmArgs>
                 <arg>-Ddev.mode=true</arg>
