@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.demo.erp.util;
 
 import java.util.Map;
 
+import jakarta.enterprise.inject.Any;
 import jakarta.faces.component.UIComponent;
 import jakarta.faces.component.UIViewRoot;
 import jakarta.faces.context.FacesContext;
@@ -10,6 +11,7 @@ import jakarta.faces.convert.ConverterException;
 import jakarta.faces.convert.FacesConverter;
 
 @FacesConverter("pojoConverter")
+@Any
 public class PojoConverter implements Converter<Object> {
   private static final String UNIQUE_CONVERTER_IDENTIFIER = PojoConverter.class.getName();
   private static final String KEY_DELIMITER = ":::";
