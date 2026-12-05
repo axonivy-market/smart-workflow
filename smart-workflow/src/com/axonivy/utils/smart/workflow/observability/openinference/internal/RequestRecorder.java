@@ -1,7 +1,6 @@
 package com.axonivy.utils.smart.workflow.observability.openinference.internal;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +8,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.arize.semconv.trace.SemanticConventions;
+import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.data.message.AiMessage;
@@ -30,11 +30,13 @@ class RequestRecorder {
 
   private final String provider;
   private final String model;
+  private final ChatModelProvider impl;
   private final Map<String, Object> attributes = new LinkedHashMap<>();
 
-  public RequestRecorder(String provider, String model) {
+  public RequestRecorder(String provider, String model, ChatModelProvider impl) {
     this.provider = provider;
     this.model = model;
+    this.impl = impl;
   }
 
   Map<String, Object> handleRequest(AiServiceRequestIssuedEvent event, boolean hideInput) {
@@ -69,7 +71,7 @@ class RequestRecorder {
   private void invocationParams(AiServiceRequestIssuedEvent event) {
     var defaultParam = event.invocationContext().defaultRequestParameters();
 
-    Map<String, Object> invocationParams = new HashMap<>();
+    Map<String, Object> invocationParams = new LinkedHashMap<>();
     if (defaultParam.temperature() != null) {
       invocationParams.put(InvocationParams.TEMPERATURE, defaultParam.temperature());
     }
@@ -80,10 +82,11 @@ class RequestRecorder {
       invocationParams.put(InvocationParams.TOP_P, defaultParam.topP());
     }
     try {
+      invocationParams.putAll(impl.invocationParameters(defaultParam));
       attributes.put(SemanticConventions.LLM_INVOCATION_PARAMETERS,
           OpenInferenceCollector.objectMapper.writeValueAsString(invocationParams));
     } catch (Exception ex) {
-      Ivy.log().warn("Failed to serialize invocation parameters", ex);
+      Ivy.log().warn("Failed to record invocation parameters", ex);
     }
   }
 

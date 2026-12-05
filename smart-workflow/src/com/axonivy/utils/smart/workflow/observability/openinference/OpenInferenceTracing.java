@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import com.arize.semconv.trace.SemanticConventions;
 import com.axonivy.utils.smart.workflow.observability.AiListenerProvider;
+import com.axonivy.utils.smart.workflow.observability.AiListeners.AiProvider;
 import com.axonivy.utils.smart.workflow.observability.openinference.internal.GuardrailRecorder;
 import com.axonivy.utils.smart.workflow.observability.openinference.internal.OpenInferenceCollector;
 import com.axonivy.utils.smart.workflow.observability.openinference.internal.ToolCollector;
@@ -53,9 +54,9 @@ public class OpenInferenceTracing implements AiListenerProvider {
   private final Map<String, ToolExecution> toolExecutions = new ConcurrentHashMap<>();
   private record ToolExecution(Span<Void> span, ToolCollector collector) {}
 
-  public OpenInferenceTracing(String provider, String model) {
+  public OpenInferenceTracing(AiProvider provider) {
     this.options = MessageOptions.fromIvyVar();
-    this.collector = new OpenInferenceCollector(provider, model)
+    this.collector = new OpenInferenceCollector(provider)
         .hideInputMessages(options.hideInput())
         .hideOutputMessages(options.hideOutput());
   }
