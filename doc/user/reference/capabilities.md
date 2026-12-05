@@ -67,6 +67,22 @@ Two of these differ in ways that change how you design a process:
 
 **Anthropic** — the capability is applied for every model in the list above, including the 4.0 generation. Smart Workflow imposes no version gate; newer models are simply more reliable at producing schema-valid output.
 
+## Reasoning effort
+
+What each provider receives for the `Reasoning effort` of an agent. See [Agent Setup](../agent-setup.md#model) for how to set it. If it is empty, nothing is sent and the model's own default applies.
+
+| Provider | Setting | `None` | `Low` | `Medium` | `High` |
+| --- | --- | --- | --- | --- | --- |
+| **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
+
+- **Models that cannot reason** — such as `gpt-4.1` — ignore the setting. A warning is logged.
+- **Models that cannot stop reasoning** — such as `gpt-5` — use their lowest effort for `None`. A warning is logged.
+- **Unknown models** are treated like the newest models of the provider.
+
+Reasoning changes other settings of the same request:
+
+**OpenAI** — `Temperature` is not sent while the model reasons. From `gpt-5.6` on, models accept tools and reasoning together only through the Responses API, which Smart Workflow does not use. Choose `None` for agents with tools where the model supports it.
+
 ## Embedding
 
 Embedding support matters only for [RAG](../rag.md), where `AI.RAG.EmbeddingModel.Provider` accepts only a provider whose Embedding column is ticked — currently **OpenAI** and **Ollama**.
