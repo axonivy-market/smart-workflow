@@ -76,9 +76,10 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
 | **xAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
 | **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
+| **Ollama** | `think` | `false` | `true` | `true` | `true` |
 
 - **xAI** applies it to `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6` and `grok-4.7`. The `grok-4.20` models reject it, so they ignore it. A warning is logged.
-- **Models that cannot reason** — such as `gpt-4.1` or `gemini-2.0-flash` — ignore the setting. A warning is logged.
+- **Models that cannot reason** — such as `gpt-4.1` or `gemini-2.0-flash` — ignore the setting. A warning is logged. Ollama is the exception, see below.
 - **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
 - **Unknown models** are treated like the newest models of the provider. On Gemini and xAI, they ignore the setting instead.
 
@@ -87,6 +88,8 @@ Reasoning changes other settings of the same request:
 **OpenAI** — `Temperature` is not sent while the model reasons. From `gpt-5.6` on, models accept tools and reasoning together only through the Responses API, which Smart Workflow does not use. Choose `None` for agents with tools where the model supports it.
 
 **xAI** — `Temperature` and `Max output tokens` are still sent while the model reasons, and tools work together with reasoning.
+
+**Ollama** — you can pull any model, so `think` is sent for every model. A model that cannot think fails with `does not support thinking`. Leave the setting empty for it. `gpt-oss` always thinks and ignores the setting, because Ollama accepts only the levels `low`, `medium` and `high` for it.
 
 ## Embedding
 
