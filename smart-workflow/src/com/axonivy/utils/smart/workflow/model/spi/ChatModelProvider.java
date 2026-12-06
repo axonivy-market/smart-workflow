@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 
 public interface ChatModelProvider {
@@ -15,7 +14,7 @@ public interface ChatModelProvider {
   List<String> models();
   List<String> secretsVars();
 
-  default Map<String, Object> invocationParameters(ChatRequestParameters parameters) {
+  default Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) {
     return Map.of();
   }
 

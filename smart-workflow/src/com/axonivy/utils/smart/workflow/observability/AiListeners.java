@@ -1,10 +1,10 @@
 package com.axonivy.utils.smart.workflow.observability;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import com.axonivy.utils.smart.workflow.governance.history.listener.ChatHistoryListener;
-import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
 import com.axonivy.utils.smart.workflow.observability.customfields.CustomFieldTrackingListener;
 import com.axonivy.utils.smart.workflow.observability.openinference.OpenInferenceTracing;
 
@@ -26,9 +26,5 @@ public class AiListeners {
 
   public record ListenerCtxt(AiProvider provider, String agentName) {}
 
-  public record AiProvider(ChatModelProvider impl, String model) {
-    public String name() {
-      return impl.name();
-    }
-  }
+  public record AiProvider(String name, String model, Map<String, Object> providerParams) {}
 }

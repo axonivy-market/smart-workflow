@@ -16,7 +16,6 @@ import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModelName;
 import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
@@ -48,9 +47,9 @@ public class OpenAiModelProvider implements ChatModelProvider {
   }
 
   @Override
-  public Map<String, Object> invocationParameters(ChatRequestParameters parameters) {
+  public Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) {
     var params = new LinkedHashMap<String, Object>();
-    if (parameters instanceof OpenAiChatRequestParameters openAi) {
+    if (model.defaultRequestParameters() instanceof OpenAiChatRequestParameters openAi) {
       params.put(InvocationParams.REASONING_EFFORT, openAi.reasoningEffort());
       params.put(InvocationParams.MAX_COMPLETION_TOKENS, openAi.maxCompletionTokens());
       params.values().removeIf(Objects::isNull);

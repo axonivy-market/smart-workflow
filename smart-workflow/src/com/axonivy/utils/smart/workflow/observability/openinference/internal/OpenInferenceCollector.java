@@ -9,7 +9,6 @@ import java.util.stream.Stream;
 
 import com.arize.semconv.trace.SemanticConventions;
 import com.arize.semconv.trace.SemanticConventions.LLMProvider;
-import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
 import com.axonivy.utils.smart.workflow.observability.AiListeners.AiProvider;
 import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
 
@@ -35,7 +34,7 @@ public class OpenInferenceCollector {
 
   private final String provider;
   private final String model;
-  private final ChatModelProvider impl;
+  private final Map<String, Object> providerParams;
 
   private boolean hideInput = false;
   private boolean hideOutput = false;
@@ -43,7 +42,7 @@ public class OpenInferenceCollector {
   public OpenInferenceCollector(AiProvider provider) {
     this.provider = toOpenInferenceProvider(provider.name());
     this.model = provider.model();
-    this.impl = provider.impl();
+    this.providerParams = provider.providerParams();
   }
 
   private static String toOpenInferenceProvider(String provider) {
@@ -96,7 +95,7 @@ public class OpenInferenceCollector {
   }
 
   public void onRequest(AiServiceRequestIssuedEvent event) {
-    attributes.putAll(new RequestRecorder(provider, model, impl).handleRequest(event, hideInput));
+    attributes.putAll(new RequestRecorder(provider, model, providerParams).handleRequest(event, hideInput));
   }
 
   public void onResponse(ChatResponse response) {

@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 import com.arize.semconv.trace.SemanticConventions;
-import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.data.message.AiMessage;
@@ -30,13 +29,13 @@ class RequestRecorder {
 
   private final String provider;
   private final String model;
-  private final ChatModelProvider impl;
+  private final Map<String, Object> providerParams;
   private final Map<String, Object> attributes = new LinkedHashMap<>();
 
-  public RequestRecorder(String provider, String model, ChatModelProvider impl) {
+  public RequestRecorder(String provider, String model, Map<String, Object> providerParams) {
     this.provider = provider;
     this.model = model;
-    this.impl = impl;
+    this.providerParams = providerParams;
   }
 
   Map<String, Object> handleRequest(AiServiceRequestIssuedEvent event, boolean hideInput) {
@@ -81,12 +80,12 @@ class RequestRecorder {
     if (defaultParam.topP() != null) {
       invocationParams.put(InvocationParams.TOP_P, defaultParam.topP());
     }
+    invocationParams.putAll(providerParams);
     try {
-      invocationParams.putAll(impl.invocationParameters(defaultParam));
       attributes.put(SemanticConventions.LLM_INVOCATION_PARAMETERS,
           OpenInferenceCollector.objectMapper.writeValueAsString(invocationParams));
     } catch (Exception ex) {
-      Ivy.log().warn("Failed to record invocation parameters", ex);
+      Ivy.log().warn("Failed to serialize invocation parameters", ex);
     }
   }
 
