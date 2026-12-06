@@ -45,7 +45,7 @@ public class TestXAiLoader {
   void listModels() {
     assertThat(provider.models()).contains(
         "grok-4-1-fast",
-        "grok-4-1-mini");
+        "grok-4.3");
   }
 
   @Test
