@@ -4,12 +4,18 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.StructuredText;
+import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.StructuredText.Edit;
 
 public class PiiDetector {
+
+  static final Pattern PLACEHOLDER = Pattern.compile("\\[[A-Z][A-Z_]*_[0-9a-f]+\\]");
 
   public record MaskingResult(String maskedText, Map<String, String> placeholderToOriginal) {
     public boolean hasPii() {
@@ -23,11 +29,7 @@ public class PiiDetector {
     }
 
     Map<String, String> placeholderToOriginal = new LinkedHashMap<>();
-    String masked = text;
-
-    for (MaskingRule rule : PiiMaskingRuleRegistry.getRules()) {
-      masked = rule.mask(masked, placeholderToOriginal);
-    }
+    String masked = StructuredText.apply(text, plain -> maskingEdits(plain, placeholderToOriginal));
 
     return new MaskingResult(masked, Map.copyOf(placeholderToOriginal));
   }
@@ -36,13 +38,42 @@ public class PiiDetector {
     if (text == null || placeholderToOriginal == null || placeholderToOriginal.isEmpty()) {
       return text;
     }
-    List<Map.Entry<String, String>> entries = new ArrayList<>(placeholderToOriginal.entrySet());
-    Collections.reverse(entries);
-    String restored = text;
-    for (Map.Entry<String, String> entry : entries) {
-      restored = restored.replace(entry.getKey(), entry.getValue());
+    return StructuredText.apply(text, plain -> restoringEdits(plain, placeholderToOriginal));
+  }
+
+  /** Runs all masking rules on a plain text and returns what they replaced. */
+  private static List<Edit> maskingEdits(String text, Map<String, String> placeholderToOriginal) {
+    Map<String, String> found = new LinkedHashMap<>();
+    String masked = text;
+    for (MaskingRule rule : PiiMaskingRuleRegistry.getRules()) {
+      masked = rule.mask(masked, found);
     }
-    return restored;
+    placeholderToOriginal.putAll(found);
+
+    // locate each placeholder of the masked text in the original one
+    List<Edit> edits = new ArrayList<>();
+    Matcher placeholder = PLACEHOLDER.matcher(masked);
+    int original = 0;
+    int copied = 0;
+    while (placeholder.find()) {
+      original += placeholder.start() - copied;
+      copied = placeholder.end();
+      String value = found.get(placeholder.group());
+      if (value != null && text.startsWith(value, original)) {
+        edits.add(new Edit(original, original + value.length(), placeholder.group()));
+        original += value.length();
+      } else {
+        original += placeholder.group().length(); // placeholder-like text of the message itself
+      }
+    }
+    return edits;
+  }
+
+  private static List<Edit> restoringEdits(String text, Map<String, String> placeholderToOriginal) {
+    return PLACEHOLDER.matcher(text).results()
+        .filter(match -> placeholderToOriginal.containsKey(match.group()))
+        .map(match -> new Edit(match.start(), match.end(), placeholderToOriginal.get(match.group())))
+        .toList();
   }
 
   static boolean isValidCreditCard(String raw) {

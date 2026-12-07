@@ -111,7 +111,7 @@ For a single agent, select it in both the `Input guardrails` picker **and** the 
 
 > **Important:** Choosing it on only one side is worse than not using it at all.
 >
-> - Input only — the placeholders are never translated back, so raw `<TYPE_hash>` values reach the caller.
+> - Input only — the placeholders are never translated back, so raw `[TYPE_hash]` values reach the caller.
 > - Output only — the guardrail treats the model's reply as an input and **masks the response** rather than restoring it.
 
 #### What it detects
@@ -123,12 +123,28 @@ This guardrail uses regular expressions to find the values it should mask. There
 | `IP_ADDRESS` | IPv4 addresses, octet-range validated | IPv4 only — no IPv6 |
 | `MAC_ADDRESS` | `:` or `-` separated | |
 | `EMAIL` | Email addresses | |
-| `PHONE` | International numbers | Requires a `+` or `00` prefix; `555-123-4567` is not detected |
+| `PHONE` | International numbers | Requires a `+` or `00` prefix; `555-123-4567` is not detected. A number split across lines is only partly masked or missed |
 | `CREDIT_DEBIT_CARD_NUMBER` | 13–19 digits passing a Luhn check | Any Luhn-valid number matches, so invoice or serial numbers can false-positive |
 | `SSN` | US social security numbers | Requires a `-` or space separator; `123456789` is not detected |
 | `DATE_OF_BIRTH` | Day-first dates in `19xx`/`20xx` | `DD/MM/YYYY` only — `06/15/1990` is not detected |
 
-Tokens look like `<EMAIL_9f2c41ab77de>`: the type name plus a hash of the original value. The hash is a stable identifier, not something the model can reverse.
+Tokens look like `[EMAIL_9f2c41ab77de]`: the type name plus a hash of the original value (`[TYPE_hash]`). The hash is a stable identifier, not something the model can reverse. The same form is used in every format, and it needs no escaping in plain text, JSON, XML or HTML.
+
+#### JSON, XML and HTML
+
+A message may be a JSON, XML or HTML document, or contain such blocks within plain text. The values inside them are masked by their format, and only the masked part is rewritten:
+
+| Format | What is masked | Kept as it is |
+| --- | --- | --- |
+| JSON | String values and keys, with escapes such as `\n` decoded first. A message which is one quoted JSON string as a whole is decoded too. Numbers | Structure |
+| XML, HTML | Text and attribute values, with `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`, `&nbsp;`, `&commat;` and numeric entities decoded first | Tags, declarations, CDATA sections, comments, namespaces |
+| Anything else | The plain text, including blocks which cannot be parsed | |
+
+Other named entities, such as `&period;` or `&eacute;`, are not decoded, so personal data containing them may be missed or only partly masked.
+
+Comments, CDATA sections and tags are still checked as plain text, so personal data in them is masked too. A masked JSON number, such as a card number, is replaced by its bare placeholder, so that block is no longer valid JSON; restoring puts the number back as a number. DTDs are not processed and external entities are never resolved.
+
+When restoring the response, each value is escaped for the format around its placeholder.
 
 If a masked value does not come back in the response, [Troubleshooting](troubleshooting.md#the-agent-answered-but-not-as-expected) covers the usual cause.
 

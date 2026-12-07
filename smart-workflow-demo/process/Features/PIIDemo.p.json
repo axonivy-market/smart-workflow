@@ -1,0 +1,248 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/process.json",
+  "id" : "5C1A7E93D2B84F60",
+  "config" : {
+    "data" : "Features.PIIDemoData"
+  },
+  "elements" : [ {
+      "id" : "f0",
+      "type" : "RequestStart",
+      "name" : "PIIDemo",
+      "config" : {
+        "signature" : "piiDemo",
+        "request" : {
+          "name" : "PIIDemo"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 344, "y" : 232 }
+      },
+      "connect" : [
+        { "id" : "c1", "to" : "f1" }
+      ]
+    }, {
+      "id" : "f1",
+      "type" : "ProgramInterface",
+      "name" : "Call AI agent with PII in the message",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "\"Repeat the user message exactly as you received it. Do not change or fix anything.\"",
+          "inputGuardrails" : "PiiMaskingGuardrail",
+          "provider" : "",
+          "resultMapping" : "in.answer",
+          "query" : "\"{\\\"latestUserMessage\\\":\\\"My details:\\\\n+41 44 668 18 18\\\\n123-45-6789\\\\n192.168.1.10\\\\njohn.doe@acme.com\\\"}\"",
+          "outputGuardrails" : "PiiMaskingGuardrail",
+          "resultType" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 560, "y" : 232 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "c2", "to" : "f2" }
+      ]
+    }, {
+      "id" : "f2",
+      "type" : "Script",
+      "name" : "Log answer",
+      "config" : {
+        "output" : {
+          "code" : "ivy.log.info(\"Echoed: \" + in.answer);"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 784, "y" : 232 }
+      },
+      "connect" : [
+        { "id" : "c3", "to" : "f3" }
+      ]
+    }, {
+      "id" : "f3",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 1008, "y" : 232 }
+      }
+    }, {
+      "id" : "f10",
+      "type" : "RequestStart",
+      "name" : "PIIDemoXml",
+      "config" : {
+        "signature" : "piiDemoXml",
+        "request" : {
+          "name" : "PIIDemoXml"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 344, "y" : 432 }
+      },
+      "connect" : [
+        { "id" : "c10", "to" : "f11" }
+      ]
+    }, {
+      "id" : "f11",
+      "type" : "ProgramInterface",
+      "name" : "Call AI agent with PII in XML",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "\"Repeat the user message exactly as you received it. Do not change or fix anything.\"",
+          "inputGuardrails" : "PiiMaskingGuardrail",
+          "provider" : "",
+          "resultMapping" : "in.answer",
+          "query" : "\"<customer><email>john.doe@acme.com</email><phone>+41 44 668 18 18</phone></customer>\"",
+          "outputGuardrails" : "PiiMaskingGuardrail",
+          "resultType" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 560, "y" : 432 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "c11", "to" : "f12" }
+      ]
+    }, {
+      "id" : "f12",
+      "type" : "Script",
+      "name" : "Log answer",
+      "config" : {
+        "output" : {
+          "code" : "ivy.log.info(\"Echoed: \" + in.answer);"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 784, "y" : 432 }
+      },
+      "connect" : [
+        { "id" : "c12", "to" : "f13" }
+      ]
+    }, {
+      "id" : "f13",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 1008, "y" : 432 }
+      }
+    }, {
+      "id" : "f20",
+      "type" : "RequestStart",
+      "name" : "PIIDemoHtml",
+      "config" : {
+        "signature" : "piiDemoHtml",
+        "request" : {
+          "name" : "PIIDemoHtml"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 344, "y" : 632 }
+      },
+      "connect" : [
+        { "id" : "c20", "to" : "f21" }
+      ]
+    }, {
+      "id" : "f21",
+      "type" : "ProgramInterface",
+      "name" : "Call AI agent with PII in HTML",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "\"Repeat the user message exactly as you received it. Do not change or fix anything.\"",
+          "inputGuardrails" : "PiiMaskingGuardrail",
+          "provider" : "",
+          "resultMapping" : "in.answer",
+          "query" : "\"<html><body><p>Contact John at john.doe@acme.com or +41 44 668 18 18.</p><p>SSN: 123-45-6789, IP: 192.168.1.10</p></body></html>\"",
+          "outputGuardrails" : "PiiMaskingGuardrail",
+          "resultType" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 560, "y" : 632 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "c21", "to" : "f22" }
+      ]
+    }, {
+      "id" : "f22",
+      "type" : "Script",
+      "name" : "Log answer",
+      "config" : {
+        "output" : {
+          "code" : "ivy.log.info(\"Echoed: \" + in.answer);"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 784, "y" : 632 }
+      },
+      "connect" : [
+        { "id" : "c22", "to" : "f23" }
+      ]
+    }, {
+      "id" : "f23",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 1008, "y" : 632 }
+      }
+    }, {
+      "id" : "f30",
+      "type" : "RequestStart",
+      "name" : "PIIDemoRaw",
+      "config" : {
+        "signature" : "piiDemoRaw",
+        "request" : {
+          "name" : "PIIDemoRaw"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 344, "y" : 832 }
+      },
+      "connect" : [
+        { "id" : "c30", "to" : "f31" }
+      ]
+    }, {
+      "id" : "f31",
+      "type" : "ProgramInterface",
+      "name" : "Call AI agent with PII in raw text",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "\"Repeat the user message exactly as you received it. Do not change or fix anything.\"",
+          "inputGuardrails" : "PiiMaskingGuardrail",
+          "provider" : "",
+          "resultMapping" : "in.answer",
+          "query" : "\"My details: +41 44 668 18 18, 123-45-6789, 192.168.1.10, john.doe@acme.com\"",
+          "outputGuardrails" : "PiiMaskingGuardrail",
+          "resultType" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 560, "y" : 832 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "c31", "to" : "f32" }
+      ]
+    }, {
+      "id" : "f32",
+      "type" : "Script",
+      "name" : "Log answer",
+      "config" : {
+        "output" : {
+          "code" : "ivy.log.info(\"Echoed: \" + in.answer);"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 784, "y" : 832 }
+      },
+      "connect" : [
+        { "id" : "c32", "to" : "f33" }
+      ]
+    }, {
+      "id" : "f33",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 1008, "y" : 832 }
+      }
+    } ]
+}
