@@ -58,7 +58,7 @@ Arize Phoenix is a tracing platform that collects Agent metrics from the Axon Iv
 
 #### Arize Phoenix
 
-1. Run Arize Phoenix using Docker: `docker run --rm -p 6006:6006 -p 4317:4317 arizephoenix/phoenix:nightly`
+1. Run Arize Phoenix using Docker: `docker run --rm -e PHOENIX_ENABLE_AUTH=false -p 6006:6006 -p 4317:4317 arizephoenix/phoenix:nightly`
 
    Alternatively, create a `compose.yml` with the following content and start it with `docker compose up`:
 
@@ -66,6 +66,8 @@ Arize Phoenix is a tracing platform that collects Agent metrics from the Axon Iv
    services:
      phoenix:
        image: arizephoenix/phoenix:nightly
+       environment:
+         - PHOENIX_ENABLE_AUTH=false
        ports:
          - "6006:6006"
          - "4317:4317"
