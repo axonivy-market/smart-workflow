@@ -178,7 +178,10 @@
       "type" : "RequestStart",
       "name" : "PII Masking Guardrail Demo",
       "config" : {
-        "signature" : "piiMaskingGuardrailDemo"
+        "signature" : "piiMaskingGuardrailDemo",
+        "request" : {
+          "name" : "PII Masking Guardrail Demo"
+        }
       },
       "visual" : {
         "at" : { "x" : 320, "y" : 944 }
@@ -638,6 +641,9 @@
       "name" : "PII Multiple Guardrails Demo",
       "config" : {
         "signature" : "start",
+        "request" : {
+          "name" : "PII Multiple Guardrails Demo"
+        },
         "case" : {
           "name" : "PII Masking Multiple Guardrail Demo"
         }
