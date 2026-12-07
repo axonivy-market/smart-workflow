@@ -10,8 +10,10 @@ services:
 
   phoenix:
     image: arizephoenix/phoenix:nightly
+    environment:
+      - PHOENIX_ENABLE_AUTH=false
     ports:
-      - "6006:6006"
+      - "127.0.0.1:6006:6006"
 
   opensearch:
     image: opensearchproject/opensearch:3.10.1
