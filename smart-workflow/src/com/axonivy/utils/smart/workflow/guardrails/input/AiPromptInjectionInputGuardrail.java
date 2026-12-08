@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.guardrails.input;
 
 import com.axonivy.utils.smart.workflow.guardrails.entity.GuardrailResult;
 import com.axonivy.utils.smart.workflow.guardrails.entity.SmartWorkflowInputGuardrail;
+import com.axonivy.utils.smart.workflow.guardrails.pii.PiiDetector;
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.observability.AiListeners;
@@ -155,7 +156,8 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     if (message == null || message.length() < minLength) {
       return GuardrailResult.allow();
     }
-    return evaluateWithLlm(message);
+    // classifier only returns allow/block, so placeholders are never restored
+    return evaluateWithLlm(PiiDetector.detectAndMask(message).maskedText());
   }
 
   private GuardrailResult evaluateWithLlm(String message) {

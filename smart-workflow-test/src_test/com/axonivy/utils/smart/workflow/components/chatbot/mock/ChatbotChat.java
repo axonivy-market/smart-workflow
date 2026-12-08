@@ -52,7 +52,7 @@ public class ChatbotChat {
     return Response.ok(completion(answer).toString()).build();
   }
 
-  private static ObjectNode completion(String content) {
+  public static ObjectNode completion(String content) {
     ObjectNode response = JSON.createObjectNode()
         .put("id", "chatcmpl-chatbot")
         .put("object", "chat.completion")
