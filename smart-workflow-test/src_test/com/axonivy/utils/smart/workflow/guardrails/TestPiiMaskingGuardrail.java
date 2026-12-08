@@ -149,4 +149,14 @@ public class TestPiiMaskingGuardrail {
     assertThat(output.getRewrittenMessage())
         .contains("{\"mail\":\"x\\nuser@example.com\"} <phone>+41 44 668 18 18</phone>");
   }
+
+  @Test
+  void blockWhenTooDeeplyNestedToMask() {
+    String text = "<a>&" + "amp;".repeat(20) + "</a> user@example.com";
+
+    var result = guardrail.evaluate(text, "inv-12");
+
+    assertThat(result.isAllowed()).isFalse();
+    assertThat(result.getCause()).containsInstanceOf(IllegalStateException.class);
+  }
 }

@@ -13,7 +13,7 @@ import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.marku
 
 public final class StructuredText {
 
-  private static final int MAX_DEPTH = 5;
+  private static final int MAX_DEPTH = 16;
 
   private static final List<Scanner> SCANNERS = List.of(new JsonScanner(), new MarkupScanner());
 
@@ -21,14 +21,15 @@ public final class StructuredText {
 
   public record Edit(int start, int end, String replacement) {}
 
+  /**
+   * @throws IllegalStateException if the text holds structured values encoded more than {@value #MAX_DEPTH}
+   *         times: their encoded raw text could hide a value from the editor
+   */
   public static String apply(String text, Function<String, List<Edit>> editor) {
     return applyEdits(text, edits(text, editor, 0));
   }
 
   private static List<Edit> edits(String text, Function<String, List<Edit>> editor, int depth) {
-    if (depth >= MAX_DEPTH) {
-      return new ArrayList<>(editor.apply(text));
-    }
     List<Edit> edits = new ArrayList<>();
     List<Span> claimed = new ArrayList<>();
     List<Span> covered = new ArrayList<>();
@@ -38,6 +39,9 @@ public final class StructuredText {
         DecodedText decoded = value.decoding().decode(text.substring(value.start(), value.end()));
         if (decoded.text().length() == text.length()) {
           continue;
+        }
+        if (depth >= MAX_DEPTH) {
+          throw new IllegalStateException("Structured text is nested deeper than " + MAX_DEPTH + " levels");
         }
         nestedEdits(decoded, value.start(), value.encoding(), editor, depth, edits);
         covered.add(new Span(value.start(), value.end()));

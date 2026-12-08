@@ -142,7 +142,7 @@ A message may be a JSON, XML or HTML document, or contain such blocks within pla
 
 Other named entities, such as `&period;` or `&eacute;`, are not decoded, so personal data containing them may be missed or only partly masked.
 
-Comments, CDATA sections and tags are still checked as plain text, so personal data in them is masked too. A masked JSON number, such as a card number, is replaced by its bare placeholder, so that block is no longer valid JSON; restoring puts the number back as a number. DTDs are not processed and external entities are never resolved.
+Comments, CDATA sections and tags are still checked as plain text, so personal data in them is masked too. A masked JSON number, such as a card number, is replaced by its bare placeholder; restoring puts the number back as a number and escapes the other values of that block as JSON. DTDs are not processed and external entities are never resolved.
 
 When restoring the response, each value is escaped for the format around its placeholder.
 

@@ -12,10 +12,11 @@ import java.util.regex.Pattern;
 
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.StructuredText;
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.StructuredText.Edit;
+import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.json.JsonScanner;
 
 public class PiiDetector {
 
-  static final Pattern PLACEHOLDER = Pattern.compile("\\[[A-Z][A-Z_]*_[0-9a-f]+\\]");
+  static final Pattern PLACEHOLDER = JsonScanner.PLACEHOLDER;
 
   public record MaskingResult(String maskedText, Map<String, String> placeholderToOriginal) {
     public boolean hasPii() {
@@ -38,7 +39,12 @@ public class PiiDetector {
     if (text == null || placeholderToOriginal == null || placeholderToOriginal.isEmpty()) {
       return text;
     }
-    return StructuredText.apply(text, plain -> restoringEdits(plain, placeholderToOriginal));
+    try {
+      return StructuredText.apply(text, plain -> restoringEdits(plain, placeholderToOriginal));
+    } catch (IllegalStateException ex) {
+      return PLACEHOLDER.matcher(text).replaceAll(
+          match -> Matcher.quoteReplacement(placeholderToOriginal.getOrDefault(match.group(), match.group())));
+    }
   }
 
   /** Runs all masking rules on a plain text and returns what they replaced. */

@@ -1,6 +1,7 @@
 package com.axonivy.utils.smart.workflow.guardrails.pii;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.StringReader;
 import java.util.List;
@@ -453,10 +454,40 @@ public class TestPiiDetector {
   }
 
   @Test
-  void deeplyNestedInput_doesNotThrow() {
-    String text = "<a>&" + "amp;".repeat(20_000) + "</a> " + "[{".repeat(5_000) + EMAIL;
+  void deeplyNestedBrackets_areMasked() {
+    String text = "[{".repeat(5_000) + EMAIL;
 
     assertThat(PiiDetector.detectAndMask(text).maskedText()).endsWith(mask(EMAIL));
+  }
+
+  @Test
+  void tooDeeplyEncodedInput_failsClosed() {
+    String json = "{\"a\":\"x\\n" + EMAIL + "\"}";
+    for (int i = 0; i < 16; i++) {
+      json = JSON.writeValueAsString(json);
+      if (i == 5) {
+        assertRoundTrip(json); // six levels are masked since the limit is 16
+        assertThat(PiiDetector.detectAndMask(json).maskedText()).doesNotContain(EMAIL);
+      }
+    }
+    String encodedJson = json;
+    String entities = "<a>&" + "amp;".repeat(20_000) + "</a> " + EMAIL;
+
+    assertThatThrownBy(() -> PiiDetector.detectAndMask(encodedJson)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> PiiDetector.detectAndMask(entities)).isInstanceOf(IllegalStateException.class);
+    String placeholder = mask(EMAIL);
+    assertThat(PiiDetector.restore(encodedJson.replace(EMAIL, placeholder), Map.of(placeholder, EMAIL)))
+        .isEqualTo(encodedJson);
+  }
+
+  @Test
+  void json_withMaskedNumberAndEscapedString_restoresByFormat() {
+    String json = "{\"phone\":\"+41\\t44 668 18 18\",\"card\":4532015112830366}";
+
+    var result = PiiDetector.detectAndMask(json);
+
+    assertThat(result.placeholderToOriginal()).containsValues("+41\t44 668 18 18", "4532015112830366");
+    assertThat(PiiDetector.restore(result.maskedText(), result.placeholderToOriginal())).isEqualTo(json);
   }
 
   @Test

@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.Escaping;
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.NoEscaping;
@@ -15,6 +16,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 public final class JsonScanner implements Scanner {
 
+  public static final Pattern PLACEHOLDER = Pattern.compile("\\[[A-Z][A-Z_]*_[0-9a-f]+\\]");
+
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private static final Escaping JSON_STRING = new JsonStringEscaping();
@@ -22,15 +25,15 @@ public final class JsonScanner implements Scanner {
   private static final Escaping NO_ESCAPING = new NoEscaping();
 
   @Override
-  public Scan scan(String text, List<Span> claimed, boolean topLevel) {
+  public Scan scan(String raw, List<Span> claimed, boolean topLevel) {
+    String text = PLACEHOLDER.matcher(raw).replaceAll(match -> "1" + "0".repeat(match.group().length() - 1));
     List<Span> blocks = blocks(text, topLevel);
     List<Value> values = new ArrayList<>();
     for (Span block : blocks) {
       for (Span string : strings(text, block)) {
         values.add(new Value(string.start(), string.end(), JSON_STRING, JSON_STRING));
       }
-      // a masked number becomes a bare placeholder, as in plain text: the block is no longer valid JSON,
-      // but restoring puts the original number back as a number
+      // a masked number becomes a bare placeholder, as in plain text; restoring puts the number back
       for (Span number : numbers(text, block)) {
         values.add(new Value(number.start(), number.end(), NO_ESCAPING, NO_ESCAPING));
       }

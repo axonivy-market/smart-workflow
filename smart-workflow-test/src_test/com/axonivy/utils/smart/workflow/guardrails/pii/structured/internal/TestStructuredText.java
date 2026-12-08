@@ -18,12 +18,12 @@ class TestStructuredText {
   void appliesEditsGivenInAnyOrder() {
     var edits = List.of(new Edit(4, 6, "D"), new Edit(0, 1, "AAA"), new Edit(1, 2, ""), new Edit(6, 6, "!"));
 
-    assertThat(StructuredText.apply("abcdef", text -> edits)).isEqualTo("AAAcdD!");
+    assertThat(StructuredText.apply("abcdef", _ -> edits)).isEqualTo("AAAcdD!");
   }
 
   @Test
   void withoutEdits_keepsText() {
-    assertThat(StructuredText.apply("abc", text -> List.of())).isEqualTo("abc");
+    assertThat(StructuredText.apply("abc", _ -> List.of())).isEqualTo("abc");
   }
 
   static Stream<List<Edit>> invalidEdits() {
@@ -37,7 +37,7 @@ class TestStructuredText {
   @ParameterizedTest
   @MethodSource("invalidEdits")
   void rejectsOverlapAndOutOfRange_withoutRevealingContent(List<Edit> edits) {
-    assertThatThrownBy(() -> StructuredText.apply("secret", text -> edits))
+    assertThatThrownBy(() -> StructuredText.apply("secret", _ -> edits))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageNotContaining("secret");
   }
