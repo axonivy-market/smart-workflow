@@ -8,9 +8,6 @@ import java.util.List;
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.Escaping;
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.NoEscaping;
 import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.Scanner;
-import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.Scanner.Scan;
-import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.Scanner.Span;
-import com.axonivy.utils.smart.workflow.guardrails.pii.structured.internal.Scanner.Value;
 
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
