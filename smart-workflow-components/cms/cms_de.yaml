@@ -26,3 +26,8 @@ Dialogs:
               OutputGuardrailMessage: Die Antwort hat eine Sicherheitsprüfung nicht bestanden und wird nicht angezeigt. Versuchen Sie, Ihre Frage anders zu stellen.
               CircuitBreakerMessage: Der KI-Assistent ist derzeit ausgeschaltet. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.
               EmptyAnswerMessage: Die KI hat keine Antwort geliefert. Ihre Frage bleibt erhalten, Sie können es erneut versuchen.
+              ExtractSuccessMessage: Ich habe {0} gelesen.
+              ExtractErrorMessage: Die KI konnte {0} nicht lesen. Die Datei bleibt erhalten, Sie können es erneut versuchen.
+              ExtractGuardrailMessage: Die Datei {0} hat eine Sicherheitsprüfung nicht bestanden, ihre Daten werden daher nicht verwendet. Die Datei bleibt erhalten, Sie können es erneut versuchen.
+              ExtractSetupErrorMessage: Die Datei {0} kann nicht verwendet werden, weil der Chat nicht richtig eingerichtet ist. Bitte wenden Sie sich an Ihren Administrator.
+              UploadRejectedMessage: Die Datei {0} wurde nicht angehängt. Sie können höchstens {1} Dateien vom Typ {2} anhängen, jede bis zu {3} MB und zusammen bis zu {4} MB.

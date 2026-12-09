@@ -4,25 +4,35 @@ import java.io.Serializable;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+
 public final class SmartWorkflowMessage implements Serializable {
   private static final long serialVersionUID = 1L;
 
+  private static final String FILE_CONTENT = "[uploaded document: %s]";
+
   private final MessageRole role;
   private final String content;
+  private final ChatbotFile file;
   private final Instant timestamp;
 
-  private SmartWorkflowMessage(MessageRole role, String content) {
+  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file) {
     this.role = role;
     this.content = content;
+    this.file = file;
     this.timestamp = Instant.now().truncatedTo(ChronoUnit.SECONDS);
   }
 
   public static SmartWorkflowMessage user(String content) {
-    return new SmartWorkflowMessage(MessageRole.USER, content);
+    return new SmartWorkflowMessage(MessageRole.USER, content, null);
+  }
+
+  public static SmartWorkflowMessage userFile(ChatbotFile file) {
+    return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_CONTENT, file.getName()), file);
   }
 
   public static SmartWorkflowMessage ai(String content) {
-    return new SmartWorkflowMessage(MessageRole.AI, content);
+    return new SmartWorkflowMessage(MessageRole.AI, content, null);
   }
 
   public MessageRole getRole() {
@@ -31,6 +41,14 @@ public final class SmartWorkflowMessage implements Serializable {
 
   public String getContent() {
     return content;
+  }
+
+  public ChatbotFile getFile() {
+    return file;
+  }
+
+  public boolean hasFile() {
+    return file != null;
   }
 
   public Instant getTimestamp() {
