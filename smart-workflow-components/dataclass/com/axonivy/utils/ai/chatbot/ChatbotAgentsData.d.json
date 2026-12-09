@@ -17,5 +17,20 @@
     "name" : "blockReason",
     "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason",
     "modifiers" : [ ]
+  }, {
+    "name" : "document",
+    "type" : "ch.ivyteam.ivy.scripting.objects.Binary",
+    "modifiers" : [ ]
+  }, {
+    "name" : "resultType",
+    "type" : "java.lang.Class",
+    "modifiers" : [ ]
+  }, {
+    "name" : "instructions",
+    "modifiers" : [ ]
+  }, {
+    "name" : "result",
+    "type" : "Object",
+    "modifiers" : [ ]
   } ]
 }
