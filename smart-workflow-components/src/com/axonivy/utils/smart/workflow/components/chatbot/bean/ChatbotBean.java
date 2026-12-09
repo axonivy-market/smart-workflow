@@ -10,8 +10,9 @@ import org.primefaces.PrimeFaces;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import jakarta.faces.view.ViewScoped;
@@ -35,7 +36,6 @@ public class ChatbotBean implements Serializable {
 
   interface Variable {
     String ANSWER = "answer";
-    String BLOCK_REASON = "blockReason";
   }
 
   interface Message {
@@ -116,17 +116,20 @@ public class ChatbotBean implements Serializable {
     // Callable processes only accept Ivy's own List type for List parameters.
     List<String> toolNames = ch.ivyteam.ivy.scripting.objects.List.create(
         String.class, tools == null ? List.of() : tools);
-    try {
-      Map<String, Object> result = SubProcessCaller.call(
-          CHAT_SIGNATURE,
-          Map.of(
-              Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
-              Param.TOOLS, toolNames,
-              Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt));
-      handleResults(result);
-    } catch (Exception e) {
-      Ivy.log().error(Message.ANSWER_FAILED, e);
-      error = new SmartWorkflowErrorMessage(cmsText("ErrorMessage"));
+    AgentResult result = AgentCall.ask(
+        CHAT_SIGNATURE,
+        Map.of(
+            Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
+            Param.TOOLS, toolNames,
+            Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt),
+        Variable.ANSWER);
+    switch (result) {
+      case AgentResult.Failed failed -> {
+        Ivy.log().error(Message.ANSWER_FAILED, failed.cause());
+        error = new SmartWorkflowErrorMessage(cmsText("ErrorMessage"));
+      }
+      case AgentResult.Blocked blocked -> handleBlocked(blocked.reason());
+      case AgentResult.Answered answered -> handleAnswer(answered.value());
     }
   }
 
@@ -136,18 +139,17 @@ public class ChatbotBean implements Serializable {
     return error == null && !chatHistory.isEmpty() && chatHistory.getLast().isUser();
   }
 
-  private void handleResults(Map<String, Object> result) {
-    if (result.get(Variable.BLOCK_REASON) instanceof AnswerBlockReason reason) {
-      Ivy.log().warn(String.format(Pattern.ANSWER_BLOCKED, reason));
-      boolean questionRejected = reason == AnswerBlockReason.INPUT_GUARDRAIL;
-      if (questionRejected) {
-        userMessage = chatHistory.removeLast().getContent();
-      }
-      error = new SmartWorkflowErrorMessage(cmsText(reason.getCmsKey()), !questionRejected);
-      return;
+  private void handleBlocked(AnswerBlockReason reason) {
+    Ivy.log().warn(String.format(Pattern.ANSWER_BLOCKED, reason));
+    boolean questionRejected = reason == AnswerBlockReason.INPUT_GUARDRAIL;
+    if (questionRejected) {
+      userMessage = chatHistory.removeLast().getContent();
     }
-    String answer = (String) result.get(Variable.ANSWER);
-    if (answer == null || answer.isBlank()) {
+    error = new SmartWorkflowErrorMessage(cmsText(reason.getCmsKey()), !questionRejected);
+  }
+
+  private void handleAnswer(Object value) {
+    if (!(value instanceof String answer) || answer.isBlank()) {
       Ivy.log().warn(Message.EMPTY_ANSWER);
       error = new SmartWorkflowErrorMessage(cmsText("EmptyAnswerMessage"));
       return;
