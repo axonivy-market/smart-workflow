@@ -5,7 +5,7 @@
   <parent>
     <groupId>com.axonivy.ivy.api</groupId>
     <artifactId>ivy-project-parent</artifactId>
-    <version>14.0.1</version>
+    <version>14.0.2</version>
     <relativePath></relativePath>
   </parent>
   <groupId>com.axonivy.utils.ai</groupId>
@@ -78,7 +78,6 @@
       <plugin>
         <groupId>com.axonivy.ivy.ci</groupId>
         <artifactId>project-build-plugin</artifactId>
-        <version>14.0.1</version>
         <extensions>true</extensions>
       </plugin>
       <plugin>
@@ -138,7 +137,6 @@
           <plugin>
             <groupId>com.axonivy.ivy.ci</groupId>
             <artifactId>project-build-plugin</artifactId>
-            <version>14.0.1</version>
             <executions>
               <execution>
                 <id>fetch-engine1</id>
@@ -156,7 +154,6 @@
               </execution>
             </executions>
             <configuration>
-              <useLatestMinor>true</useLatestMinor>
               <skipDeploy>false</skipDeploy>
               <additionalVmArgs>
                 <arg>-Ddev.mode=true</arg>

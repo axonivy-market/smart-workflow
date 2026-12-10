@@ -4,7 +4,7 @@
   <parent>
     <groupId>com.axonivy.ivy.api</groupId>
     <artifactId>ivy-project-parent</artifactId>
-    <version>14.0.1</version>
+    <version>14.0.2</version>
     <relativePath />
   </parent>
   <groupId>com.axonivy.utils.ai</groupId>
@@ -76,7 +76,7 @@
     <dependency>
       <groupId>com.arize</groupId>
       <artifactId>openinference-semantic-conventions</artifactId>
-      <version>0.1.23</version>
+      <version>0.1.28</version>
       <exclusions>
         <exclusion>
           <groupId>*</groupId>
@@ -122,7 +122,6 @@
       <plugin>
         <groupId>com.axonivy.ivy.ci</groupId>
         <artifactId>project-build-plugin</artifactId>
-        <version>14.0.1</version>
       </plugin>
     </plugins>
   </build>
