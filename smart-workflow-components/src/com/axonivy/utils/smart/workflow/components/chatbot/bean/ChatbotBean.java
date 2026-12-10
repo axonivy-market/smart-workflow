@@ -21,6 +21,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
@@ -71,6 +72,7 @@ public class ChatbotBean implements Serializable {
     String ERROR = "ErrorMessage";
     String EMPTY_ANSWER = "EmptyAnswerMessage";
     String EXTRACT_SUCCESS = "ExtractSuccessMessage";
+    String DROP_HINT = "DropHint";
   }
 
   private List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -117,6 +119,11 @@ public class ChatbotBean implements Serializable {
 
   public List<String> getUploadNotices() {
     return attachments.getNotices();
+  }
+
+  public String getDropHint() {
+    return cmsText(CmsKey.DROP_HINT, ChatbotFileType.supportedTypes(),
+        String.valueOf(ChatbotAttachments.MAX_FILE_SIZE_MB));
   }
 
   public void uploadFiles(FilesUploadEvent event) {

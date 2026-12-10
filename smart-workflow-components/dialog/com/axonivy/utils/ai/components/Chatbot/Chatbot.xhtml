@@ -33,9 +33,10 @@
   <ui:param name="commands" value="#{cc.clientId.replaceAll('[^a-zA-Z0-9_]', '_')}" />
   <ui:param name="uploadEnabled" value="#{not empty cc.attrs.extractTo}" />
   <h:outputStylesheet library="css" name="chatbot.css" />
+  <h:outputScript library="js" name="chatbot-drop.js" target="body" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
 
-  <div id="#{cc.clientId}" class="chatbot flex flex-column overflow-hidden"
+  <div id="#{cc.clientId}" class="chatbot relative flex flex-column overflow-hidden"
     style="min-height: #{cc.attrs.minHeight}; max-height: #{cc.attrs.maxHeight};"
     data-commands="#{commands}">
 
@@ -216,6 +217,19 @@
       oncomplete="AiChatbot.afterAnswer('#{cc.clientId}', args);" />
 
     <ui:fragment rendered="#{uploadEnabled}">
+      <!-- shown while files are dragged over the chatbot -->
+      <div class="chatbot-drop absolute top-0 right-0 bottom-0 left-0 z-2 flex align-items-center justify-content-center p-3 border-2 border-dashed text-center" aria-hidden="true">
+        <div class="chatbot-drop-ready flex-column align-items-center gap-2 max-w-20rem">
+          <i class="ti ti-file-upload text-5xl text-primary" />
+          <span class="text-xl font-semibold">#{ivy.cms.co(cmsPath.concat('DropTitle'))}</span>
+          <span class="text-sm text-color-secondary">#{cc.attrs.managedBean.dropHint}</span>
+        </div>
+        <div class="chatbot-drop-busy flex-column align-items-center gap-2 max-w-20rem">
+          <i class="ti ti-hourglass text-5xl text-color-secondary" />
+          <span class="text-base">#{ivy.cms.co(cmsPath.concat('DropBusy'))}</span>
+        </div>
+      </div>
+
       <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
       <div class="chatbot-upload" hidden="hidden">
         <p:fileUpload id="upload" mode="simple" skinSimple="true" auto="true" multiple="true" displayFilename="false"

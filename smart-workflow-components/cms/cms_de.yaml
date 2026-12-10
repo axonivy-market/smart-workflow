@@ -38,3 +38,6 @@ Dialogs:
               ExtractSetupErrorMessage: Die Datei {0} kann nicht verwendet werden, weil der Chat nicht richtig eingerichtet ist. Bitte wenden Sie sich an Ihren Administrator.
               UploadRejectedMessage: Die Datei {0} wurde nicht angehängt. Sie können höchstens {1} Dateien vom Typ {2} anhängen, jede bis zu {3} MB und zusammen bis zu {4} MB.
               UploadFailedMessage: Die Anfrage an den Server ist fehlgeschlagen. Bitte versuchen Sie es erneut.
+              DropTitle: Dateien zum Anhängen hier ablegen
+              DropHint: '{0} · je Datei höchstens {1} MB'
+              DropBusy: Der Chat ist gerade beschäftigt. Legen Sie die Dateien erneut ab, sobald er bereit ist.

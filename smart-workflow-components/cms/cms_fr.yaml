@@ -38,3 +38,6 @@ Dialogs:
               ExtractSetupErrorMessage: Le fichier {0} ne peut pas être utilisé, car le chat n'est pas configuré correctement. Veuillez contacter votre administrateur.
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
               UploadFailedMessage: La requête vers le serveur a échoué. Veuillez réessayer.
+              DropTitle: Déposez les fichiers pour les joindre
+              DropHint: '{0} · {1} Mo au maximum par fichier'
+              DropBusy: La discussion est occupée. Déposez à nouveau les fichiers lorsqu'elle est prête.

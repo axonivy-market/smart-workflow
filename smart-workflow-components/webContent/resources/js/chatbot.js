@@ -32,11 +32,15 @@ var AiChatbot = (function() {
     };
   }
 
+  /* mixins, which call back to findParts and isBusy */
+  var chatbot = Object.assign({ findParts: findParts, isBusy: isBusy }, AiChatbotFileDrop);
+
   /* called by Chatbot.xhtml on every render; safe to call repeatedly */
   function init(chat) {
     autoGrow(chat.input);
     updateSendButton(chat);
     refreshThread(chat);
+    chatbot.enableFileDrop(chat);
   }
 
   /* runs a p:remoteCommand of Chatbot.xhtml; a command that is not rendered does nothing */
