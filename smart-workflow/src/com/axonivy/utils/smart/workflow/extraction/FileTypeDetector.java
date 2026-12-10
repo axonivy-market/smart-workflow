@@ -14,9 +14,15 @@ public final class FileTypeDetector {
   // FF D8 FF, the JPEG start of image marker and the first byte of the next marker:
   // https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern
   private static final byte[] JPEG_PREFIX = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
-  private static final String PNG = "png";
-  private static final String JPEG = "jpeg";
-  private static final String PDF = "pdf";
+
+  public interface FILE_TYPES {
+    String PNG = "png";
+    String JPG = "jpg";
+    String JPEG = "jpeg";
+    String PDF = "pdf";
+    String TXT = "txt";
+    String MD = "md";
+  }
 
   private FileTypeDetector() {
   }
@@ -25,8 +31,8 @@ public final class FileTypeDetector {
     try {
       String mime = URLConnection.guessContentTypeFromStream(new ByteArrayInputStream(data));
       return switch (mime != null ? mime : "") {
-        case "image/png" -> Optional.of(PNG);
-        case "image/jpeg" -> Optional.of(JPEG);
+        case "image/png" -> Optional.of(FILE_TYPES.PNG);
+        case "image/jpeg" -> Optional.of(FILE_TYPES.JPEG);
         default -> resolveJpegExtension(data).or(() -> resolvePdfExtension(data));
       };
     } catch (IOException e) {
@@ -35,11 +41,11 @@ public final class FileTypeDetector {
   }
 
   private static Optional<String> resolveJpegExtension(byte[] data) {
-    return startsWith(data, JPEG_PREFIX) ? Optional.of(JPEG) : Optional.empty();
+    return startsWith(data, JPEG_PREFIX) ? Optional.of(FILE_TYPES.JPEG) : Optional.empty();
   }
 
   private static Optional<String> resolvePdfExtension(byte[] data) {
-    return startsWith(data, PDF_PREFIX) ? Optional.of(PDF) : Optional.empty();
+    return startsWith(data, PDF_PREFIX) ? Optional.of(FILE_TYPES.PDF) : Optional.empty();
   }
 
   private static boolean startsWith(byte[] data, byte[] prefix) {

@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.apache.commons.io.FilenameUtils;
 
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector;
+import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
 
 import ch.ivyteam.ivy.cm.ContentObject;
 import ch.ivyteam.ivy.cm.ContentObjectValue;
@@ -23,15 +24,6 @@ public class ContentLoader {
   private static final String FAILED_TO_READ_CMS_MSG = "Failed to read CMS file content for object: %s with extension: %s";
   private static final String FAILED_TO_READ_STREAM_MSG = "Failed to read file '%s'";
   private static final String UNSUPPORTED_CMS_TYPE_MSG = "Unsupported CMS file type for object: %s with extension: %s";
-
-  interface FILE_TYPES {
-    String PNG = "png";
-    String JPG = "jpg";
-    String JPEG = "jpeg";
-    String PDF = "pdf";
-    String TXT = "txt";
-    String MD = "md";
-  }
 
   public static Optional<Content> loadFromCms(String cmsPath) {
     return Ivy.cm().findObject(cmsPath)
