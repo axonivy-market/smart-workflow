@@ -30,6 +30,7 @@ import ch.ivyteam.test.log.LoggerAccess;
 import dev.langchain4j.exception.ModelNotFoundException;
 import dev.langchain4j.http.client.log.LoggingHttpClient;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.openai.OpenAiChatModelName;
 
 @IvyProcessTest
 @EnabledIf("providerSelected")
@@ -69,8 +70,10 @@ class OpenAiModelE2E {
 
   static Stream<Arguments> reasoningEffort_isAccepted() {
     var resolver = new OpenAiReasoningEffortResolver();
-    return OpenAiModelNames.withoutDates()
-        .filter(model -> resolver.toOption(model, ReasoningEffort.HIGH).isPresent())
+    return Stream.of(OpenAiChatModelName.values())
+        .map(OpenAiChatModelName::toString)
+        .filter(model -> !model.matches(".*-\\d{4}-\\d{2}-\\d{2}"))
+        .filter(resolver::isKnown)
         .flatMap(model -> Stream.of(ReasoningEffort.values()).map(effort -> Arguments.of(model, effort)));
   }
 
