@@ -7,6 +7,15 @@
     type="com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean" default="#{chatbotBean}" />
   <cc:attribute name="assistantName" type="java.lang.String"
     default="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AssistantName')}" />
+  <cc:attribute name="introTitle" type="java.lang.String"
+    default="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/IntroTitle')}"
+    shortDescription="Heading shown before the first message." />
+  <cc:attribute name="introText" type="java.lang.String"
+    default="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/IntroText')}"
+    shortDescription="Text shown under the heading before the first message. The facet 'intro' replaces it with any content, e.g. steps or a button." />
+  <cc:facet name="intro" shortDescription="Content shown under the intro heading instead of introText, e.g. steps or a button." />
+  <cc:attribute name="allowNewChat" type="java.lang.Boolean" default="true"
+    shortDescription="Shows the New chat button, which clears the conversation and the attached files." />
   <cc:attribute name="minHeight" type="java.lang.String" default="22rem"
     shortDescription="CSS min-height. The chatbot fills its parent's height; this applies when the parent has none." />
   <cc:attribute name="maxHeight" type="java.lang.String" default=""
@@ -46,7 +55,8 @@
         <span class="font-semibold text-color white-space-nowrap overflow-hidden text-overflow-ellipsis">#{cc.attrs.assistantName}</span>
         <span class="text-sm text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">#{ivy.cms.co(cmsPath.concat('HeaderSubtitle'))}</span>
       </div>
-      <p:commandLink id="new-chat" styleClass="chatbot-header-action chatbot-icon-button flex align-items-center gap-2 border-round"
+      <p:commandLink id="new-chat" rendered="#{cc.attrs.allowNewChat}"
+        styleClass="chatbot-header-action chatbot-icon-button flex align-items-center gap-2 border-round"
         action="#{cc.attrs.managedBean.newConversation}" process="@this" update="thread attachments" global="false"
         title="#{ivy.cms.co(cmsPath.concat('NewChat'))}"
         pt:aria-label="#{ivy.cms.co(cmsPath.concat('NewChat'))}"
@@ -61,10 +71,17 @@
       <h:panelGroup id="thread" layout="block" styleClass="chatbot-thread flex flex-column gap-3 w-full mx-auto">
 
         <ui:fragment rendered="#{empty cc.attrs.managedBean.chatHistory}">
-          <div class="chatbot-empty flex flex-column flex-1 align-items-center justify-content-center gap-2 text-center p-3">
+          <div class="chatbot-intro flex flex-column flex-1 align-items-center justify-content-center gap-2 text-center p-3">
             <span class="chatbot-avatar chatbot-avatar-lg" aria-hidden="true"><i class="ti ti-sparkles" /></span>
-            <span class="text-xl font-semibold text-color mt-1">#{ivy.cms.co(cmsPath.concat('EmptyTitle'))}</span>
-            <span class="chatbot-empty-text text-base text-color-secondary line-height-3">#{ivy.cms.co(cmsPath.concat('EmptyText'))}</span>
+            <span class="text-xl font-semibold text-color mt-1">#{cc.attrs.introTitle}</span>
+            <ui:fragment rendered="#{empty cc.facets.intro}">
+              <span class="chatbot-intro-text text-base text-color-secondary line-height-3">#{cc.attrs.introText}</span>
+            </ui:fragment>
+            <ui:fragment rendered="#{not empty cc.facets.intro}">
+              <div class="chatbot-intro-content text-base text-color-secondary line-height-3">
+                <cc:renderFacet name="intro" />
+              </div>
+            </ui:fragment>
           </div>
         </ui:fragment>
 
@@ -261,13 +278,13 @@
         </ui:fragment>
       </h:panelGroup>
 
-      <div class="chatbot-box flex flex-column gap-1">
+      <div class="chatbot-box">
         <p:inputTextarea id="question" value="#{cc.attrs.managedBean.userMessage}"
           rows="1" autoResize="false" maxlength="#{cc.attrs.managedBean.maxMessageLength}" styleClass="chatbot-input w-full"
           placeholder="#{ivy.cms.co(cmsPath.concat('InputPlaceholder'))}"
           pt:aria-label="#{ivy.cms.co(cmsPath.concat('InputPlaceholder'))}"
           onkeydown="AiChatbot.handleKeyDown(event, '#{cc.clientId}');" oninput="AiChatbot.handleInput(event, '#{cc.clientId}');" />
-        <div class="flex align-items-center gap-2">
+        <div class="chatbot-box-tools">
           <ui:fragment rendered="#{uploadEnabled}">
             <button type="button" class="chatbot-attach chatbot-icon-button p-1 border-round text-xl"
               title="#{ivy.cms.co(cmsPath.concat('AttachFiles'))}"
@@ -281,7 +298,7 @@
               class="chatbot-key">#{ivy.cms.co(cmsPath.concat('KeyEnter'))}</kbd>
             #{ivy.cms.co(cmsPath.concat('HintNewLine'))}
           </span>
-          <p:commandButton id="send" icon="ti ti-arrow-up" styleClass="chatbot-send ml-auto"
+          <p:commandButton id="send" icon="ti ti-arrow-up" styleClass="chatbot-send"
             title="#{ivy.cms.co(cmsPath.concat('SendButtonTitle'))}"
             ariaLabel="#{ivy.cms.co(cmsPath.concat('SendButtonTitle'))}"
             action="#{cc.attrs.managedBean.sendMessage}" process="@this question" update="thread" global="false"

@@ -1,6 +1,8 @@
 var AiChatbot = (function() {
-  var TYPEWRITER_CHAR_MS = 12;
-  var TYPEWRITER_MAX_CHARS = 150;
+  var STREAM_WORD_MS = 28;
+  var STREAM_MAX_MS = 1200;
+  var STREAM_FADE_MS = 300;
+  var EXPAND_MS = 200;
   var COPIED_FEEDBACK_MS = 1500;
 
   var TIME_FORMAT = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -59,7 +61,14 @@ var AiChatbot = (function() {
       return;
     }
     clearInput(chat);
+    popLatestUserMessage(chat);
     waitForAnswer(chat);
+  }
+
+  /* only the newest: every update renders the whole thread again */
+  function popLatestUserMessage(chat) {
+    var messages = chat.root.querySelectorAll('.chatbot-message-user');
+    messages[messages.length - 1]?.classList.add('chatbot-message-pop');
   }
 
   function waitForAnswer(chat) {
@@ -136,7 +145,7 @@ var AiChatbot = (function() {
     var busy = classes.contains('chatbot-answering') || classes.contains('chatbot-uploading');
     classes.toggle('chatbot-busy', busy);
     // an <a> cannot be disabled; the class greys it out and isBusy() cancels its request
-    chat.newChat.setAttribute('aria-disabled', String(busy));
+    chat.newChat?.setAttribute('aria-disabled', String(busy));
     chat.root.querySelectorAll('.chatbot-attach, .chatbot-attachments button:not(.chatbot-attachment-toggle), .chatbot-retry').forEach(function(button) {
       button.disabled = busy;
       button.classList.toggle('ui-state-disabled', busy && button.classList.contains('ui-button'));
@@ -165,8 +174,33 @@ var AiChatbot = (function() {
   }
 
   function autoGrow(input) {
+    var box = input.closest('.chatbot-box');
+    var heightBefore = box ? box.offsetHeight : 0;
+    var changed = false;
     input.style.height = 'auto';
+    if (box) {
+      var expanded = input.value.length > 0 && (box.classList.contains('chatbot-box-expanded')
+        || input.value.includes('\n') || input.scrollHeight > singleLineHeight(input));
+      changed = box.classList.contains('chatbot-box-expanded') !== expanded;
+      box.classList.toggle('chatbot-box-expanded', expanded);
+      input.style.height = 'auto';
+    }
     input.style.height = input.scrollHeight + 'px';
+    if (changed) {
+      animateHeight(box, heightBefore);
+    }
+  }
+
+  function animateHeight(element, from) {
+    var to = element.offsetHeight;
+    if (from === to || reducedMotion() || !element.animate) { return; }
+    element.animate([{ height: from + 'px' }, { height: to + 'px' }],
+      { duration: EXPAND_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+  }
+
+  function singleLineHeight(input) {
+    var style = getComputedStyle(input);
+    return parseFloat(style.lineHeight) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 1;
   }
 
   function clearInput(chat) {
@@ -211,6 +245,10 @@ var AiChatbot = (function() {
     chat.root.classList.toggle('chatbot-reading-files', reading);
   }
 
+  function reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   function runSendCommand(chat, command, params) {
     if (isBusy(chat)) { return; }
     clearClientNotices(chat);
@@ -228,6 +266,7 @@ var AiChatbot = (function() {
       refreshThread(chat);
       return;
     }
+    popLatestUserMessage(chat);
     waitForAnswer(chat);
   }
 
@@ -322,7 +361,7 @@ var AiChatbot = (function() {
 
   function typeOutNewAnswer(chat) {
     var answer = findNewAnswer(chat);
-    if (answer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (answer && !reducedMotion()) {
       typeOut(answer);
     }
   }
@@ -340,27 +379,39 @@ var AiChatbot = (function() {
   function typeOut(message) {
     var content = message.querySelector('.chatbot-answer');
     var text = content.textContent;
+    var words = text.match(/\S+\s*|\s+/g) || [];
+    if (words.length === 0) { return; }
 
-    var typed = document.createTextNode('');
-    var cursor = document.createElement('span');
-    cursor.className = 'chatbot-streaming-cursor';
-    content.replaceChildren(typed, cursor);
+    var wordMs = Math.min(STREAM_WORD_MS, STREAM_MAX_MS / words.length);
+    content.style.minHeight = content.offsetHeight + 'px';
+    content.classList.add('chatbot-streaming');
+    content.replaceChildren();
 
-    // only the start is typed out, so long answers do not keep the user waiting;
-    // Array.from splits by code point, so emoji are never cut in half
-    var head = Array.from(text).slice(0, TYPEWRITER_MAX_CHARS);
-    var index = 0;
-    function typeNext() {
-      if (index < head.length) {
-        typed.textContent += head[index];
-        index++;
-        setTimeout(typeNext, TYPEWRITER_CHAR_MS);
+    var start = performance.now();
+    var shown = 0;
+    function step(now) {
+      var due = Math.min(words.length, Math.floor((now - start) / wordMs) + 1);
+      var batch = document.createDocumentFragment();
+      for (; shown < due; shown++) {
+        var word = document.createElement('span');
+        word.className = 'chatbot-word';
+        word.textContent = words[shown];
+        batch.append(word);
+      }
+      content.append(batch);
+      if (shown < words.length) {
+        requestAnimationFrame(step);
       } else {
-        typed.textContent = text;
-        cursor.remove();
+        setTimeout(finish, STREAM_FADE_MS);
       }
     }
-    typeNext();
+    function finish() {
+      if (!content.isConnected) { return; }
+      content.textContent = text;
+      content.style.minHeight = '';
+      content.classList.remove('chatbot-streaming');
+    }
+    requestAnimationFrame(step);
   }
 
   function copyAnswer(button) {

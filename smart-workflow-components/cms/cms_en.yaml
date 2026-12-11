@@ -8,8 +8,8 @@ Dialogs:
               AssistantName: AI assistant
               HeaderSubtitle: Ask a question and get a helpful response
               NewChat: New chat
-              EmptyTitle: How can I help?
-              EmptyText: Ask a question about your work, and I'll do my best to answer it.
+              IntroTitle: How can I help?
+              IntroText: Ask a question about your work, and I'll do my best to answer it.
               InputPlaceholder: Ask a question...
               KeyEnter: Enter
               KeyShift: Shift
