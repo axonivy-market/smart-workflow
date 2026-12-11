@@ -50,10 +50,17 @@ class TestGeminiReasoningEffort {
   @ParameterizedTest
   @ValueSource(strings = {"gemini-2.0-flash", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash",
       "gemini-3.6-flash", "unknown"})
-  void notSupported(String model) {
+  void unknown(String model) {
     assertThat(resolver.resolve(model, ReasoningEffort.HIGH)).isEmpty();
     assertThat(log.warnings()).containsExactly(
-        "Ignoring reasoning effort HIGH, because it is not supported for model '" + model + "'.");
+        "Model '" + model + "' is unknown, so reasoning effort HIGH is not sent.");
+  }
+
+  @Test
+  void unknown_none() {
+    assertThat(resolver.resolve("gemini-2.0-flash", ReasoningEffort.NONE)).isEmpty();
+    assertThat(log.warnings()).containsExactly(
+        "Model 'gemini-2.0-flash' is unknown, so reasoning effort NONE is not sent.");
   }
 
   @Test
