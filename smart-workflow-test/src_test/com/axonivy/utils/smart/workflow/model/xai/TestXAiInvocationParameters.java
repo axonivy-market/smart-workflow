@@ -30,18 +30,18 @@ class TestXAiInvocationParameters {
   }
 
   @Test
-  void cannotStopReasoning_recordsLow() {
+  void alwaysReasons_recordsLow() {
     var params = invocationParameters("grok-4.5", ReasoningEffort.NONE);
     assertThat(params).containsExactly(entry(InvocationParams.REASONING_EFFORT, "low"));
   }
 
   @Test
-  void notSupported_warnsOnce() {
+  void unknownModel_warnsOnce() {
     assertThat(invocationParameters("grok-4.20-reasoning", ReasoningEffort.HIGH)).isEmpty();
     assertThat(log.warnings())
         .as("only setup warns, not the trace")
         .containsExactly(
-            "Ignoring reasoning effort HIGH, because it is not supported for model 'grok-4.20-reasoning'.");
+            "Model 'grok-4.20-reasoning' is unknown, so reasoning effort HIGH is not sent.");
   }
 
   @Test
