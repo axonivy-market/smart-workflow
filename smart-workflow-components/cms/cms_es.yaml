@@ -26,8 +26,13 @@ Dialogs:
               OutputGuardrailMessage: La respuesta no superó un control de seguridad y no se muestra. Intente formular su pregunta de otra manera.
               CircuitBreakerMessage: El asistente de IA está desactivado en este momento. Inténtelo más tarde o contacte con su administrador.
               EmptyAnswerMessage: La IA no devolvió ninguna respuesta. Su pregunta se conserva, puede volver a intentarlo.
-              ExtractSuccessMessage: He leído {0}.
               ExtractErrorMessage: La IA no pudo leer {0}. El archivo se conserva, puede volver a intentarlo.
               ExtractGuardrailMessage: El archivo {0} no superó un control de seguridad, por lo que sus datos no se utilizan. El archivo se conserva, puede volver a intentarlo.
               ExtractSetupErrorMessage: El archivo {0} no se puede utilizar porque el chat no está configurado correctamente. Contacte con su administrador.
               UploadRejectedMessage: El archivo {0} no se adjuntó. Puede adjuntar como máximo {1} archivos de tipo {2}, de hasta {3} MB cada uno y {4} MB en total.
+              ReadingWaiting: En espera
+              ReadingInProgress: Leyendo...
+              ReadingDone: Archivo leído
+              ReadingFailed: No se pudo leer
+              ReadFilesMessage: 'Archivos procesados: {0}'
+              ReadFilesFailedMessage: 'Tuve problemas con estos archivos, así que no pude leerlos:'

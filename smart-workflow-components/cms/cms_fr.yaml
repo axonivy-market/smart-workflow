@@ -26,8 +26,13 @@ Dialogs:
               OutputGuardrailMessage: La réponse n'a pas passé un contrôle de sécurité et n'est pas affichée. Essayez de formuler votre question autrement.
               CircuitBreakerMessage: L'assistant IA est désactivé pour le moment. Veuillez réessayer plus tard ou contacter votre administrateur.
               EmptyAnswerMessage: L'IA n'a renvoyé aucune réponse. Votre question est conservée, vous pouvez réessayer.
-              ExtractSuccessMessage: J'ai lu {0}.
               ExtractErrorMessage: L'IA n'a pas pu lire {0}. Le fichier est conservé, vous pouvez réessayer.
               ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées. Le fichier est conservé, vous pouvez réessayer.
               ExtractSetupErrorMessage: Le fichier {0} ne peut pas être utilisé, car le chat n'est pas configuré correctement. Veuillez contacter votre administrateur.
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
+              ReadingWaiting: En attente
+              ReadingInProgress: Lecture...
+              ReadingDone: Fichier lu
+              ReadingFailed: Lecture impossible
+              ReadFilesMessage: 'Fichiers traités : {0}'
+              ReadFilesFailedMessage: "J'ai eu des difficultés avec ces fichiers, je n'ai donc pas pu les lire :"
