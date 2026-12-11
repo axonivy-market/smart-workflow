@@ -49,3 +49,9 @@ Dialogs:
               ReadFilesFailedMessage: 'Tuve problemas con estos archivos, así que no pude leerlos:'
               ShowFewerFiles: Mostrar menos
               ShowMoreFiles: Mostrar {0} más
+              ShowFileDetails: Ver lo que encontré en este archivo
+              FileDetailsTitle: Detalles del archivo
+              CloseFileDetails: Cerrar y volver al chat
+              DownloadFile: Descargar
+              FileNotRead: Por qué no pude leerlo
+              FileExtractedData: Datos extraídos

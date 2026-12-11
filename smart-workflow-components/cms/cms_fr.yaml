@@ -49,3 +49,9 @@ Dialogs:
               ReadFilesFailedMessage: "J'ai eu des difficultés avec ces fichiers, je n'ai donc pas pu les lire :"
               ShowFewerFiles: Afficher moins
               ShowMoreFiles: Afficher {0} de plus
+              ShowFileDetails: Voir ce que j'ai trouvé dans ce fichier
+              FileDetailsTitle: Détails du fichier
+              CloseFileDetails: Fermer et revenir à la discussion
+              DownloadFile: Télécharger
+              FileNotRead: Pourquoi je n'ai pas pu le lire
+              FileExtractedData: Données extraites
