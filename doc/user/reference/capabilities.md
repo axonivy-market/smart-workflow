@@ -74,10 +74,11 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | Provider | Setting | `None` | `Low` | `Medium` | `High` |
 | --- | --- | --- | --- | --- | --- |
 | **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
+| **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
 
-- **Models that cannot reason** — such as `gpt-4.1` — ignore the setting. A warning is logged.
-- **Models that cannot stop reasoning** — such as `gpt-5` — use their lowest effort for `None`. A warning is logged.
-- **Unknown models** are treated like the newest models of the provider.
+- **Models that cannot reason** — such as `gpt-4.1` or `gemini-2.0-flash` — ignore the setting. A warning is logged.
+- **Models that cannot stop reasoning** — such as `gpt-5` or `gemini-2.5-pro` — use their lowest effort for `None`. A warning is logged.
+- **Unknown models** are treated like the newest models of the provider. On Gemini, they ignore the setting instead.
 
 Reasoning changes other settings of the same request:
 
