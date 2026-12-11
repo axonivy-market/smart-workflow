@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
-import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.AuraConf;
+import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.DocuWareConf;
 import com.axonivy.utils.smart.workflow.test.TestToolUserData;
 import com.axonivy.utils.smart.workflow.test.utils.TestUtils;
 
@@ -27,10 +27,10 @@ class AuraModelE2E {
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(AiConf.DEFAULT_PROVIDER, AuraModelProvider.NAME);
-    fixture.var(AuraConf.ORG_ID, TestUtils.getSystemProperty("AURA_ORG_ID"));
-    fixture.var(AuraConf.HOST, TestUtils.getSystemProperty("AURA_HOST"));
-    fixture.var(AuraConf.APP_ID, TestUtils.getSystemProperty("AURA_APP_ID"));
+    fixture.var(AiConf.DEFAULT_PROVIDER, DocuWareModelProvider.NAME);
+    fixture.var(DocuWareConf.ORG_ID, TestUtils.getSystemProperty("AURA_ORG_ID"));
+    fixture.var(DocuWareConf.HOST, TestUtils.getSystemProperty("AURA_HOST"));
+    fixture.var(DocuWareConf.APP_ID, TestUtils.getSystemProperty("AURA_APP_ID"));
   }
 
   @Test
@@ -43,7 +43,7 @@ class AuraModelE2E {
   }
 
   static boolean providerConfigured() {
-    return TestUtils.isProviderEnabled(AuraModelProvider.NAME)
+    return TestUtils.isProviderEnabled(DocuWareModelProvider.NAME)
         && StringUtils.isNotBlank(TestUtils.getSystemProperty("AURA_ORG_ID"))
         && StringUtils.isNotBlank(TestUtils.getSystemProperty("AURA_HOST"))
         && StringUtils.isNotBlank(TestUtils.getSystemProperty("AURA_APP_ID"));

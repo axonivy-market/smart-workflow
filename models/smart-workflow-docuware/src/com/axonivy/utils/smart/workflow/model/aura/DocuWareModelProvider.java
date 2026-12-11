@@ -10,13 +10,13 @@ import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 
 import dev.langchain4j.model.chat.ChatModel;
 
-public class AuraModelProvider implements ChatModelProvider {
+public class DocuWareModelProvider implements ChatModelProvider {
 
-  private static final String MODEL_SELECTION_UNSUPPORTED = "Aura does not support model selection.";
   private static final String STRUCTURED_OUTPUT_UNSUPPORTED = "Aura structured output is not implemented yet.";
   private static final String TOOLS_UNSUPPORTED = "Aura tool calls are not implemented yet.";
 
-  public static final String NAME = "Aura";
+  public static final String NAME = "DocuWare";
+  public static final String MODEL = "Aura";
 
   @Override
   public String name() {
@@ -25,8 +25,8 @@ public class AuraModelProvider implements ChatModelProvider {
 
   @Override
   public ChatModel setup(ModelOptions options) {
-    if (StringUtils.isNotBlank(options.modelName())) {
-      throw new IllegalArgumentException(MODEL_SELECTION_UNSUPPORTED);
+    if (StringUtils.isNotBlank(options.modelName()) && !MODEL.equals(options.modelName())) {
+      throw new IllegalArgumentException("DocuWare supports only the Aura model.");
     }
     if (options.structuredOutput()) {
       throw new IllegalArgumentException(STRUCTURED_OUTPUT_UNSUPPORTED);
@@ -39,7 +39,7 @@ public class AuraModelProvider implements ChatModelProvider {
 
   @Override
   public List<String> models() {
-    return List.of();
+    return List.of(MODEL);
   }
 
   @Override

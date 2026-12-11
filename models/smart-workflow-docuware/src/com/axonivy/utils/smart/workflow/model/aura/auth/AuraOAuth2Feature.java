@@ -8,6 +8,10 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Optional;
 
+import org.glassfish.jersey.client.ClientProperties;
+
+import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.DocuWareConf;
+
 import ch.ivyteam.ivy.bpm.error.BpmPublicErrorBuilder;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.rest.client.feature.FeatureConfig;
@@ -17,7 +21,9 @@ import ch.ivyteam.ivy.rest.client.oauth2.OAuth2TokenRequester.AuthContext;
 import ch.ivyteam.ivy.rest.client.oauth2.uri.OAuth2CallbackUriBuilder;
 import ch.ivyteam.ivy.rest.client.oauth2.uri.OAuth2UriProperty;
 import jakarta.ws.rs.Priorities;
+import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.Entity;
+import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
 import jakarta.ws.rs.core.Form;
@@ -31,6 +37,8 @@ public class AuraOAuth2Feature implements Feature {
   private static final int CODE_VERIFIER_BYTE_LENGTH = 96;
   private static final String ORG_ID_CONFIG_PROPERTY = "PATH.orgId";
   private static final String ORG_ID_URI_TEMPLATE = "{orgId}";
+  private static final String TOKEN_REQUEST_PROPERTY = AuraOAuth2Feature.class.getName() + ".tokenRequest";
+  private static final Object TOKEN_REQUEST = new Object();
 
   public static interface Default {
     String APP_SCOPE = "docuware.platform openid dwprofile offline_access";
@@ -58,8 +66,35 @@ public class AuraOAuth2Feature implements Feature {
         auraUri);
     oauth2.tokenScopeProperty(Property.SCOPE);
     oauth2.tokenSuffix(() -> "authorization_code");
+    ClientRequestFilter destinationGuard = request -> {
+      var orgId = Ivy.var().get(DocuWareConf.ORG_ID);
+      if (request.getProperty(TOKEN_REQUEST_PROPERTY) == TOKEN_REQUEST) {
+        requireTokenDestination(request.getUri(), orgId);
+      } else {
+        requireInferenceDestination(request.getUri(), Ivy.var().get(DocuWareConf.HOST), orgId);
+      }
+      request.setProperty(ClientProperties.FOLLOW_REDIRECTS, false);
+    };
+    context.register(destinationGuard, Priorities.AUTHORIZATION - 1);
     context.register(oauth2, Priorities.AUTHORIZATION);
     return true;
+  }
+
+  static void requireInferenceDestination(URI uri, String host, String orgId) {
+    if (orgId == null || orgId.isBlank() || !"https".equalsIgnoreCase(uri.getScheme())
+        || uri.getHost() == null || !uri.getHost().equalsIgnoreCase(host) || uri.getPort() != -1
+        || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null
+        || !UriBuilder.fromPath("/docuware/aura/api/v1/{orgId}/inference").build(orgId)
+            .getRawPath().equals(uri.getRawPath())) {
+      throw new IllegalArgumentException("Aura REST client URL does not match the configured inference endpoint.");
+    }
+  }
+
+  private static void requireTokenDestination(URI uri, String orgId) {
+    if (orgId == null || orgId.isBlank()
+        || !UriBuilder.fromUri("https://login.docuware.cloud/{orgId}/connect/token").build(orgId).equals(uri)) {
+      throw new IllegalArgumentException("Aura OAuth URL does not match the configured organization's token endpoint.");
+    }
   }
 
   static String resolveAuthBaseUri(FeatureConfig config) {
@@ -83,8 +118,13 @@ public class AuraOAuth2Feature implements Feature {
           .throwError();
     }
 
-    Form form = createTokenPayload(config, authCode, refreshToken);
-    return ctxt.target.request()
+    return postToken(ctxt.target, createTokenPayload(config, authCode, refreshToken));
+  }
+
+  static Response postToken(WebTarget target, Form form) {
+    // Ivy sends the nested OAuth request through the same client filters as inference.
+    return target.request()
+        .property(TOKEN_REQUEST_PROPERTY, TOKEN_REQUEST)
         .accept(MediaType.WILDCARD)
         .post(Entity.form(form));
   }

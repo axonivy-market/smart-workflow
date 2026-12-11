@@ -11,20 +11,20 @@ public class AuraServiceConnector {
 
   private static final String AURA_INFERENCE_CLIENT = "auraInferenceEndpoint";
 
-  public interface AuraConf {
-    String PREFIX = "AI.Providers.Aura.";
+  public interface DocuWareConf {
+    String PREFIX = "AI.Providers.DocuWare.";
     String ORG_ID = PREFIX + "OrgId";
     String HOST = PREFIX + "Host";
     String APP_ID = PREFIX + "AppId";
   }
 
   public static AuraChatModel buildAuraModel(ModelOptions options) {
-    requireConfigured(AuraConf.ORG_ID);
-    requireConfigured(AuraConf.HOST);
-    requireConfigured(AuraConf.APP_ID);
+    requireConfigured(DocuWareConf.ORG_ID);
+    requireConfigured(DocuWareConf.HOST);
+    requireConfigured(DocuWareConf.APP_ID);
     var target = Ivy.rest().client(AURA_INFERENCE_CLIENT)
-        .resolveTemplate("host", Ivy.var().get(AuraConf.HOST))
-        .resolveTemplate("orgId", Ivy.var().get(AuraConf.ORG_ID));
+        .resolveTemplate("host", Ivy.var().get(DocuWareConf.HOST))
+        .resolveTemplate("orgId", Ivy.var().get(DocuWareConf.ORG_ID));
     return buildAuraModel(options, target);
   }
 

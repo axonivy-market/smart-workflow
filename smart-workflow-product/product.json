@@ -89,7 +89,7 @@
           },
           {
             "groupId": "com.axonivy.utils.ai",
-            "artifactId": "smart-workflow-aura",
+            "artifactId": "smart-workflow-docuware",
             "version": "${version}",
             "type": "iar",
             "optional": true,

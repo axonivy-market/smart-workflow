@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory;
 import com.axonivy.utils.smart.workflow.model.aura.internal.AuraChatModel;
-import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.AuraConf;
+import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.DocuWareConf;
 import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 
@@ -22,17 +22,17 @@ class TestAuraLoader {
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(AuraConf.ORG_ID, "test-org");
-    fixture.var(AuraConf.HOST, "aura.example.invalid");
-    fixture.var(AuraConf.APP_ID, "test-app");
-    provider = ChatModelFactory.create(AuraModelProvider.NAME).orElseThrow();
+    fixture.var(DocuWareConf.ORG_ID, "test-org");
+    fixture.var(DocuWareConf.HOST, "aura.example.invalid");
+    fixture.var(DocuWareConf.APP_ID, "test-app");
+    provider = ChatModelFactory.create(DocuWareModelProvider.NAME).orElseThrow();
   }
 
   @Test
   void loadWithoutConfiguration(AppFixture fixture) {
-    fixture.var(AuraConf.ORG_ID, "");
-    assertThat(ChatModelFactory.create("Aura")).isPresent();
-    assertThat(provider.models()).isEmpty();
+    fixture.var(DocuWareConf.ORG_ID, "");
+    assertThat(ChatModelFactory.create("DocuWare")).isPresent();
+    assertThat(provider.models()).containsExactly("Aura");
   }
 
   @Test
@@ -41,10 +41,18 @@ class TestAuraLoader {
   }
 
   @Test
-  void modelSelectionIsRejected() {
+  void usesAuraWhenModelIsOmittedOrExplicit() {
+    assertThat(provider.setup(ModelOptions.builder().build()).defaultRequestParameters().modelName())
+        .isEqualTo("Aura");
+    assertThat(provider.setup(ModelOptions.builder().modelName("Aura").build()).defaultRequestParameters().modelName())
+        .isEqualTo("Aura");
+  }
+
+  @Test
+  void unknownModelIsRejected() {
     assertThatThrownBy(() -> provider.setup(ModelOptions.builder().modelName("some-model").build()))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("does not support model selection");
+        .hasMessageContaining("supports only the Aura model");
   }
 
   @Test
@@ -76,22 +84,22 @@ class TestAuraLoader {
 
   @Test
   void missingOrgId(AppFixture fixture) {
-    fixture.var(AuraConf.ORG_ID, "");
+    fixture.var(DocuWareConf.ORG_ID, "");
     assertThatThrownBy(() -> provider.setup(ModelOptions.builder().build()))
-        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(AuraConf.ORG_ID);
+        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(DocuWareConf.ORG_ID);
   }
 
   @Test
   void missingHost(AppFixture fixture) {
-    fixture.var(AuraConf.HOST, "");
+    fixture.var(DocuWareConf.HOST, "");
     assertThatThrownBy(() -> provider.setup(ModelOptions.builder().build()))
-        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(AuraConf.HOST);
+        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(DocuWareConf.HOST);
   }
 
   @Test
   void missingAppId(AppFixture fixture) {
-    fixture.var(AuraConf.APP_ID, "");
+    fixture.var(DocuWareConf.APP_ID, "");
     assertThatThrownBy(() -> provider.setup(ModelOptions.builder().build()))
-        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(AuraConf.APP_ID);
+        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(DocuWareConf.APP_ID);
   }
 }

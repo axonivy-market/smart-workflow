@@ -1,0 +1,9 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
+  "simpleName" : "AuraInferenceData",
+  "namespace" : "com.axonivy.utils.aura",
+  "fields" : [ {
+    "name" : "result",
+    "type" : "java.lang.String"
+  } ]
+}

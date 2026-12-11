@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.axonivy.utils.smart.workflow.model.aura.DocuWareModelProvider;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils;
 
@@ -41,6 +42,7 @@ public class AuraChatModel implements ChatModel {
     this.listeners = options.listeners();
     this.target = target;
     this.defaultParameters = ChatRequestParameters.builder()
+        .modelName(DocuWareModelProvider.MODEL)
         .temperature(ModelOptionUtils.resolveTemperature(options.temperature()))
         .maxOutputTokens(ModelOptionUtils.resolveMaxOutputTokens(options.maxOutputTokens()))
         .build();
@@ -70,7 +72,6 @@ public class AuraChatModel implements ChatModel {
     }
 
     try (Response response = target.request(MediaType.APPLICATION_JSON)
-        .header("X-Requested-By", "ivy")
         .post(Entity.json(payload))) {
       if (response.getStatus() == Response.Status.ACCEPTED.getStatusCode()) {
         throw new IllegalStateException(ASYNC_NOT_SUPPORTED);

@@ -4,11 +4,11 @@
   <parent>
     <groupId>com.axonivy.ivy.api</groupId>
     <artifactId>ivy-project-parent</artifactId>
-    <version>14.0.1</version>
+    <version>14.0.2</version>
     <relativePath />
   </parent>
   <groupId>com.axonivy.utils.ai</groupId>
-  <artifactId>smart-workflow-aura</artifactId>
+  <artifactId>smart-workflow-docuware</artifactId>
   <version>14.0.1-SNAPSHOT</version>
   <packaging>iar</packaging>
   <dependencies>
@@ -52,7 +52,6 @@
       <plugin>
         <groupId>com.axonivy.ivy.ci</groupId>
         <artifactId>project-build-plugin</artifactId>
-        <version>14.0.1</version>
       </plugin>
     </plugins>
   </build>
