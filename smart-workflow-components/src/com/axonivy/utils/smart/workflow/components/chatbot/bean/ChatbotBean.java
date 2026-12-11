@@ -50,7 +50,6 @@ public class ChatbotBean implements Serializable {
   public interface ClientFlag {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
-    String NEXT_FILE_PENDING = "nextFilePending";
   }
 
   interface Variable {
@@ -106,7 +105,6 @@ public class ChatbotBean implements Serializable {
       return;
     }
     post(SmartWorkflowMessage.user(question));
-    attachments.stopSendingAll();
     userMessage = "";
     reportAccepted(true);
   }
@@ -131,16 +129,9 @@ public class ChatbotBean implements Serializable {
   }
 
   public void sendFile(String id) {
-    attachments.stopSendingAll();
     Optional<ChatbotFile> file = attachments.take(id);
     file.ifPresent(this::postFile);
     reportAccepted(file.isPresent());
-  }
-
-  public void sendAllFiles() {
-    Optional<ChatbotFile> first = attachments.startSendingAll();
-    first.ifPresent(this::postFile);
-    reportAccepted(first.isPresent());
   }
 
   protected void reportAccepted(boolean accepted) {
@@ -273,7 +264,6 @@ public class ChatbotBean implements Serializable {
   private void fail(ChatbotFile document, String cmsKey, boolean retryAllowed) {
     if (!retryAllowed) {
       document.release();
-      attachments.stopSendingAll();
     }
     showError(cmsKey, retryAllowed, document.getName());
   }
@@ -282,14 +272,6 @@ public class ChatbotBean implements Serializable {
     document.release();
     chatHistory.add(SmartWorkflowMessage.ai(cmsText(CmsKey.EXTRACT_SUCCESS, document.getName())));
     report(ClientFlag.EXTRACTED, true);
-    sendNextFile();
-  }
-
-  private void sendNextFile() {
-    attachments.nextToSend().ifPresent(next -> {
-      postFile(next);
-      report(ClientFlag.NEXT_FILE_PENDING, true);
-    });
   }
 
   private void postFile(ChatbotFile file) {
