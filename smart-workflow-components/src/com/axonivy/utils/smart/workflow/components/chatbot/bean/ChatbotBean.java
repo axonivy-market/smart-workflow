@@ -2,24 +2,19 @@ package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
 import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
 
-import java.io.ByteArrayInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
-import org.primefaces.model.DefaultStreamedContent;
-import org.primefaces.model.StreamedContent;
 import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractedData;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
@@ -92,7 +87,6 @@ public class ChatbotBean implements Serializable {
 
   private final ChatbotAttachments attachments = new ChatbotAttachments();
   private ChatbotReading reading;
-  private ReadFile openFile;
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -174,32 +168,6 @@ public class ChatbotBean implements Serializable {
     return reading != null && !reading.isFinished();
   }
 
-  public ReadFile getOpenFile() {
-    return openFile;
-  }
-
-  public void openFile(String id) {
-    openFile = chatHistory.stream()
-        .flatMap(message -> Stream.concat(message.getReadFiles().stream(), message.getFailedFiles().stream()))
-        .filter(file -> file.getId().equals(id))
-        .findFirst()
-        .orElse(null);
-    reportAccepted(openFile != null);
-  }
-
-  public StreamedContent downloadOpenFile() {
-    if (openFile == null || !openFile.isDownloadable()) {
-      return null;
-    }
-    byte[] content = openFile.getContent();
-    return DefaultStreamedContent.builder()
-        .name(openFile.getName())
-        .contentType(openFile.getMimeType())
-        .contentLength((long) content.length)
-        .stream(() -> new ByteArrayInputStream(content))
-        .build();
-  }
-
   protected void reportAccepted(boolean accepted) {
     report(ClientFlag.ACCEPTED, accepted);
   }
@@ -224,7 +192,6 @@ public class ChatbotBean implements Serializable {
     error = null;
     attachments.clear();
     reading = null;
-    openFile = null;
   }
 
   public void answer() {
@@ -317,7 +284,7 @@ public class ChatbotBean implements Serializable {
   private void extract(ChatbotFile document, Extraction extraction) {
     switch (read(document, extraction, false)) {
       case Failed failed -> fail(document, failed.cmsKey(), failed.retryAllowed());
-      case Extracted extracted -> completeExtraction(document, extracted);
+      case Extracted _ -> completeExtraction(document);
     }
   }
 
@@ -354,8 +321,8 @@ public class ChatbotBean implements Serializable {
     showError(cmsKey, retryAllowed, document.getName());
   }
 
-  private void completeExtraction(ChatbotFile document, Extracted extracted) {
-    var read = ReadFile.read(document, ExtractedData.toDisplayJson(extracted.object()));
+  private void completeExtraction(ChatbotFile document) {
+    var read = ReadFile.read(document);
     document.release();
     chatHistory.add(fileReport(List.of(read), List.of()));
   }
@@ -369,7 +336,7 @@ public class ChatbotBean implements Serializable {
     reading.currentFile().ifPresent(file -> {
       switch (read(file, extraction, reading.isCurrentReadAgain())) {
         case Failed failed -> reading.markFailed(cmsText(failed.cmsKey(), file.getName()), failed.retryAllowed());
-        case Extracted extracted -> reading.markRead(ExtractedData.toDisplayJson(extracted.object()));
+        case Extracted _ -> reading.markRead();
       }
     });
     report(ClientFlag.NEXT_FILE_PENDING, true);

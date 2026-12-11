@@ -32,7 +32,7 @@ class TestChatbotReading {
     var files = files("a.pdf", "b.pdf");
     var reading = new ChatbotReading(files);
 
-    reading.markRead("{\"number\":\"INV-1\"}");
+    reading.markRead();
 
     assertThat(states(reading)).containsExactly("read", "reading");
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("b.pdf");
@@ -40,28 +40,23 @@ class TestChatbotReading {
   }
 
   @Test
-  void readFile_keepsContentForDownload() {
-    var files = files("a.pdf", "b.pdf");
-    var reading = new ChatbotReading(files);
+  void readFiles_describeTheFiles() {
+    var reading = new ChatbotReading(files("a.pdf", "b.pdf"));
 
-    reading.markRead("{\"number\":\"INV-1\"}");
+    reading.markRead();
     reading.markFailed("AI down", false);
     reading.finish();
 
     var read = reading.readFiles().getFirst();
     assertThat(read.isRead()).isTrue();
-    assertThat(read.getId()).isEqualTo(files.getFirst().getId());
-    assertThat(read.getContent()).as("downloadable after the upload is released").containsExactly(1);
-    assertThat(read.getMimeType()).isEqualTo("application/pdf");
-    assertThat(read.getExtractedData()).isEqualTo("{\"number\":\"INV-1\"}");
+    assertThat(read.getName()).isEqualTo("a.pdf");
+    assertThat(read.getTypeLabel()).isEqualTo("PDF");
     assertThat(read.hasReason()).isFalse();
     assertThat(read.toLine()).isEqualTo("• a.pdf");
 
     var failed = reading.failedFiles().getFirst();
     assertThat(failed.isRead()).isFalse();
-    assertThat(failed.isDownloadable()).isTrue();
     assertThat(failed.getReason()).isEqualTo("AI down");
-    assertThat(failed.hasExtractedData()).isFalse();
     assertThat(failed.toLine()).isEqualTo("• b.pdf: AI down");
   }
 
@@ -70,7 +65,7 @@ class TestChatbotReading {
     var files = files("a.pdf", "b.pdf", "c.pdf");
     var reading = new ChatbotReading(files);
 
-    reading.markRead("{}");
+    reading.markRead();
     reading.markFailed("AI down", true);
     reading.markFailed("setup", false);
     reading.finish();
@@ -94,20 +89,19 @@ class TestChatbotReading {
     var reading = new ChatbotReading(files("item.pdf", "invoice.pdf"));
 
     reading.noteInstructions("items: ");
-    reading.markRead("{\"item\":\"?\"}");
+    reading.markRead();
     reading.noteInstructions("items: ");
     assertThat(reading.isCurrentReadAgain()).isFalse();
-    reading.markRead("{\"invoice\":\"INV-1\"}");
+    reading.markRead();
 
     assertThat(reading.rereadChanged("items: Hosting; ")).isTrue();
     assertThat(states(reading)).containsExactly("reading", "read");
     assertThat(reading.isCurrentReadAgain()).isTrue();
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("item.pdf");
 
-    reading.markRead("{\"item\":\"Hosting\"}");
+    reading.markRead();
     assertThat(reading.rereadChanged("items: Hosting; ")).as("once is enough").isFalse();
-    assertThat(reading.readFiles()).extracting(ReadFile::getExtractedData)
-        .containsExactly("{\"item\":\"Hosting\"}", "{\"invoice\":\"INV-1\"}");
+    assertThat(reading.readFiles()).extracting(ReadFile::getName).containsExactly("item.pdf", "invoice.pdf");
   }
 
   @Test
@@ -115,9 +109,9 @@ class TestChatbotReading {
     var reading = new ChatbotReading(files("invoice.pdf", "item.pdf"));
 
     reading.noteInstructions("items: ");
-    reading.markRead("{}");
+    reading.markRead();
     reading.noteInstructions("items: Hosting; ");
-    reading.markRead("{}");
+    reading.markRead();
 
     assertThat(reading.rereadChanged("items: Hosting; ")).isFalse();
     assertThat(reading.isInProgress()).isFalse();
@@ -130,7 +124,7 @@ class TestChatbotReading {
     reading.noteInstructions("");
     reading.markFailed("AI down", true);
     reading.noteInstructions("");
-    reading.markRead("{}");
+    reading.markRead();
 
     assertThat(reading.rereadChanged("changed")).isFalse();
   }
@@ -140,13 +134,12 @@ class TestChatbotReading {
     var files = files("a.pdf", "b.pdf");
     var reading = new ChatbotReading(files);
     reading.markFailed("AI down", true);
-    reading.markRead("{}");
+    reading.markRead();
 
     reading.finish();
 
     assertThat(files.get(0).getContent()).isNotNull();
     assertThat(files.get(1).getContent()).isNull();
-    assertThat(reading.readFiles().getFirst().getContent()).as("still downloadable").containsExactly(1);
   }
 
   @Test

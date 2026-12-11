@@ -118,13 +118,13 @@ public final class ChatbotReading implements Serializable {
     return current().map(item -> item.file);
   }
 
-  public void markRead(String extractedData) {
-    finishCurrent(State.READ, "", extractedData, false);
+  public void markRead() {
+    finishCurrent(State.READ, "", false);
   }
 
   /** a kept file goes back to the attachments when all are done */
   public void markFailed(String reason, boolean keep) {
-    finishCurrent(State.FAILED, reason, "", keep);
+    finishCurrent(State.FAILED, reason, keep);
   }
 
   public List<ReadFile> readFiles() {
@@ -147,14 +147,14 @@ public final class ChatbotReading implements Serializable {
     return items.stream().filter(item -> item.state == State.READING).findFirst();
   }
 
-  private void finishCurrent(State state, String reason, String extractedData, boolean keep) {
+  private void finishCurrent(State state, String reason, boolean keep) {
     current().ifPresent(item -> {
       item.state = state;
       item.kept = keep;
       item.reads++;
       item.instructionsAfter = null;
       item.done = state == State.READ
-          ? ReadFile.read(item.file, extractedData)
+          ? ReadFile.read(item.file)
           : ReadFile.failed(item.file, reason);
       lastRead = item;
       startNext();

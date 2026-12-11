@@ -109,14 +109,11 @@
                       <span>#{ivy.cms.co(cmsPath.concat('ReadFilesMessage'), [msg.readFiles.size()])}</span>
                       <div class="chatbot-file-cards flex flex-column gap-1">
                         <ui:repeat value="#{msg.readFiles}" var="file" varStatus="status">
-                          <button type="button" class="chatbot-file-card #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round text-left"
-                            title="#{ivy.cms.co(cmsPath.concat('ShowFileDetails'))}"
-                            onclick="AiChatbot.openFile('#{cc.clientId}', '#{file.id}', this);">
+                          <div class="chatbot-file-card #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
                             <i class="#{file.icon} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
                             <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
                             <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
-                            <i class="ti ti-chevron-right flex-none text-color-secondary" aria-hidden="true" />
-                          </button>
+                          </div>
                         </ui:repeat>
                         <ui:fragment rendered="#{msg.readFiles.size() gt 2}">
                           <button type="button" class="chatbot-more-files chatbot-text-button chatbot-icon-button align-self-start align-items-center gap-1 py-1 px-2 border-round text-sm text-primary font-semibold"
@@ -132,14 +129,12 @@
                       <span>#{ivy.cms.co(cmsPath.concat('ReadFilesFailedMessage'))}</span>
                       <div class="chatbot-file-cards flex flex-column gap-1">
                         <ui:repeat value="#{msg.failedFiles}" var="file" varStatus="status">
-                          <button type="button" class="chatbot-file-card chatbot-file-card-failed #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round text-left"
-                            title="#{ivy.cms.co(cmsPath.concat('ShowFileDetails'))}"
-                            onclick="AiChatbot.openFile('#{cc.clientId}', '#{file.id}', this);">
+                          <div class="chatbot-file-card chatbot-file-card-failed #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round"
+                            title="#{file.reason}">
                             <i class="ti ti-alert-circle chatbot-file-icon flex-none text-lg" aria-hidden="true" />
                             <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
                             <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
-                            <i class="ti ti-chevron-right flex-none text-color-secondary" aria-hidden="true" />
-                          </button>
+                          </div>
                         </ui:repeat>
                         <ui:fragment rendered="#{msg.failedFiles.size() gt 2}">
                           <button type="button" class="chatbot-more-files chatbot-text-button chatbot-icon-button align-self-start align-items-center gap-1 py-1 px-2 border-round text-sm text-primary font-semibold"
@@ -311,55 +306,6 @@
           <span class="text-base">#{ivy.cms.co(cmsPath.concat('DropBusy'))}</span>
         </div>
       </div>
-
-      <!-- shown over the chat by chatbot.js -->
-      <h:panelGroup id="file-details" layout="block"
-        styleClass="chatbot-file-details absolute top-0 right-0 bottom-0 left-0 z-1 flex-column"
-        pt:role="dialog" pt:aria-modal="true" pt:aria-label="#{ivy.cms.co(cmsPath.concat('FileDetailsTitle'))}">
-        <ui:fragment rendered="#{not empty cc.attrs.managedBean.openFile}">
-          <ui:param name="openFile" value="#{cc.attrs.managedBean.openFile}" />
-          <div class="chatbot-header flex align-items-center gap-2 border-bottom-1 surface-border">
-            <button type="button" class="chatbot-file-details-close chatbot-icon-button flex-none p-1 border-round text-xl"
-              title="#{ivy.cms.co(cmsPath.concat('CloseFileDetails'))}"
-              aria-label="#{ivy.cms.co(cmsPath.concat('CloseFileDetails'))}"
-              onclick="AiChatbot.closeFile('#{cc.clientId}');"><i class="ti ti-x" aria-hidden="true" /></button>
-            <span class="font-semibold text-color">#{ivy.cms.co(cmsPath.concat('FileDetailsTitle'))}</span>
-          </div>
-
-          <div class="chatbot-file-details-body flex flex-column flex-1 gap-4 overflow-auto">
-            <div class="flex align-items-center gap-3">
-              <div class="flex flex-1 align-items-baseline gap-2 min-w-0">
-                <span class="min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis text-lg font-semibold text-color"
-                  title="#{openFile.name}"><h:outputText value="#{openFile.name}" /></span>
-                <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{openFile.displaySize}</span>
-              </div>
-              <p:commandButton id="download-file" rendered="#{openFile.downloadable}"
-                icon="ti ti-download" value="#{ivy.cms.co(cmsPath.concat('DownloadFile'))}"
-                styleClass="chatbot-file-download ui-button-outlined flex-none"
-                process="@this" global="false">
-                <p:fileDownload value="#{cc.attrs.managedBean.downloadOpenFile()}" />
-              </p:commandButton>
-            </div>
-
-            <ui:fragment rendered="#{openFile.hasReason()}">
-              <section class="flex flex-column gap-1">
-                <h3 class="chatbot-file-details-label m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co(cmsPath.concat('FileNotRead'))}</h3>
-                <p class="m-0 text-color line-height-3"><h:outputText value="#{openFile.reason}" /></p>
-              </section>
-            </ui:fragment>
-
-            <ui:fragment rendered="#{openFile.hasExtractedData()}">
-              <section class="flex flex-column gap-1 min-h-0">
-                <h3 class="chatbot-file-details-label m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co(cmsPath.concat('FileExtractedData'))}</h3>
-                <pre class="chatbot-file-details-data m-0 p-3 border-round text-sm"><h:outputText value="#{openFile.extractedData}" /></pre>
-              </section>
-            </ui:fragment>
-          </div>
-        </ui:fragment>
-      </h:panelGroup>
-      <p:remoteCommand name="#{commands}_openFile"
-        action="#{cc.attrs.managedBean.openFile(param.fileId)}" process="@this" update="file-details" global="false"
-        oncomplete="AiChatbot.afterOpenFile('#{cc.clientId}', args);" />
 
       <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
       <div class="chatbot-upload" hidden="hidden">

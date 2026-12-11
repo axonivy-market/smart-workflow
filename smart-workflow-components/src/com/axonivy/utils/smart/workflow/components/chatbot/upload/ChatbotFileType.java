@@ -9,26 +9,20 @@ import java.util.stream.Collectors;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector;
 
 public enum ChatbotFileType {
-  PDF("ti ti-file-type-pdf", "application/pdf", "pdf"),
-  PNG("ti ti-photo", "image/png", "png"),
-  JPEG("ti ti-photo", "image/jpeg", "jpg", "jpeg");
+  PDF("ti ti-file-type-pdf", "pdf"),
+  PNG("ti ti-photo", "png"),
+  JPEG("ti ti-photo", "jpg", "jpeg");
 
   private final String icon;
-  private final String mimeType;
   private final List<String> extensions;
 
-  ChatbotFileType(String icon, String mimeType, String... extensions) {
+  ChatbotFileType(String icon, String... extensions) {
     this.icon = icon;
-    this.mimeType = mimeType;
     this.extensions = List.of(extensions);
   }
 
   public String getIcon() {
     return icon;
-  }
-
-  public String getMimeType() {
-    return mimeType;
   }
 
   public List<String> getExtensions() {
