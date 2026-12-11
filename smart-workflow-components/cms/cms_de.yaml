@@ -26,11 +26,13 @@ Dialogs:
               OutputGuardrailMessage: Die Antwort hat eine Sicherheitsprüfung nicht bestanden und wird nicht angezeigt. Versuchen Sie, Ihre Frage anders zu stellen.
               CircuitBreakerMessage: Der KI-Assistent ist derzeit ausgeschaltet. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.
               EmptyAnswerMessage: Die KI hat keine Antwort geliefert. Ihre Frage bleibt erhalten, Sie können es erneut versuchen.
+              AttachedFiles: '{0} Dateien angehängt'
               AttachFiles: Dateien anhängen
               ReadFile: Lesen
               ReadFileTitle: Diese Datei von der KI lesen lassen
+              ReadAllFiles: Alle lesen
+              ReadAllFilesTitle: Alle angehängten Dateien nacheinander von der KI lesen lassen
               RemoveFile: Datei entfernen
-              ExtractSuccessMessage: Ich habe {0} gelesen.
               ExtractErrorMessage: Die KI konnte {0} nicht lesen. Die Datei bleibt erhalten, Sie können es erneut versuchen.
               ExtractGuardrailMessage: Die Datei {0} hat eine Sicherheitsprüfung nicht bestanden, ihre Daten werden daher nicht verwendet. Die Datei bleibt erhalten, Sie können es erneut versuchen.
               ExtractSetupErrorMessage: Die Datei {0} kann nicht verwendet werden, weil der Chat nicht richtig eingerichtet ist. Bitte wenden Sie sich an Ihren Administrator.
@@ -39,3 +41,17 @@ Dialogs:
               DropTitle: Dateien zum Anhängen hier ablegen
               DropHint: '{0} · je Datei höchstens {1} MB'
               DropBusy: Der Chat ist gerade beschäftigt. Legen Sie die Dateien erneut ab, sobald er bereit ist.
+              ReadingWaiting: Wartet
+              ReadingInProgress: Wird gelesen...
+              ReadingDone: Datei gelesen
+              ReadingFailed: Nicht lesbar
+              ReadFilesMessage: 'Verarbeitete Dateien: {0}'
+              ReadFilesFailedMessage: 'Mit diesen Dateien hatte ich Probleme, deshalb konnte ich sie nicht lesen:'
+              ShowFewerFiles: Weniger anzeigen
+              ShowMoreFiles: '{0} weitere anzeigen'
+              ShowFileDetails: Zeigen, was ich in dieser Datei gefunden habe
+              FileDetailsTitle: Dateidetails
+              CloseFileDetails: Schließen und zurück zum Chat
+              DownloadFile: Herunterladen
+              FileNotRead: Warum ich sie nicht lesen konnte
+              FileExtractedData: Ausgelesene Daten

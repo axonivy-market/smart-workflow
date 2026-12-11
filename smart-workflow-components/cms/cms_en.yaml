@@ -26,11 +26,13 @@ Dialogs:
               OutputGuardrailMessage: The answer didn't pass a safety check, so it isn't shown. Try asking in a different way.
               CircuitBreakerMessage: The AI assistant is switched off right now. Please try again later or contact your administrator.
               EmptyAnswerMessage: The AI didn't return an answer. Your question is kept, so you can try again.
+              AttachedFiles: '{0} files attached'
               AttachFiles: Attach files
               ReadFile: Read
               ReadFileTitle: Let the AI read this file
+              ReadAllFiles: Read all
+              ReadAllFilesTitle: Let the AI read all attached files, one after the other
               RemoveFile: Remove file
-              ExtractSuccessMessage: I've read {0}.
               ExtractErrorMessage: The AI couldn't read {0}. The file is kept, so you can try again.
               ExtractGuardrailMessage: The file {0} didn't pass a safety check, so its data isn't used. The file is kept, so you can try again.
               ExtractSetupErrorMessage: The file {0} can't be used, because the chat isn't set up correctly. Please contact your administrator.
@@ -39,3 +41,17 @@ Dialogs:
               DropTitle: Drop files to attach
               DropHint: '{0} · up to {1} MB each'
               DropBusy: The chat is busy. Drop the files again when it's ready.
+              ReadingWaiting: Waiting
+              ReadingInProgress: Reading...
+              ReadingDone: File is read
+              ReadingFailed: Couldn't read
+              ReadFilesMessage: Processed {0} file(s)
+              ReadFilesFailedMessage: "I had trouble with these, so I couldn't read them:"
+              ShowFewerFiles: Show less
+              ShowMoreFiles: Show {0} more
+              ShowFileDetails: Show what I found in this file
+              FileDetailsTitle: File details
+              CloseFileDetails: Close and go back to the chat
+              DownloadFile: Download
+              FileNotRead: Why I couldn't read it
+              FileExtractedData: Extracted Data

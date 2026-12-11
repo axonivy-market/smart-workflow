@@ -158,6 +158,98 @@
   overflow-wrap: anywhere;
 }
 
+/* undo the pre-wrap of .chatbot-answer */
+.chatbot-file-report {
+  white-space: normal;
+}
+
+.chatbot-file-card {
+  border-color: var(--chatbot-border);
+  background: var(--chatbot-surface);
+  color: var(--chatbot-text);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.chatbot-file-cards:not(.chatbot-file-cards-open) > .chatbot-file-card-more {
+  display: none !important;
+}
+
+.chatbot-more-files-hide,
+.chatbot-file-cards-open .chatbot-more-files-show {
+  display: none;
+}
+
+.chatbot-file-cards-open .chatbot-more-files-hide {
+  display: inline;
+}
+
+.chatbot-more-files .ti {
+  transition: transform 0.15s;
+}
+
+.chatbot-file-cards-open .chatbot-more-files .ti {
+  transform: rotate(180deg);
+}
+
+.chatbot-file-card:hover,
+.chatbot-file-card:focus-visible {
+  border-color: var(--chatbot-primary);
+  background: var(--chatbot-primary-soft);
+}
+
+.chatbot-file-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.chatbot-file-card .chatbot-file-icon {
+  color: var(--chatbot-primary);
+}
+
+
+.chatbot-file-card-failed {
+  border-color: color-mix(in srgb, var(--chatbot-danger) 45%, var(--chatbot-surface));
+  background: var(--chatbot-danger-soft);
+}
+
+.chatbot-file-card-failed .chatbot-file-icon {
+  color: var(--chatbot-danger);
+}
+
+.chatbot-file-card-failed:hover,
+.chatbot-file-card-failed:focus-visible {
+  border-color: var(--chatbot-danger);
+  background: var(--chatbot-danger-soft);
+}
+
+/* below the drop target, so files can still be dropped */
+.chatbot-file-details {
+  display: none;
+  border-radius: inherit;
+  background: var(--chatbot-surface);
+}
+
+.chatbot-file-open .chatbot-file-details {
+  display: flex;
+  animation: chatbot-fade-in 0.15s ease-out;
+}
+
+.chatbot-file-details-body {
+  padding: 1rem var(--chatbot-gutter);
+}
+
+.chatbot-file-details-data {
+  overflow: auto;
+  font-family: ui-monospace, Consolas, monospace;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--chatbot-text);
+  background: var(--chatbot-hover);
+}
+
 .chatbot-copy {
   padding: 0.125rem 0.25rem;
   font-size: 1rem;
@@ -264,6 +356,34 @@
   display: none !important;
 }
 
+.chatbot:not(.chatbot-attachments-open) .chatbot-attachment-list-collapsible > .chatbot-attachment {
+  display: none !important;
+}
+
+.chatbot-attachment-list-collapsible {
+  max-height: 15rem;
+  overflow-y: auto;
+}
+
+.chatbot-attachment-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--chatbot-surface);
+}
+
+.chatbot:not(.chatbot-attachments-open) .chatbot-attachment-bar .chatbot-send-all-files {
+  display: none;
+}
+
+.chatbot-attachment-chevron {
+  transition: transform 0.15s;
+}
+
+.chatbot-attachments-open .chatbot-attachment-chevron {
+  transform: rotate(180deg);
+}
+
 .chatbot-upload-notice {
   background: var(--chatbot-warning-soft);
 }
@@ -301,6 +421,36 @@
 .chatbot-busy .chatbot-drop {
   border-color: var(--chatbot-text-secondary);
   background: var(--chatbot-surface);
+}
+
+/* 3.7 read all */
+.chatbot-reading-files .chatbot-thinking {
+  display: none;
+}
+
+.chatbot-files .chatbot-file {
+  margin-inline: -0.375rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.5rem;
+  transition: opacity 0.3s;
+}
+
+.chatbot-file-waiting {
+  opacity: 0.55;
+}
+
+.chatbot-file-failed {
+  opacity: 0.75;
+}
+
+.chatbot-file-reading {
+  background: linear-gradient(100deg, transparent 25%, color-mix(in srgb, currentColor 28%, transparent) 50%, transparent 75%)
+    0 0 / 250% 100% no-repeat;
+  animation: chatbot-shimmer 1.4s linear infinite;
+}
+
+.chatbot-file-reading .chatbot-file-icon {
+  animation: chatbot-spin 1s linear infinite;
 }
 
 
@@ -398,10 +548,35 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
   50% { opacity: 0.3; }
 }
 
+@keyframes chatbot-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes chatbot-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@keyframes chatbot-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chatbot-dots i,
   .chatbot-streaming-cursor,
-  .chatbot-uploading .chatbot-attach .ti {
+  .chatbot-uploading .chatbot-attach .ti,
+  .chatbot-file-reading,
+  .chatbot-file-reading .chatbot-file-icon {
+    animation: none;
+  }
+
+  .chatbot-files .chatbot-file,
+  .chatbot-file-card {
+    transition: none;
+  }
+
+  .chatbot-file-open .chatbot-file-details {
     animation: none;
   }
 

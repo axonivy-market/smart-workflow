@@ -26,11 +26,13 @@ Dialogs:
               OutputGuardrailMessage: La réponse n'a pas passé un contrôle de sécurité et n'est pas affichée. Essayez de formuler votre question autrement.
               CircuitBreakerMessage: L'assistant IA est désactivé pour le moment. Veuillez réessayer plus tard ou contacter votre administrateur.
               EmptyAnswerMessage: L'IA n'a renvoyé aucune réponse. Votre question est conservée, vous pouvez réessayer.
+              AttachedFiles: '{0} fichiers joints'
               AttachFiles: Joindre des fichiers
               ReadFile: Lire
               ReadFileTitle: Faire lire ce fichier par l'IA
+              ReadAllFiles: Tout lire
+              ReadAllFilesTitle: Faire lire tous les fichiers joints par l'IA, l'un après l'autre
               RemoveFile: Retirer le fichier
-              ExtractSuccessMessage: J'ai lu {0}.
               ExtractErrorMessage: L'IA n'a pas pu lire {0}. Le fichier est conservé, vous pouvez réessayer.
               ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées. Le fichier est conservé, vous pouvez réessayer.
               ExtractSetupErrorMessage: Le fichier {0} ne peut pas être utilisé, car le chat n'est pas configuré correctement. Veuillez contacter votre administrateur.
@@ -39,3 +41,17 @@ Dialogs:
               DropTitle: Déposez les fichiers pour les joindre
               DropHint: '{0} · {1} Mo au maximum par fichier'
               DropBusy: La discussion est occupée. Déposez à nouveau les fichiers lorsqu'elle est prête.
+              ReadingWaiting: En attente
+              ReadingInProgress: Lecture...
+              ReadingDone: Fichier lu
+              ReadingFailed: Lecture impossible
+              ReadFilesMessage: 'Fichiers traités : {0}'
+              ReadFilesFailedMessage: "J'ai eu des difficultés avec ces fichiers, je n'ai donc pas pu les lire :"
+              ShowFewerFiles: Afficher moins
+              ShowMoreFiles: Afficher {0} de plus
+              ShowFileDetails: Voir ce que j'ai trouvé dans ce fichier
+              FileDetailsTitle: Détails du fichier
+              CloseFileDetails: Fermer et revenir à la discussion
+              DownloadFile: Télécharger
+              FileNotRead: Pourquoi je n'ai pas pu le lire
+              FileExtractedData: Données extraites

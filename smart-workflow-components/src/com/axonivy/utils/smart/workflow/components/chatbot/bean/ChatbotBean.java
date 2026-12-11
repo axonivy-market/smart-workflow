@@ -2,26 +2,35 @@ package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
 import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
 
+import java.io.ByteArrayInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
+import org.primefaces.model.DefaultStreamedContent;
+import org.primefaces.model.StreamedContent;
 import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
+import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractedData;
+import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
@@ -51,6 +60,8 @@ public class ChatbotBean implements Serializable {
   public interface ClientFlag {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
+    String NEXT_FILE_PENDING = "nextFilePending";
+    String READING_FINISHED = "readingFinished";
   }
 
   interface Variable {
@@ -70,8 +81,9 @@ public class ChatbotBean implements Serializable {
   interface CmsKey {
     String ERROR = "ErrorMessage";
     String EMPTY_ANSWER = "EmptyAnswerMessage";
-    String EXTRACT_SUCCESS = "ExtractSuccessMessage";
     String DROP_HINT = "DropHint";
+    String READ_FILES = "ReadFilesMessage";
+    String READ_FILES_FAILED = "ReadFilesFailedMessage";
   }
 
   private List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -79,6 +91,8 @@ public class ChatbotBean implements Serializable {
   private SmartWorkflowErrorMessage error;
 
   private final ChatbotAttachments attachments = new ChatbotAttachments();
+  private ChatbotReading reading;
+  private ReadFile openFile;
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -141,6 +155,51 @@ public class ChatbotBean implements Serializable {
     reportAccepted(file.isPresent());
   }
 
+  public void sendAllFiles() {
+    if (isReadingFiles()) {
+      reportAccepted(false);
+      return;
+    }
+    List<ChatbotFile> files = attachments.takeAll();
+    if (files.isEmpty()) {
+      reportAccepted(false);
+      return;
+    }
+    reading = new ChatbotReading(files);
+    post(SmartWorkflowMessage.userFiles(reading));
+    reportAccepted(true);
+  }
+
+  private boolean isReadingFiles() {
+    return reading != null && !reading.isFinished();
+  }
+
+  public ReadFile getOpenFile() {
+    return openFile;
+  }
+
+  public void openFile(String id) {
+    openFile = chatHistory.stream()
+        .flatMap(message -> Stream.concat(message.getReadFiles().stream(), message.getFailedFiles().stream()))
+        .filter(file -> file.getId().equals(id))
+        .findFirst()
+        .orElse(null);
+    reportAccepted(openFile != null);
+  }
+
+  public StreamedContent downloadOpenFile() {
+    if (openFile == null || !openFile.isDownloadable()) {
+      return null;
+    }
+    byte[] content = openFile.getContent();
+    return DefaultStreamedContent.builder()
+        .name(openFile.getName())
+        .contentType(openFile.getMimeType())
+        .contentLength((long) content.length)
+        .stream(() -> new ByteArrayInputStream(content))
+        .build();
+  }
+
   protected void reportAccepted(boolean accepted) {
     report(ClientFlag.ACCEPTED, accepted);
   }
@@ -164,6 +223,8 @@ public class ChatbotBean implements Serializable {
     userMessage = "";
     error = null;
     attachments.clear();
+    reading = null;
+    openFile = null;
   }
 
   public void answer() {
@@ -174,14 +235,19 @@ public class ChatbotBean implements Serializable {
     answer(tools, customSystemPrompt, null, null, null);
   }
 
-  public void answer(List<String> tools, String customSystemPrompt,
-      Object extractTo, String extractInstructions, MethodExpression extractListener) {
+  public void answer(List<String> tools, String customSystemPrompt, Object extractTo, String extractInstructions,
+      MethodExpression extractListener) {
+    var extraction = new Extraction(extractTo, extractInstructions, extractListener);
+    if (isReadingFiles()) {
+      readNextFile(extraction);
+      return;
+    }
     if (!isAnswerPending()) {
       return;
     }
     SmartWorkflowMessage latest = chatHistory.getLast();
     if (latest.hasFile()) {
-      extract(latest.getFile(), extractTo, extractInstructions, extractListener);
+      extract(latest.getFile(), extraction);
     } else {
       chat(tools, customSystemPrompt);
     }
@@ -246,25 +312,38 @@ public class ChatbotBean implements Serializable {
     error = new SmartWorkflowErrorMessage(cmsText(cmsKey, args), retryAllowed);
   }
 
-  private void extract(ChatbotFile document, Object extractTo, String instructions, MethodExpression listener) {
-    switch (DocumentExtractor.extract(document, extractTo, instructions)) {
+  private record Extraction(Object to, String instructions, MethodExpression listener) {}
+
+  private void extract(ChatbotFile document, Extraction extraction) {
+    switch (read(document, extraction, false)) {
       case Failed failed -> fail(document, failed.cmsKey(), failed.retryAllowed());
-      case Extracted extracted -> {
-        try {
-          notifyListener(listener, document, extracted.object());
-        } catch (Exception e) {
-          Ivy.log().error(String.format(Pattern.LISTENER_FAILED, document.getName(), listener.getExpressionString()), e);
-          fail(document, DocumentExtractor.CmsKey.SETUP_ERROR, false);
-          return;
-        }
-        completeExtraction(document);
-      }
+      case Extracted extracted -> completeExtraction(document, extracted);
     }
   }
 
-  private void notifyListener(MethodExpression listener, ChatbotFile document, Object extracted) {
+  private ExtractionResult read(ChatbotFile document, Extraction extraction, boolean readAgain) {
+    return switch (DocumentExtractor.extract(document, extraction.to(), extraction.instructions())) {
+      case Failed failed -> failed;
+      case Extracted extracted -> handOver(extraction.listener(), document, extracted, readAgain);
+    };
+  }
+
+  private ExtractionResult handOver(MethodExpression listener, ChatbotFile document, Extracted extracted,
+      boolean readAgain) {
+    var event = new DocumentExtractedEvent(extracted.object(), document.getName(), readAgain);
+    try {
+      notifyListener(listener, event);
+    } catch (Exception e) {
+      Ivy.log().error(String.format(Pattern.LISTENER_FAILED, document.getName(), listener.getExpressionString()), e);
+      return new Failed(DocumentExtractor.CmsKey.SETUP_ERROR, false);
+    }
+    report(ClientFlag.EXTRACTED, true);
+    return extracted;
+  }
+
+  private void notifyListener(MethodExpression listener, DocumentExtractedEvent event) {
     if (listener != null) {
-      listener.invoke(elContext(), new Object[] {new DocumentExtractedEvent(extracted, document.getName())});
+      listener.invoke(elContext(), new Object[] {event});
     }
   }
 
@@ -275,10 +354,47 @@ public class ChatbotBean implements Serializable {
     showError(cmsKey, retryAllowed, document.getName());
   }
 
-  private void completeExtraction(ChatbotFile document) {
+  private void completeExtraction(ChatbotFile document, Extracted extracted) {
+    var read = ReadFile.read(document, ExtractedData.toDisplayJson(extracted.object()));
     document.release();
-    chatHistory.add(SmartWorkflowMessage.ai(cmsText(CmsKey.EXTRACT_SUCCESS, document.getName())));
-    report(ClientFlag.EXTRACTED, true);
+    chatHistory.add(fileReport(List.of(read), List.of()));
+  }
+
+  private void readNextFile(Extraction extraction) {
+    reading.noteInstructions(extraction.instructions());
+    if (!reading.isInProgress() && !reading.rereadChanged(extraction.instructions())) {
+      finishReading();
+      return;
+    }
+    reading.currentFile().ifPresent(file -> {
+      switch (read(file, extraction, reading.isCurrentReadAgain())) {
+        case Failed failed -> reading.markFailed(cmsText(failed.cmsKey(), file.getName()), failed.retryAllowed());
+        case Extracted extracted -> reading.markRead(ExtractedData.toDisplayJson(extracted.object()));
+      }
+    });
+    report(ClientFlag.NEXT_FILE_PENDING, true);
+  }
+
+  private void finishReading() {
+    reading.finish();
+    post(fileReport(reading.readFiles(), reading.failedFiles()));
+    reading.keptFiles().forEach(attachments::restore);
+    report(ClientFlag.READING_FINISHED, true);
+  }
+
+  private static SmartWorkflowMessage fileReport(List<ReadFile> read, List<ReadFile> failed) {
+    List<String> parts = new ArrayList<>();
+    if (!read.isEmpty()) {
+      parts.add(cmsText(CmsKey.READ_FILES, read.size()) + "\n" + lines(read));
+    }
+    if (!failed.isEmpty()) {
+      parts.add(cmsText(CmsKey.READ_FILES_FAILED) + "\n" + lines(failed));
+    }
+    return SmartWorkflowMessage.aiFileReport(String.join("\n\n", parts), read, failed);
+  }
+
+  private static String lines(List<ReadFile> files) {
+    return files.stream().map(ReadFile::toLine).collect(Collectors.joining("\n"));
   }
 
   private void postFile(ChatbotFile file) {
