@@ -29,8 +29,6 @@ Dialogs:
               AttachFiles: Dateien anhängen
               ReadFile: Lesen
               ReadFileTitle: Diese Datei von der KI lesen lassen
-              ReadAllFiles: Alle lesen
-              ReadAllFilesTitle: Alle angehängten Dateien nacheinander von der KI lesen lassen
               RemoveFile: Datei entfernen
               ExtractSuccessMessage: Ich habe {0} gelesen.
               ExtractErrorMessage: Die KI konnte {0} nicht lesen. Die Datei bleibt erhalten, Sie können es erneut versuchen.

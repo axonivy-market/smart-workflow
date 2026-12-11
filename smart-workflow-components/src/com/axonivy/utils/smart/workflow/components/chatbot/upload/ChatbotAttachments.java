@@ -22,7 +22,6 @@ public final class ChatbotAttachments implements Serializable {
 
   private final List<ChatbotFile> files = new ArrayList<>();
   private final List<String> notices = new ArrayList<>();
-  private boolean sendingAll;
 
   public List<ChatbotFile> getFiles() {
     return Collections.unmodifiableList(files);
@@ -67,36 +66,14 @@ public final class ChatbotAttachments implements Serializable {
     return file;
   }
 
-  public Optional<ChatbotFile> startSendingAll() {
-    sendingAll = true;
-    return nextToSend();
-  }
-
-  public Optional<ChatbotFile> nextToSend() {
-    Optional<ChatbotFile> next = sendingAll ? takeFirst() : Optional.empty();
-    sendingAll = next.isPresent();
-    return next;
-  }
-
-  public void stopSendingAll() {
-    sendingAll = false;
-  }
-
   public void clear() {
     files.clear();
     clearNotices();
-    sendingAll = false;
   }
 
   public static String rejectedNotice(String fileName) {
     return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(MAX_FILES),
         ChatbotFileType.supportedTypes(), String.valueOf(MAX_FILE_SIZE_MB), String.valueOf(MAX_TOTAL_SIZE_MB));
-  }
-
-  private Optional<ChatbotFile> takeFirst() {
-    Optional<ChatbotFile> file = files.stream().findFirst();
-    file.ifPresent(this::detach);
-    return file;
   }
 
   private void detach(ChatbotFile file) {

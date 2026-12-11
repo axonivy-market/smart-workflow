@@ -29,8 +29,6 @@ Dialogs:
               AttachFiles: Adjuntar archivos
               ReadFile: Leer
               ReadFileTitle: Dejar que la IA lea este archivo
-              ReadAllFiles: Leer todos
-              ReadAllFilesTitle: Dejar que la IA lea todos los archivos adjuntos, uno tras otro
               RemoveFile: Quitar archivo
               ExtractSuccessMessage: He leído {0}.
               ExtractErrorMessage: La IA no pudo leer {0}. El archivo se conserva, puede volver a intentarlo.
