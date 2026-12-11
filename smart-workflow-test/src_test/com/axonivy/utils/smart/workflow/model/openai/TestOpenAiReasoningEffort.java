@@ -2,6 +2,8 @@ package com.axonivy.utils.smart.workflow.model.openai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,55 +28,58 @@ class TestOpenAiReasoningEffort {
 
   private final OpenAiReasoningEffortResolver resolver = new OpenAiReasoningEffortResolver();
 
-  @ParameterizedTest
-  @CsvSource({"LOW, low", "MEDIUM, medium", "HIGH, high"})
-  void effort(ReasoningEffort effort, String expected) {
-    assertThat(resolver.resolve("gpt-5", effort)).contains(expected);
-    assertThat(resolver.resolve("gpt-5.1", effort)).contains(expected);
-    assertThat(resolver.resolve("gpt-6.2-sol", effort)).contains(expected);
-    assertThat(resolver.resolve("o3", effort)).contains(expected);
+  @ParameterizedTest(name = "{0} {1}")
+  @CsvSource({
+      "gpt-5, LOW", "gpt-5, MEDIUM", "gpt-5, HIGH",
+      "gpt-5.1, LOW", "gpt-5.1, MEDIUM", "gpt-5.1, HIGH",
+      "o3, LOW", "o3, MEDIUM", "o3, HIGH",
+      "gpt-5-pro, HIGH"})
+  void sentAsIs(String model, ReasoningEffort effort) {
+    assertThat(resolver.resolve(model, effort)).contains(effort.getText());
+    assertThat(log.warnings()).isEmpty();
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"gpt-5.1", "gpt-5.1-2025-11-13", "gpt-5.2", "gpt-5.4", "gpt-5.5", "gpt-5.6-sol", "gpt-6-sol",
-      "gpt-6-luna", "gpt-6.1-terra"})
-  void none(String model) {
+  @ValueSource(strings = {"gpt-5.1", "gpt-5.1-2025-11-13", "gpt-5.2", "gpt-5.4", "gpt-5.5", "gpt-5.6-sol",
+      "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-terra"})
+  void none_sentAsIs(String model) {
     assertThat(resolver.resolve(model, ReasoningEffort.NONE)).contains("none");
     assertThat(log.warnings()).isEmpty();
   }
 
-  @ParameterizedTest
-  @CsvSource({"gpt-5, minimal", "gpt-5-2025-08-07, minimal", "gpt-5-mini, minimal", "gpt-5-nano, minimal",
-      "o3, low", "o4-mini, low", "gpt-5-pro, high",
-      "gpt-6-astra, low", "gpt-6.1-sol, low", "gpt-6.2-sol, low", "unknown, low"})
-  void none_usesLowestInstead(String model, String expected) {
-    assertThat(resolver.resolve(model, ReasoningEffort.NONE)).contains(expected);
-    assertThat(log.warnings()).containsExactly("Model '" + model + "' does not support reasoning effort NONE. Using "
-        + expected + " instead.");
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"gpt-3.5-turbo", "gpt-4", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14"})
-  void notSupported(String model) {
-    assertThat(resolver.resolve(model, ReasoningEffort.HIGH)).isEmpty();
+  @ParameterizedTest(name = "{0} {1} -> {2}")
+  @CsvSource({
+      "gpt-5, NONE, minimal", "gpt-5-2025-08-07, NONE, minimal", "gpt-5-mini, NONE, minimal",
+      "gpt-5-nano, NONE, minimal",
+      "o3, NONE, low", "o4-mini, NONE, low",
+      "gpt-5-pro, NONE, high", "gpt-5-pro, LOW, high", "gpt-5-pro, MEDIUM, high"})
+  void fallback(String model, ReasoningEffort effort, String expected) {
+    assertThat(resolver.resolve(model, effort)).contains(expected);
     assertThat(log.warnings()).containsExactly(
-        "Ignoring reasoning effort HIGH, because it is not supported for model '" + model + "'.");
+        "Model '" + model + "' does not support reasoning effort " + effort + ". Using " + expected + " instead.");
   }
 
-  @Test
-  void notSupported_noneIsFine() {
-    assertThat(resolver.resolve("gpt-4.1-mini", ReasoningEffort.NONE)).isEmpty();
-    assertThat(log.warnings()).isEmpty();
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-3.5-turbo", "gpt-4", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14",
+      "gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "unknown"})
+  void unknownModel(String model) {
+    for (var effort : ReasoningEffort.values()) {
+      assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
+    }
+    assertThat(log.warnings()).containsExactlyElementsOf(Stream.of(ReasoningEffort.values())
+        .map(effort -> "Model '" + model + "' is unknown, so reasoning effort " + effort + " is not sent.")
+        .toList());
   }
 
   @Test
   void notSet() {
     assertThat(resolver.resolve("gpt-5", null)).isEmpty();
+    assertThat(resolver.resolve("unknown", null)).isEmpty();
     assertThat(log.warnings()).isEmpty();
   }
 
   @Test
-  void request_reasoning() {
+  void request_effort() {
     var request = request("gpt-5.1", ReasoningEffort.LOW);
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
@@ -93,7 +98,7 @@ class TestOpenAiReasoningEffort {
 
   @ParameterizedTest
   @EnumSource(ReasoningEffort.class)
-  void request_notSupported(ReasoningEffort effort) {
+  void request_unknownModel(ReasoningEffort effort) {
     var request = request("gpt-4.1-mini", effort);
     assertThat(request).isEqualTo(request("gpt-4.1-mini", null));
     assertThat(request.reasoningEffort()).isNull();
