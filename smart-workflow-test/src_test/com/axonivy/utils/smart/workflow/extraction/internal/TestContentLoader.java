@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import ch.ivyteam.ivy.environment.IvyTest;
+import dev.langchain4j.data.message.ImageContent;
 
 @IvyTest
 class TestContentLoader {
@@ -52,6 +53,14 @@ class TestContentLoader {
     assertThat(ContentLoader.fromStream(new ByteArrayInputStream(PNG_PREFIX), null)).isPresent();
     assertThat(ContentLoader.fromStream(new ByteArrayInputStream(JPEG_PREFIX), null)).isPresent();
     assertThat(ContentLoader.fromStream(new ByteArrayInputStream(DUMMY_CONTENT), null)).isEmpty();
+  }
+
+  @Test
+  void detectsJpegWithoutJfifOrExifSegment() {
+    for (String start : new String[] {"FFD8FFDB0043", "FFD8FFE2021C", "FFD8FFFE0010"}) {
+      var content = ContentLoader.fromStream(new ByteArrayInputStream(HexFormat.of().parseHex(start)), null);
+      assertThat(content).as(start).containsInstanceOf(ImageContent.class);
+    }
   }
 
   private File createTempFile(String name, byte[] content) throws IOException {
