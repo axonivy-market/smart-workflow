@@ -8,7 +8,7 @@ Missing your preferred vendor? A provider is an Ivy project you can contribute �
 
 Smart Workflow connects to a wide range of LLM platforms, so you can use whichever fits your project — and switch later without changing a line of code.
 
-- **Hosted cloud APIs** — `OpenAI`, `Gemini`, `Anthropic` and `xAI`.
+- **Hosted cloud APIs** — `OpenAI`, `Gemini`, `Anthropic`, `xAI` and `DocuWare`.
 - **Enterprise platform** — `Azure OpenAI`.
 - **Self-hosted** — `Ollama`, running on your own hardware.
 
@@ -25,6 +25,7 @@ They differ in what they support, so it is worth a look before you pick one:
 | **Gemini** | Direct | ✓ | ✓ | — | — |
 | **Anthropic** | Direct | ✓ | ✓ | ✓ | — |
 | **xAI** | Direct | ✓ | — | ✓ | — |
+| **DocuWare** | Direct | — | — | — | — |
 | **Ollama** | Self-hosted | ✓ | — | ✓ *(not with tools)* | ✓ |
 
 Model lists, the per-provider caveats, and the reasons behind each `—` are in [Provider Capabilities](reference/capabilities.md). Read it before relying on file extraction or structured output: nothing is checked locally, so an unsupported combination fails at the provider with the provider's own error message.
@@ -38,7 +39,7 @@ Model lists, the per-provider caveats, and the reasons behind each `—` are in 
 ```yaml
 Variables:
   AI:
-    # [enum: OpenAI, AzureOpenAI, Gemini, xAI, Anthropic, Ollama]
+    # [enum: OpenAI, AzureOpenAI, Gemini, xAI, DocuWare, Anthropic, Ollama]
     DefaultProvider: "OpenAI"
 ```
 
@@ -121,6 +122,19 @@ Variables:
         # [enum: grok-4-1-fast, grok-4-1-mini, grok-4-1-large, grok-4-1-max, grok-4-1-mini-code, grok-4-1-large-code, grok-4-1-max-code]
         DefaultModel: "grok-4-1-fast"
 ```
+
+### DocuWare
+
+Install `smart-workflow-docuware` and select provider `DocuWare` globally or on an agent. Select model `Aura` or leave the model blank to use it by default. Configure `AI.Providers.DocuWare` using the field descriptions in [`variables.yaml`](../../models/smart-workflow-docuware/config/variables.yaml).
+
+The connector calls the DocuWare Aura inference API directly (`/api/v1/{orgId}/inference`). It currently supports synchronous text only. The connector does not implement tools, structured output, streaming or queued replies (HTTP 202). See [Provider Capabilities](reference/capabilities.md).
+
+**Authorize, then run the agent in the same Ivy session.** Register `<your engine URL>/oauth2/callback` as a redirect URI for the OAuth application configured in `AppId`. The agent can reuse authorization but cannot start browser sign-in itself.
+
+1. Start the process in a browser. Put a native **REST Client Call** before the agent, using client `auraInferenceEndpoint`, method `POST` and a small JSON text inference request. If sign-in is needed, this step redirects to DocuWare and resumes after the callback.
+2. Continue to the **Ivy Agent** with provider `DocuWare`, model `Aura` and no tools. Map the text result to your process data.
+
+The [`TestAuraInference` process](../../smart-workflow-test/process/aura/TestAuraInference.p.json) shows both steps and maps the agent’s answer to `result`. To verify the flow, run `start` in a fresh browser session, complete the sign-in, and inspect `result` in the Designer debugger. Both steps call inference, so the example sends two requests.
 
 ### Ollama
 

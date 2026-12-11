@@ -10,12 +10,12 @@ Variables marked 🔒 are secrets: declare them as `${decrypt:}` in source contr
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `AI.DefaultProvider` | _(empty)_ | Provider used by agents that do not name one. One of `OpenAI`, `AzureOpenAI`, `Gemini`, `xAI`, `Anthropic`, `Ollama`. |
+| `AI.DefaultProvider` | _(empty)_ | Provider used by agents that do not name one. One of `OpenAI`, `AzureOpenAI`, `Gemini`, `xAI`, `DocuWare`, `Anthropic`, `Ollama`. |
 | `AI.CircuitBreaker.Enabled` | `"false"` | `"true"` stops **every** agent call in the application. See [Circuit Breaker](../circuit-breaker.md). |
 
 ## Providers
 
-Each provider ships its own block with the corresponding `models/smart-workflow-*` project. Every provider accepts `BaseUrl` (empty means the vendor default) and names its model variable `DefaultModel`.
+Each provider ships its own block with the corresponding `models/smart-workflow-*` project. See [Model Providers](../providers.md) for setup.
 
 | Variable | 🔒 | Purpose |
 | --- | :---: | --- |
@@ -36,12 +36,15 @@ Each provider ships its own block with the corresponding `models/smart-workflow-
 | `AI.Providers.xAI.APIKey` | 🔒 | xAI API key. |
 | `AI.Providers.xAI.BaseUrl` | | Override the API endpoint. |
 | `AI.Providers.xAI.DefaultModel` | | `grok-4-1-fast`, `grok-4-1-mini`, `grok-4-1-large`, `grok-4-1-max`, and `-code` variants. A name outside the enum works but logs `Unknown xAI model … Compatibility not guaranteed`. |
+| `AI.Providers.DocuWare.OrgId` | | DocuWare organization ID. |
+| `AI.Providers.DocuWare.Host` | | DocuWare tenant hostname. |
+| `AI.Providers.DocuWare.AppId` | | DocuWare OAuth client ID. |
 | `AI.Providers.Ollama.BaseUrl` | | Your Ollama server, e.g. `http://localhost:11434`. No API key — the instance is yours. |
 | `AI.Providers.Ollama.DefaultModel` | | Any model pulled in your instance. |
 | `AI.Providers.Ollama.DefaultEmbeddingModel` | | e.g. `nomic-embed-text`, `mxbai-embed-large`. |
 | `AI.Providers.Ollama.TimeoutSeconds` | `"300"` | Local Ollama on CPU can need minutes for large models or cold starts. |
 
-Full YAML blocks for each provider are in [Model Providers](../providers.md#global-configuration).
+See [Model Providers](../providers.md#global-configuration) for setup. For DocuWare field formats and sources, see its [`variables.yaml`](../../../models/smart-workflow-docuware/config/variables.yaml).
 
 ## Guardrails
 
