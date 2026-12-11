@@ -66,6 +66,17 @@ public final class ChatbotAttachments implements Serializable {
     return file;
   }
 
+  public List<ChatbotFile> takeAll() {
+    List<ChatbotFile> taken = List.copyOf(files);
+    files.clear();
+    clearNotices();
+    return taken;
+  }
+
+  public void restore(ChatbotFile file) {
+    files.add(file);
+  }
+
   public void clear() {
     files.clear();
     clearNotices();
