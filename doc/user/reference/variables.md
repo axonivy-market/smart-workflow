@@ -35,7 +35,7 @@ Each provider ships its own block with the corresponding `models/smart-workflow-
 | `AI.Providers.Anthropic.DefaultModel` | | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0`. |
 | `AI.Providers.xAI.APIKey` | 🔒 | xAI API key. |
 | `AI.Providers.xAI.BaseUrl` | | Override the API endpoint. |
-| `AI.Providers.xAI.DefaultModel` | | `grok-4-1-fast`, `grok-4-1-mini`, `grok-4-1-large`, `grok-4-1-max`, and `-code` variants. A name outside the enum works but logs `Unknown xAI model … Compatibility not guaranteed`. |
+| `AI.Providers.xAI.DefaultModel` | | `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6`, `grok-4.7`, `grok-4.20-reasoning` and `grok-4.20-non-reasoning`. A name outside the enum works but logs `Unknown xAI model … Compatibility not guaranteed`. |
 | `AI.Providers.Ollama.BaseUrl` | | Your Ollama server, e.g. `http://localhost:11434`. No API key — the instance is yours. |
 | `AI.Providers.Ollama.DefaultModel` | | Any model pulled in your instance. |
 | `AI.Providers.Ollama.DefaultEmbeddingModel` | | e.g. `nomic-embed-text`, `mxbai-embed-large`. |
