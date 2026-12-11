@@ -188,13 +188,15 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
 
   private GuardrailResult runClassifier(String message, String providerName, String modelName) {
     var provider = ChatModelFactory.getProviderOrDefault(providerName);
-    var model = provider.setup(ModelOptions.builder().modelName(modelName).build());
+    var options = ModelOptions.builder().modelName(modelName).build();
+    var model = provider.setup(options);
     var resolvedModelName = model.defaultRequestParameters().modelName();
+    var providerParams = provider.invocationParameters(model, options);
     var systemPrompt = resolveSystemPrompt();
     var builder = AiServices.builder(InjectionClassifier.class)
         .chatModel(model)
         .systemMessageProvider(_ -> systemPrompt);
-    AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), resolvedModelName), null))
+    AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), resolvedModelName, providerParams), null))
         .forEach(builder::registerListener);
     var classifier = builder.build();
     var verdict = classifier.classify(message);

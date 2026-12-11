@@ -1,6 +1,9 @@
 package com.axonivy.utils.smart.workflow.model.openai;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -15,12 +18,18 @@ import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiChatModelName;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 
 public class OpenAiModelProvider implements ChatModelProvider {
 
   public static final String NAME = "OpenAI";
   private static final String FALLBACK_EMBEDDING_MODEL = "text-embedding-3-small";
+
+  public interface InvocationParams {
+    String REASONING_EFFORT = "reasoning_effort";
+    String MAX_COMPLETION_TOKENS = "max_completion_tokens";
+  }
 
   @Override
   public String name() {
@@ -35,6 +44,17 @@ public class OpenAiModelProvider implements ChatModelProvider {
     }
     builder.listeners(options.listeners());
     return builder.build();
+  }
+
+  @Override
+  public Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) {
+    var params = new LinkedHashMap<String, Object>();
+    if (model.defaultRequestParameters() instanceof OpenAiChatRequestParameters openAi) {
+      params.put(InvocationParams.REASONING_EFFORT, openAi.reasoningEffort());
+      params.put(InvocationParams.MAX_COMPLETION_TOKENS, openAi.maxCompletionTokens());
+      params.values().removeIf(Objects::isNull);
+    }
+    return params;
   }
 
   @Override

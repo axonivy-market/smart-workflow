@@ -1,7 +1,6 @@
 package com.axonivy.utils.smart.workflow.observability.openinference.internal;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +29,13 @@ class RequestRecorder {
 
   private final String provider;
   private final String model;
+  private final Map<String, Object> providerParams;
   private final Map<String, Object> attributes = new LinkedHashMap<>();
 
-  public RequestRecorder(String provider, String model) {
+  public RequestRecorder(String provider, String model, Map<String, Object> providerParams) {
     this.provider = provider;
     this.model = model;
+    this.providerParams = providerParams;
   }
 
   Map<String, Object> handleRequest(AiServiceRequestIssuedEvent event, boolean hideInput) {
@@ -69,7 +70,7 @@ class RequestRecorder {
   private void invocationParams(AiServiceRequestIssuedEvent event) {
     var defaultParam = event.invocationContext().defaultRequestParameters();
 
-    Map<String, Object> invocationParams = new HashMap<>();
+    Map<String, Object> invocationParams = new LinkedHashMap<>();
     if (defaultParam.temperature() != null) {
       invocationParams.put(InvocationParams.TEMPERATURE, defaultParam.temperature());
     }
@@ -79,6 +80,7 @@ class RequestRecorder {
     if (defaultParam.topP() != null) {
       invocationParams.put(InvocationParams.TOP_P, defaultParam.topP());
     }
+    invocationParams.putAll(providerParams);
     try {
       attributes.put(SemanticConventions.LLM_INVOCATION_PARAMETERS,
           OpenInferenceCollector.objectMapper.writeValueAsString(invocationParams));

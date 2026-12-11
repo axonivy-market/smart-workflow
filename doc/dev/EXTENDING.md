@@ -40,6 +40,7 @@ public interface ChatModelProvider {
   List<String> models();
   List<String> secretsVars();
 
+  default Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) { return Map.of(); }
   default boolean supportsEmbedding() { return false; }
   default Optional<EmbeddingModel> setupEmbedding(EmbeddingModelOptions options);
   default String resolveEmbeddingModelName(EmbeddingModelOptions options);
@@ -49,6 +50,8 @@ public interface ChatModelProvider {
 `ModelOptions` is a record carrying `modelName`, `structuredOutput`, `hasTools` and `listeners`, built fluently from `ModelOptions.options()`. `hasTools` is what lets a provider decide whether a schema can be applied — Ollama uses it to drop structured output when tools are present.
 
 Register your implementation in `src/META-INF/services/com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider`. The file must contain a single line stating your implementation type name.
+
+Override `invocationParameters` to record vendor-specific options, such as a reasoning effort, in traces. Use the names of your vendor's API. It is called once after `setup`.
 
 Two parts of `ModelOptions` decide how your provider behaves in edge cases, and both belong in [Provider Capabilities](../user/reference/capabilities.md):
 

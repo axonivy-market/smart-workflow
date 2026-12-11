@@ -35,6 +35,7 @@ import dev.langchain4j.data.message.PdfFileContent;
 import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.data.message.VideoContent;
+import jakarta.ws.rs.core.Response;
 
 @RestResourceTest
 class TestOpenInferenceSpans {
@@ -169,6 +170,26 @@ class TestOpenInferenceSpans {
 
     var toolRun = findChild(agent, "Tool").findFirst().orElseThrow();
     assertTool(toolRun);
+  }
+
+  @Test
+  void observesProviderParams(BpmClient client, AppFixture fixture) {
+    setupTracing(fixture);
+    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5");
+    MockOpenAI.defineChat(_ -> Response.ok(MockOpenAI.json("""
+        { "choices": [ { "message": { "role": "assistant", "content": "done" }, "finish_reason": "stop" } ] }
+        """)).build());
+
+    var process = BpmProcess.name("TestToolUser").elementName("reasoningEffort");
+    client.start().process(process).execute();
+
+    var rootSpan = tracer.slowTraces().all().getFirst().rootSpan();
+    var agent = findChild(rootSpan, "AI Agent").findFirst().orElseThrow();
+    var assistant = findChild(agent, "AI Assistant").findFirst().orElseThrow();
+    assertThat(mapOf(assistant.attributes()))
+        .as("records provider specific parameters, which reasoning models use instead of the common ones")
+        .containsEntry("llm.model_name", "gpt-5")
+        .containsEntry("llm.invocation_parameters", "{\"reasoning_effort\":\"low\"}");
   }
 
   @Test
