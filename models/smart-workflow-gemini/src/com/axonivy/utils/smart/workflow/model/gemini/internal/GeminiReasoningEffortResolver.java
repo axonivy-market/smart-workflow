@@ -26,6 +26,11 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
   }
 
   @Override
+  public boolean isKnown(String modelName) {
+    return USES_BUDGET.contains(modelName);
+  }
+
+  @Override
   public Optional<GeminiThinkingConfig> toOption(String modelName, ReasoningEffort effort) {
     var budget = budget(modelName, effort);
     budget.filter(tokens -> effort == ReasoningEffort.NONE && tokens != Budget.OFF)
