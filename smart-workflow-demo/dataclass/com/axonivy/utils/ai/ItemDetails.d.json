@@ -1,0 +1,18 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
+  "simpleName" : "ItemDetails",
+  "namespace" : "com.axonivy.utils.ai",
+  "fields" : [ {
+    "name" : "itemName",
+    "comment" : "The invoice item the document is about: its description exactly as the instructions list it, or else the name the document gives it"
+  }, {
+    "name" : "summary",
+    "comment" : "What the item includes, in one or two short sentences"
+  }, {
+    "name" : "duration",
+    "comment" : "How long the item runs or lasts, e.g. 12 months or 2 days. Empty if the document does not say"
+  }, {
+    "name" : "conditions",
+    "comment" : "The most important conditions, e.g. support hours, response times or limits. Empty if the document states none"
+  } ]
+}

@@ -165,5 +165,42 @@
       "visual" : {
         "at" : { "x" : 928, "y" : 200 }
       }
+    }, {
+      "id" : "f3",
+      "type" : "RequestStart",
+      "name" : "extractInChat",
+      "config" : {
+        "signature" : "extractInChat",
+        "request" : {
+          "name" : "File Extraction Demo (Chatbot)",
+          "description" : "Upload an invoice in the chat. The chatbot reads it and fills a form."
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 336 }
+      },
+      "connect" : [
+        { "id" : "f4", "to" : "f9" }
+      ]
+    }, {
+      "id" : "f9",
+      "type" : "DialogCall",
+      "name" : "Upload invoices in the chat",
+      "config" : {
+        "dialog" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm:start()"
+      },
+      "visual" : {
+        "at" : { "x" : 312, "y" : 336 },
+        "size" : { "width" : 152, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f10", "to" : "f11" }
+      ]
+    }, {
+      "id" : "f11",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 528, "y" : 336 }
+      }
     } ]
 }

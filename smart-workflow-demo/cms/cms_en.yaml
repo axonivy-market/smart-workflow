@@ -9,6 +9,32 @@ Dialogs:
                 AxonIvySupport: Axon Ivy Support
                 InputPlaceholder: Type your question... (Shift+Enter to send)
                 Send: Send
+              InvoiceUploadForm:
+                AssistantName: Invoice assistant
+                Close: Close
+                Conditions: Conditions
+                CustomerName: Customer
+                DownloadDemoDocuments: Download demo documents
+                DueDate: Due date
+                Duration: Duration
+                IntroStepDetails: Read the item documents, then click an item for its details.
+                IntroStepDrop: Drop or attach an invoice.
+                IntroStepRead: Click Read to fill in the form.
+                IntroTitle: Let's read your invoices
+                InvoiceDate: Invoice date
+                InvoiceHeader: Invoice
+                InvoiceNumber: Invoice number
+                ItemDescription: Description
+                ItemQuantity: Quantity
+                ItemsTotal: Items total
+                ItemTotal: Total
+                ItemUnitPrice: Unit price
+                NoItemDetails: No details yet
+                NoItems: No items yet
+                ShowItemDetails: Show the details of this item
+                Title: Invoice Upload
+                TaxAmount: Tax
+                TotalAmount: Total amount
               shopping:
                 product:
                   ProductCreation:

@@ -1,0 +1,192 @@
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:f="jakarta.faces.core"
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
+  xmlns:ic="http://ivyteam.ch/jsf/component" xmlns:p="primefaces"
+  xmlns:pe="primefaces.extensions">
+<h:body>
+  <ui:composition template="/layouts/frame-10-full-width.xhtml">
+    <ui:define name="title">#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/Title')}</ui:define>
+    <ui:define name="content">
+      <ui:param name="cmsPath" value="/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/" />
+      <h:outputStylesheet library="css" name="invoice-upload-form.css" />
+      <h:form id="form">
+        <div class="invoice-layout grid w-full max-w-7xl mx-auto">
+
+          <div class="invoice-chat-column col-12 lg:col-5">
+            <!-- the chatbot extracts a PurchaseDocument from each uploaded file, an invoice or the details of one of
+                 its items, and passes it to fillForm; then it updates the fields, which live outside of the chatbot -->
+            <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat"
+              assistantName="#{ivy.cms.co(cmsPath.concat('AssistantName'))}"
+              extractTo="com.axonivy.utils.ai.PurchaseDocument"
+              extractInstructions="The document is either an invoice, or a document about one product or service of an invoice, e.g. a service description. Fill only the field that matches the document and leave the other one empty. A document about an item may name its invoice or customer; it is still not an invoice, so leave invoice empty for it. For an invoice, write invoiceDate and dueDate as yyyy-MM-dd. totalAmount is the gross total including tax, not the net subtotal. taxAmount is the total tax of the invoice, e.g. its VAT. For an invoice, write its currency and the currency of each item as ISO 4217 codes, even when the document only shows a symbol. For the details of an item, write as itemName the description of the invoice item the document is about, exactly as in this list of invoice items, separated by semicolons: #{data.knownItems}"
+              extractListener="#{logic.fillForm}"
+              extractUpdate="@(.invoice-data)"
+              introTitle="#{ivy.cms.co(cmsPath.concat('IntroTitle'))}"
+              allowNewChat="false"
+              minHeight="24rem">
+              <f:facet name="intro">
+                <div class="flex flex-column align-items-center gap-3">
+                  <ol class="invoice-intro-steps flex flex-column align-items-center gap-2 m-0 p-0 list-none">
+                    <li><span class="invoice-intro-step">1</span>#{ivy.cms.co(cmsPath.concat('IntroStepDrop'))}</li>
+                    <li><span class="invoice-intro-step">2</span>#{ivy.cms.co(cmsPath.concat('IntroStepRead'))}</li>
+                    <li><span class="invoice-intro-step">3</span>#{ivy.cms.co(cmsPath.concat('IntroStepDetails'))}</li>
+                  </ol>
+                  <p:commandButton id="downloadDemoDocuments" icon="ti ti-download" styleClass="ui-button-outlined"
+                    value="#{ivy.cms.co(cmsPath.concat('DownloadDemoDocuments'))}" ajax="false" immediate="true">
+                    <p:fileDownload value="#{invoiceDemoDocumentsBean.downloadAll()}" />
+                  </p:commandButton>
+                </div>
+              </f:facet>
+            </ic:com.axonivy.utils.ai.components.Chatbot>
+          </div>
+
+          <div class="invoice-form-column col-12 lg:col-7">
+            <div class="invoice-column flex flex-column gap-3">
+              <div class="invoice-scroll flex-1 overflow-auto">
+                <h:panelGroup id="invoice" layout="block" styleClass="invoice-data">
+                  <p:panel header="#{ivy.cms.co(cmsPath.concat('InvoiceHeader'))}">
+                    <ui:param name="flash" value="#{data.justFilledInvoice ? 'invoice-just-filled' : ''}" />
+                    <div class="invoice-master">
+                      <p:outputLabel for="invoiceNumber" value="#{ivy.cms.co(cmsPath.concat('InvoiceNumber'))}" />
+                      <p:inputText id="invoiceNumber" value="#{data.invoice.invoiceNumber}" styleClass="invoice-master-wide w-full #{flash}" />
+                      <p:outputLabel for="customerName" value="#{ivy.cms.co(cmsPath.concat('CustomerName'))}" />
+                      <p:inputText id="customerName" value="#{data.invoice.customerName}" styleClass="invoice-master-wide w-full #{flash}" />
+                      <h:outputText value="#{ivy.cms.co(cmsPath.concat('TotalAmount'))}" />
+                      <h:panelGroup id="totalAmount" layout="block" styleClass="invoice-total-amount #{flash}">
+                        <h:outputText value="#{data.invoice.totalAmount}" rendered="#{not empty data.invoice.totalAmount}">
+                          <f:convertNumber minFractionDigits="2" maxFractionDigits="2" />
+                        </h:outputText>
+                        <h:outputText value=" #{data.invoice.currency}" rendered="#{not empty data.invoice.totalAmount}" />
+                        <h:outputText value="—" rendered="#{empty data.invoice.totalAmount}" styleClass="text-color-secondary" />
+                      </h:panelGroup>
+                      <h:outputText value="#{ivy.cms.co(cmsPath.concat('TaxAmount'))}" />
+                      <h:panelGroup id="taxAmount" layout="block" styleClass="invoice-tax-amount #{flash}">
+                        <h:outputText value="#{data.invoice.taxAmount}" rendered="#{not empty data.invoice.taxAmount}">
+                          <f:convertNumber minFractionDigits="2" maxFractionDigits="2" />
+                        </h:outputText>
+                        <h:outputText value=" #{data.invoice.currency}" rendered="#{not empty data.invoice.taxAmount}" />
+                        <h:outputText value="—" rendered="#{empty data.invoice.taxAmount}" styleClass="text-color-secondary" />
+                      </h:panelGroup>
+                      <p:outputLabel for="invoiceDate" value="#{ivy.cms.co(cmsPath.concat('InvoiceDate'))}" />
+                      <div class="ui-fluid">
+                        <p:datePicker id="invoiceDate" value="#{data.invoice.invoiceDate}" converter="#{isoDateTextConverter}"
+                          pattern="yyyy-MM-dd" showIcon="true" styleClass="w-full" inputStyleClass="w-full #{flash}" />
+                      </div>
+                      <p:outputLabel for="dueDate" value="#{ivy.cms.co(cmsPath.concat('DueDate'))}" />
+                      <div class="ui-fluid">
+                        <p:datePicker id="dueDate" value="#{data.invoice.dueDate}" converter="#{isoDateTextConverter}"
+                          pattern="yyyy-MM-dd" showIcon="true" styleClass="w-full" inputStyleClass="w-full #{flash}" />
+                      </div>
+                    </div>
+
+                    <p:dataTable id="items" value="#{data.invoice.items}" var="item"
+                      emptyMessage="#{ivy.cms.co(cmsPath.concat('NoItems'))}" tableStyle="table-layout: fixed;"
+                      rowStyleClass="#{data.justFilledInvoice or item.description eq data.justFilledItem ? 'invoice-just-filled' : ''}">
+                      <p:column headerText="#{ivy.cms.co(cmsPath.concat('ItemDescription'))}" style="width: 45%;">
+                        <ui:param name="details"
+                          value="#{data.itemDetails.stream().filter(d -> d.itemName eq item.description).findFirst().orElse(null)}" />
+                        <p:commandLink rendered="#{not empty details}" process="@this" update="@form:itemDetailsDialog"
+                          styleClass="invoice-item flex align-items-center gap-1"
+                          oncomplete="PF('itemDetailsDialog').show();"
+                          title="#{ivy.cms.co(cmsPath.concat('ShowItemDetails'))}">
+                          <f:setPropertyActionListener target="#{data.selectedItemDetails}" value="#{details}" />
+                          <h:outputText value="#{item.description}" title="#{item.description}" styleClass="invoice-item-name" />
+                          <i class="ti ti-info-circle flex-none" aria-hidden="true" />
+                        </p:commandLink>
+                        <h:panelGroup rendered="#{empty details}" layout="block" styleClass="invoice-item flex align-items-center gap-2">
+                          <h:outputText value="#{item.description}" title="#{item.description}" styleClass="invoice-item-name" />
+                          <span class="invoice-no-details px-2 border-round text-xs">#{ivy.cms.co(cmsPath.concat('NoItemDetails'))}</span>
+                        </h:panelGroup>
+                      </p:column>
+                      <p:column headerText="#{ivy.cms.co(cmsPath.concat('ItemQuantity'))}" styleClass="text-right">
+                        <h:outputText value="#{item.quantity}" />
+                      </p:column>
+                      <p:column headerText="#{ivy.cms.co(cmsPath.concat('ItemUnitPrice'))}" styleClass="text-right">
+                        <h:outputText value="#{item.unitPrice}">
+                          <f:convertNumber minFractionDigits="2" maxFractionDigits="2" />
+                        </h:outputText>
+                      </p:column>
+                      <p:column headerText="#{ivy.cms.co(cmsPath.concat('ItemTotal'))}" styleClass="text-right">
+                        <h:outputText value="#{item.total}">
+                          <f:convertNumber minFractionDigits="2" maxFractionDigits="2" />
+                        </h:outputText>
+                        <h:outputText value=" #{item.currency}" />
+                      </p:column>
+                      <p:columnGroup type="footer" rendered="#{not empty data.invoice.items}">
+                        <p:row>
+                          <p:column colspan="3" styleClass="text-right" footerText="#{ivy.cms.co(cmsPath.concat('ItemsTotal'))}" />
+                          <p:column styleClass="text-right white-space-nowrap">
+                            <f:facet name="footer">
+                              <h:outputText value="#{data.invoice.items.stream().filter(i -> i.total != null).map(i -> i.total).reduce(0.0, (a, b) -> a + b)}">
+                                <f:convertNumber minFractionDigits="2" maxFractionDigits="2" />
+                              </h:outputText>
+                              <h:outputText value=" #{data.invoice.items[0].currency}" />
+                            </f:facet>
+                          </p:column>
+                        </p:row>
+                      </p:columnGroup>
+                    </p:dataTable>
+                  </p:panel>
+                </h:panelGroup>
+              </div>
+              <div class="flex flex-none justify-content-end">
+                <p:commandButton id="proceed" actionListener="#{logic.close}" icon="pi pi-check"
+                  value="#{ivy.cms.co(cmsPath.concat('Close'))}" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <script>
+          (function() {
+            function fitLayout() {
+              var layout = document.querySelector('.invoice-layout');
+              var content = document.getElementById('content');
+              if (!layout) { return; }
+              var top = layout.getBoundingClientRect().top + window.scrollY;
+              var bottom = content ? parseFloat(getComputedStyle(content).paddingBottom) || 0 : 0;
+              layout.style.setProperty('--invoice-layout-height', (window.innerHeight - top - bottom) + 'px');
+            }
+            window.addEventListener('resize', fitLayout);
+            fitLayout();
+          })();
+        </script>
+
+        <p:dialog id="itemDetailsDialog" widgetVar="itemDetailsDialog" styleClass="item-details-dialog"
+          modal="true" draggable="false" resizable="false" closeOnEscape="true" style="width: min(34rem, 92vw);">
+          <f:facet name="header">
+            <span class="flex align-items-center gap-3 min-w-0">
+              <span class="item-details-icon flex flex-none align-items-center justify-content-center border-round" aria-hidden="true">
+                <i class="ti ti-package" />
+              </span>
+              <h:outputText value="#{data.selectedItemDetails.itemName}" styleClass="line-height-3" />
+            </span>
+          </f:facet>
+          <div class="flex flex-column gap-3">
+            <ui:fragment rendered="#{not empty data.selectedItemDetails.summary}">
+              <p class="item-details-summary m-0 line-height-3"><h:outputText value="#{data.selectedItemDetails.summary}" /></p>
+            </ui:fragment>
+            <ui:fragment rendered="#{not empty data.selectedItemDetails.duration}">
+              <div class="item-details-fact flex align-items-center gap-2 py-2 px-3 border-round">
+                <i class="ti ti-clock text-lg" aria-hidden="true" />
+                <span class="text-color-secondary">#{ivy.cms.co(cmsPath.concat('Duration'))}</span>
+                <h:outputText value="#{data.selectedItemDetails.duration}" styleClass="font-semibold ml-auto text-right" />
+              </div>
+            </ui:fragment>
+            <ui:fragment rendered="#{not empty data.selectedItemDetails.conditions}">
+              <div class="item-details-conditions flex gap-2 p-3 border-round">
+                <i class="ti ti-info-circle text-lg flex-none" aria-hidden="true" />
+                <div class="flex flex-column gap-1 min-w-0">
+                  <span class="font-semibold">#{ivy.cms.co(cmsPath.concat('Conditions'))}</span>
+                  <h:outputText value="#{data.selectedItemDetails.conditions}" styleClass="line-height-3" />
+                </div>
+              </div>
+            </ui:fragment>
+          </div>
+        </p:dialog>
+      </h:form>
+    </ui:define>
+  </ui:composition>
+</h:body>
+
+</html>
