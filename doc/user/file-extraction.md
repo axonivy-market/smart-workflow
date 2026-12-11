@@ -89,6 +89,7 @@ If a document does not seem to reach the model, [Troubleshooting](troubleshootin
 ## See also
 
 - [Agent Setup](agent-setup.md) — the element's fields, and structured output
+- [Chatbot Component](chatbot.md#extract-data-from-uploaded-documents) — let users upload documents in a chat and receive them as Java objects
 - [Model Providers](providers.md) — choosing a provider that supports your document types
 - [Provider Capabilities](reference/capabilities.md) — the per-provider support matrix
 - [Troubleshooting](troubleshooting.md) — when a document does not reach the model

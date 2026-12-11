@@ -57,7 +57,7 @@ Start **Create new product** or **Shopping Store**, and **Create data for shoppi
 
 Reads invoice data straight from uploaded images and PDFs with no manual data entry. Reference the file in the agent's user message, and a multimodal model returns the fields as a typed Java object.
 
-Start **File Extraction Demo (CMS)** or **File Extraction Demo (Binary)**. Not every provider reads every format — see [Provider Capabilities](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/reference/capabilities.md#file-extraction).
+Start **File Extraction Demo (CMS)** or **File Extraction Demo (Binary)**. **File Extraction Demo (Chatbot)** shows the same in a chat: upload an invoice and documents about its items, let the AI read one file or all of them, and the form next to the chat fills with the invoice and the details of its items, as described in the [chatbot guide](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/chatbot.md#extract-data-from-uploaded-documents). Not every provider reads every format — see [Provider Capabilities](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/reference/capabilities.md#file-extraction).
 
 ### Guardrail Demo
 
