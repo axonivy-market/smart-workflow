@@ -29,8 +29,6 @@ Dialogs:
               AttachFiles: Attach files
               ReadFile: Read
               ReadFileTitle: Let the AI read this file
-              ReadAllFiles: Read all
-              ReadAllFilesTitle: Let the AI read all attached files, one after the other
               RemoveFile: Remove file
               ExtractSuccessMessage: I've read {0}.
               ExtractErrorMessage: The AI couldn't read {0}. The file is kept, so you can try again.

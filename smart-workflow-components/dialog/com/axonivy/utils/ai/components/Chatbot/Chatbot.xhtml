@@ -165,16 +165,6 @@
                 onclick="AiChatbot.removeFile('#{cc.clientId}', '#{attachment.id}');"><i class="ti ti-x" aria-hidden="true" /></button>
             </div>
           </ui:repeat>
-          <ui:fragment rendered="#{cc.attrs.managedBean.attachments.size() gt 1}">
-            <div class="flex justify-content-end">
-              <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button flex-none align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
-                title="#{ivy.cms.co(cmsPath.concat('ReadAllFilesTitle'))}"
-                onclick="AiChatbot.sendAllFiles('#{cc.clientId}');">
-                <i class="ti ti-files" aria-hidden="true" />
-                #{ivy.cms.co(cmsPath.concat('ReadAllFiles'))} (#{cc.attrs.managedBean.attachments.size()})
-              </button>
-            </div>
-          </ui:fragment>
         </ui:fragment>
       </h:panelGroup>
 
@@ -228,10 +218,6 @@
 
       <p:remoteCommand name="#{commands}_sendFile"
         action="#{cc.attrs.managedBean.sendFile(param.fileId)}" process="@this" update="thread attachments" global="false"
-        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
-        oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
-      <p:remoteCommand name="#{commands}_sendAllFiles"
-        action="#{cc.attrs.managedBean.sendAllFiles}" process="@this" update="thread attachments" global="false"
         onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
         oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
       <p:remoteCommand name="#{commands}_removeFile"

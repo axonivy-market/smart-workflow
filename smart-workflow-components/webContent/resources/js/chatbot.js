@@ -71,11 +71,6 @@ var AiChatbot = (function() {
     if (args?.extracted === true) {
       runCommand(chat, 'showExtracted');
     }
-    // "read all": the answer request put the next file into the chat, so that one is read now
-    if (args?.nextFilePending === true) {
-      waitForAnswer(chat);
-      return;
-    }
     typeOutNewAnswer(chat);
     chat.input.focus();
   }
@@ -188,10 +183,6 @@ var AiChatbot = (function() {
 
   function sendFile(chat, fileId) {
     runSendCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
-  }
-
-  function sendAllFiles(chat) {
-    runSendCommand(chat, 'sendAllFiles');
   }
 
   function runSendCommand(chat, command, params) {
@@ -322,7 +313,6 @@ var AiChatbot = (function() {
     requestFailed: withChat(requestFailed),
     reset: withChat(reset),
     retryRequest: withChat(retryRequest),
-    sendAllFiles: withChat(sendAllFiles),
     sendFile: withChat(sendFile),
     uploadStarted: withChat(uploadStarted)
   };

@@ -29,8 +29,6 @@ Dialogs:
               AttachFiles: Joindre des fichiers
               ReadFile: Lire
               ReadFileTitle: Faire lire ce fichier par l'IA
-              ReadAllFiles: Tout lire
-              ReadAllFilesTitle: Faire lire tous les fichiers joints par l'IA, l'un après l'autre
               RemoveFile: Retirer le fichier
               ExtractSuccessMessage: J'ai lu {0}.
               ExtractErrorMessage: L'IA n'a pas pu lire {0}. Le fichier est conservé, vous pouvez réessayer.
