@@ -41,6 +41,7 @@ Dialogs:
               DropTitle: Suelte los archivos para adjuntarlos
               DropHint: '{0} · de {1} MB como máximo cada uno'
               DropBusy: El chat está ocupado. Vuelva a soltar los archivos cuando esté listo.
+              UploadContentMismatchMessage: El archivo {0} no se adjuntó porque su contenido no coincide con su tipo de archivo.
               ReadingWaiting: En espera
               ReadingInProgress: Leyendo...
               ReadingDone: Archivo leído

@@ -93,7 +93,7 @@ var AiChatbot = (function() {
 
   function retryRequest(chat) {
     // a failed send kept its text in the input, which enables Send; a failed answer left the input empty
-    if (chat.send.disabled) {
+    if (chat.send.disabled || chat.root.classList.contains('chatbot-reading-files')) {
       waitForAnswer(chat);
     } else {
       chat.send.click();

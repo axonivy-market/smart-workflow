@@ -110,7 +110,7 @@ public class ChatbotBean implements Serializable {
 
   public void sendMessage() {
     String question = userMessage == null ? "" : userMessage.trim();
-    if (question.isEmpty()) {
+    if (question.isEmpty() || isReadingFiles()) {
       reportAccepted(false);
       return;
     }
@@ -144,6 +144,10 @@ public class ChatbotBean implements Serializable {
   }
 
   public void sendFile(String id) {
+    if (isReadingFiles()) {
+      reportAccepted(false);
+      return;
+    }
     Optional<ChatbotFile> file = attachments.take(id);
     file.ifPresent(this::postFile);
     reportAccepted(file.isPresent());
