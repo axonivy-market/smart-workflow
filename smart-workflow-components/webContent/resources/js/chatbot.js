@@ -16,7 +16,11 @@ var AiChatbot = (function() {
       thinking: root.querySelector('.chatbot-thinking'),
       requestError: root.querySelector('.chatbot-request-error'),
       newChat: root.querySelector('.chatbot-header-action'),
-      scroll: root.querySelector('.chatbot-scroll')
+      scroll: root.querySelector('.chatbot-scroll'),
+      clientNotices: root.querySelector('.chatbot-client-notices'),
+      /* only present when the chatbot accepts uploads */
+      uploadFailed: root.querySelector('.chatbot-upload-failed'),
+      fileInput: root.querySelector('.chatbot-upload input[type="file"]')
     };
   }
 
@@ -35,6 +39,11 @@ var AiChatbot = (function() {
     refreshThread(chat);
   }
 
+  /* runs a p:remoteCommand of Chatbot.xhtml; a command that is not rendered does nothing */
+  function runCommand(chat, name, params) {
+    window[chat.root.getAttribute('data-commands') + '_' + name]?.(params);
+  }
+
   /* request flow */
 
   function afterSend(chat, args) {
@@ -50,15 +59,26 @@ var AiChatbot = (function() {
 
   function waitForAnswer(chat) {
     chat.requestError.hidden = true;
-    setBusy(chat, true);
+    setAnswering(chat, true);
     refreshThread(chat);
-    window[chat.root.getAttribute('data-answer-command')]?.();
+    runCommand(chat, 'getAnswer');
   }
 
-  function afterAnswer(chat) {
-    setBusy(chat, false);
+  function afterAnswer(chat, args) {
+    setAnswering(chat, false);
     autoGrow(chat.input);
     refreshThread(chat);
+    if (args?.extracted === true) {
+      runCommand(chat, 'showExtracted');
+    }
+    // "read all": read the next file
+    if (args?.nextFilePending === true) {
+      waitForAnswer(chat);
+      return;
+    }
+    if (args?.readingFinished === true) {
+      setReadingFiles(chat, false);
+    }
     typeOutNewAnswer(chat);
     chat.input.focus();
   }
@@ -69,7 +89,7 @@ var AiChatbot = (function() {
 
   function retryRequest(chat) {
     // a failed send kept its text in the input, which enables Send; a failed answer left the input empty
-    if (chat.send.disabled) {
+    if (chat.send.disabled || chat.root.classList.contains('chatbot-reading-files')) {
       waitForAnswer(chat);
     } else {
       chat.send.click();
@@ -82,16 +102,39 @@ var AiChatbot = (function() {
 
   function reset(chat) {
     clearInput(chat);
-    setBusy(chat, false);
+    clearClientNotices(chat);
+    setReadingFiles(chat, false);
+    chat.root.classList.remove('chatbot-attachments-open');
+    setAnswering(chat, false);
     chat.input.focus();
   }
 
-  function setBusy(chat, busy) {
-    chat.root.classList.toggle('chatbot-busy', busy);
-    chat.thinking.hidden = !busy;
-    chat.input.disabled = busy;
+  /* busy state */
+
+  function setAnswering(chat, answering) {
+    chat.root.classList.toggle('chatbot-answering', answering);
+    chat.thinking.hidden = !answering;
+    chat.input.disabled = answering;
+    lockWhileBusy(chat);
+  }
+
+  function setUploading(chat, uploading) {
+    chat.root.classList.toggle('chatbot-uploading', uploading);
+    lockWhileBusy(chat);
+  }
+
+  /* busy: an answer or an upload is on its way. All requests change the same conversation on the server, and an
+     upload does not wait in the queue of the other requests, so nothing else may be sent until it is back */
+  function lockWhileBusy(chat) {
+    var classes = chat.root.classList;
+    var busy = classes.contains('chatbot-answering') || classes.contains('chatbot-uploading');
+    classes.toggle('chatbot-busy', busy);
     // an <a> cannot be disabled; the class greys it out and isBusy() cancels its request
     chat.newChat.setAttribute('aria-disabled', String(busy));
+    chat.root.querySelectorAll('.chatbot-attach, .chatbot-attachments button:not(.chatbot-attachment-toggle), .chatbot-retry').forEach(function(button) {
+      button.disabled = busy;
+      button.classList.toggle('ui-state-disabled', busy && button.classList.contains('ui-button'));
+    });
     updateSendButton(chat);
   }
 
@@ -126,9 +169,85 @@ var AiChatbot = (function() {
   }
 
   function updateSendButton(chat) {
-    var enabled = !chat.input.disabled && chat.input.value.trim().length > 0;
+    var enabled = !isBusy(chat) && chat.input.value.trim().length > 0;
     chat.send.disabled = !enabled;
     chat.send.classList.toggle('ui-state-disabled', !enabled);
+  }
+
+  /* file upload */
+
+  function pickFiles(chat) {
+    if (!isBusy(chat)) { chat.fileInput?.click(); }
+  }
+
+  function uploadStarted(chat) {
+    clearClientNotices(chat);
+    setUploading(chat, true);
+  }
+
+  function afterUpload(chat) {
+    setUploading(chat, false);
+    // the attached files took room from the thread
+    scrollToBottom(chat);
+  }
+
+  function sendFile(chat, fileId) {
+    runSendCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function sendAllFiles(chat) {
+    if (isBusy(chat)) { return; }
+    setReadingFiles(chat, true);
+    runSendCommand(chat, 'sendAllFiles');
+  }
+
+  function setReadingFiles(chat, reading) {
+    chat.root.classList.toggle('chatbot-reading-files', reading);
+  }
+
+  function runSendCommand(chat, command, params) {
+    if (isBusy(chat)) { return; }
+    clearClientNotices(chat);
+    // busy from the click on, so that no second file is sent while this one is on its way
+    chat.requestError.hidden = true;
+    setAnswering(chat, true);
+    runCommand(chat, command, params);
+  }
+
+  function afterSendFile(chat, args) {
+    // not accepted: the file is no longer attached, or the request failed and args is undefined
+    if (args?.accepted !== true) {
+      setReadingFiles(chat, false);
+      setAnswering(chat, false);
+      refreshThread(chat);
+      return;
+    }
+    waitForAnswer(chat);
+  }
+
+  function removeFile(chat, fileId) {
+    if (isBusy(chat)) { return; }
+    clearClientNotices(chat);
+    runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  /* an upload, or a request to send or remove a file, did not reach the server */
+  function fileRequestFailed(chat) {
+    chat.clientNotices.replaceChildren(chat.uploadFailed.content.cloneNode(true));
+  }
+
+  function clearClientNotices(chat) {
+    chat.clientNotices.replaceChildren();
+  }
+
+  function toggleAttachments(button) {
+    var open = button.closest('.chatbot').classList.toggle('chatbot-attachments-open');
+    button.setAttribute('aria-expanded', String(open));
+  }
+
+  function toggleMoreFiles(button) {
+    var open = button.closest('.chatbot-file-cards').classList.toggle('chatbot-file-cards-open');
+    button.setAttribute('aria-expanded', String(open));
   }
 
   /* message thread */
@@ -169,7 +288,9 @@ var AiChatbot = (function() {
     if (chat.root.querySelector('.chatbot-error')) { return null; }
     var messages = chat.root.querySelectorAll('.chatbot-message:not(.chatbot-thinking)');
     var last = messages[messages.length - 1];
-    return last?.classList.contains('chatbot-message-ai') ? last : null;
+    // typing out would replace the file cards
+    var typeable = last?.classList.contains('chatbot-message-ai') && !last.querySelector('.chatbot-file-report');
+    return typeable ? last : null;
   }
 
   function typeOut(message) {
@@ -202,7 +323,8 @@ var AiChatbot = (function() {
     var content = button.closest('.chatbot-message').querySelector('.chatbot-answer');
     var icon = button.querySelector('.ti');
     if (!navigator.clipboard) { return; }
-    navigator.clipboard.writeText(content.textContent).then(function() {
+    var text = content.getAttribute('data-copy-text') ?? content.textContent;
+    navigator.clipboard.writeText(text).then(function() {
       icon.classList.replace('ti-copy', 'ti-check');
       setTimeout(function() { icon.classList.replace('ti-check', 'ti-copy'); }, COPIED_FEEDBACK_MS);
     }).catch(function() {});
@@ -212,14 +334,24 @@ var AiChatbot = (function() {
     afterAnswer: withChat(afterAnswer),
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
+    afterSendFile: withChat(afterSendFile),
+    afterUpload: withChat(afterUpload),
     copyAnswer: copyAnswer,
+    fileRequestFailed: withChat(fileRequestFailed),
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
     isBusy: withChat(isBusy),
+    pickFiles: withChat(pickFiles),
+    removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
+    toggleAttachments: toggleAttachments,
+    toggleMoreFiles: toggleMoreFiles,
     reset: withChat(reset),
-    retryRequest: withChat(retryRequest)
+    retryRequest: withChat(retryRequest),
+    sendAllFiles: withChat(sendAllFiles),
+    sendFile: withChat(sendFile),
+    uploadStarted: withChat(uploadStarted)
   };
 }());
 
