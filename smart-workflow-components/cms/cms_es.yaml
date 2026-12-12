@@ -30,6 +30,7 @@ Dialogs:
               ExtractGuardrailMessage: El archivo {0} no superó un control de seguridad, por lo que sus datos no se utilizan. El archivo se conserva, puede volver a intentarlo.
               ExtractSetupErrorMessage: El archivo {0} no se puede utilizar porque el chat no está configurado correctamente. Contacte con su administrador.
               UploadRejectedMessage: El archivo {0} no se adjuntó. Puede adjuntar como máximo {1} archivos de tipo {2}, de hasta {3} MB cada uno y {4} MB en total.
+              UploadContentMismatchMessage: El archivo {0} no se adjuntó porque su contenido no coincide con su tipo de archivo.
               ReadingWaiting: En espera
               ReadingInProgress: Leyendo...
               ReadingDone: Archivo leído

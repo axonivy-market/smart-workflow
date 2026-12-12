@@ -44,7 +44,7 @@ public final class ChatbotAttachments implements Serializable {
     byte[] bytes = content.get();
     ChatbotFileType.of(name, bytes).ifPresentOrElse(
         type -> files.add(new ChatbotFile(name, type, bytes)),
-        () -> notices.add(rejectedNotice(name)));
+        () -> notices.add(ChatbotUtils.cmsText("UploadContentMismatchMessage", name)));
   }
 
   private boolean fits(String fileName, long size) {

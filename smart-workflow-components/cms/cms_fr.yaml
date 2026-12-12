@@ -30,6 +30,7 @@ Dialogs:
               ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées. Le fichier est conservé, vous pouvez réessayer.
               ExtractSetupErrorMessage: Le fichier {0} ne peut pas être utilisé, car le chat n'est pas configuré correctement. Veuillez contacter votre administrateur.
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
+              UploadContentMismatchMessage: Le fichier {0} n'a pas été joint, car son contenu ne correspond pas à son type de fichier.
               ReadingWaiting: En attente
               ReadingInProgress: Lecture...
               ReadingDone: Fichier lu
