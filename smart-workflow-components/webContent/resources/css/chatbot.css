@@ -343,6 +343,41 @@
   background: var(--chatbot-warning-soft);
 }
 
+.chatbot-drop {
+  border-color: var(--chatbot-primary);
+  border-radius: calc(var(--chatbot-radius) - 1px);
+  background: var(--chatbot-primary-soft);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+
+.chatbot-dragging .chatbot-drop {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.chatbot-drop * {
+  pointer-events: none;
+}
+
+.chatbot-drop-ready,
+.chatbot-busy .chatbot-drop-busy {
+  display: flex;
+}
+
+.chatbot-drop-busy,
+.chatbot-busy .chatbot-drop-ready {
+  display: none;
+}
+
+.chatbot-busy .chatbot-drop {
+  border-color: var(--chatbot-text-secondary);
+  background: var(--chatbot-surface);
+}
+
 /* 3.7 read all */
 .chatbot-reading-files .chatbot-thinking {
   display: none;
@@ -492,5 +527,9 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
 
   .chatbot-dots i {
     opacity: 0.6;
+  }
+
+  .chatbot-drop {
+    transition: none;
   }
 }

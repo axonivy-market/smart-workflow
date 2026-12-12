@@ -38,6 +38,9 @@ Dialogs:
               ExtractSetupErrorMessage: The file {0} can't be used, because the chat isn't set up correctly. Please contact your administrator.
               UploadRejectedMessage: The file {0} wasn't attached. You can attach up to {1} files of type {2}, each up to {3} MB and {4} MB in total.
               UploadFailedMessage: The request to the server failed. Please try again.
+              DropTitle: Drop files to attach
+              DropHint: '{0} · up to {1} MB each'
+              DropBusy: The chat is busy. Drop the files again when it's ready.
               UploadContentMismatchMessage: The file {0} wasn't attached, because its content doesn't match its file type.
               ReadingWaiting: Waiting
               ReadingInProgress: Reading...
