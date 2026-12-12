@@ -21,6 +21,7 @@ Everything you need to make an agent do something.
 | [RAG](doc/user/rag.md) | Grounding answers in your own documents via OpenSearch |
 | [Human in the Loop](doc/user/human-in-the-loop.md) | Suspending an agent for a human decision, then resuming it |
 | [Agent Patterns](doc/user/patterns.md) | Arranging several agents and tools in one application |
+| [Chatbot Component](doc/user/chatbot.md) | A chat for your dialogs, with tools and with document upload that extracts Java objects from files |
 
 ## Operate
 
