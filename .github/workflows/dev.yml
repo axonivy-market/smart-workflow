@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    uses: axonivy-market/github-workflows/.github/workflows/dev.yml@v14
+    uses: axonivy-market/github-workflows/.github/workflows/dev.yml@snap14
     with:
       targetBranchForBuildFromMaster: master
       ivyVersion: ${{ inputs.ivyVersion || 'nightly-14' }}
