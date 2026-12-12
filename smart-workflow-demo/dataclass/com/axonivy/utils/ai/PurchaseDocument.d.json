@@ -1,0 +1,14 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
+  "simpleName" : "PurchaseDocument",
+  "namespace" : "com.axonivy.utils.ai",
+  "fields" : [ {
+    "name" : "invoice",
+    "type" : "com.axonivy.utils.ai.Invoice",
+    "comment" : "Filled if the document is an invoice. Empty if it is not"
+  }, {
+    "name" : "itemDetails",
+    "type" : "com.axonivy.utils.ai.ItemDetails",
+    "comment" : "Filled if the document describes one product or service of an invoice, e.g. a service description or a data sheet. Empty if it does not"
+  } ]
+}

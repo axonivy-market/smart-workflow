@@ -9,6 +9,32 @@ Dialogs:
                 AxonIvySupport: Support Axon Ivy
                 InputPlaceholder: Tapez votre question... (Shift+Entrée pour envoyer)
                 Send: Envoyer
+              InvoiceUploadForm:
+                AssistantName: Assistant de facturation
+                Close: Fermer
+                Conditions: Conditions
+                CustomerName: Client
+                DownloadDemoDocuments: Télécharger les documents de démonstration
+                DueDate: Date d'échéance
+                Duration: Durée
+                IntroStepDetails: Lisez les documents des articles, puis cliquez sur un article pour voir ses détails.
+                IntroStepDrop: Déposez ou joignez une facture.
+                IntroStepRead: Cliquez sur Lire pour remplir le formulaire.
+                IntroTitle: Lisons vos factures
+                InvoiceDate: Date de facture
+                InvoiceHeader: Facture
+                InvoiceNumber: Numéro de facture
+                ItemDescription: Description
+                ItemQuantity: Quantité
+                ItemsTotal: Total des articles
+                ItemTotal: Total
+                ItemUnitPrice: Prix unitaire
+                NoItemDetails: Pas encore de détails
+                NoItems: Aucune ligne pour le moment
+                ShowItemDetails: Voir les détails de cette ligne
+                Title: Import de factures
+                TaxAmount: Taxes
+                TotalAmount: Montant total
               shopping:
                 product:
                   ProductCreation:

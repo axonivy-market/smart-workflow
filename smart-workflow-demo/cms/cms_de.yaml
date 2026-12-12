@@ -9,6 +9,32 @@ Dialogs:
                 AxonIvySupport: Axon Ivy Support
                 InputPlaceholder: Tippe deine Frage... (Umschalt+Eingabetaste zum Senden)
                 Send: Senden
+              InvoiceUploadForm:
+                AssistantName: Rechnungsassistent
+                Close: Schließen
+                Conditions: Bedingungen
+                CustomerName: Kunde
+                DownloadDemoDocuments: Demodokumente herunterladen
+                DueDate: Fälligkeitsdatum
+                Duration: Dauer
+                IntroStepDetails: Lesen Sie die Positionsdokumente, dann klicken Sie auf eine Position für ihre Details.
+                IntroStepDrop: Legen Sie eine Rechnung ab oder hängen Sie sie an.
+                IntroStepRead: Klicken Sie auf Lesen, um das Formular auszufüllen.
+                IntroTitle: Lesen wir Ihre Rechnungen
+                InvoiceDate: Rechnungsdatum
+                InvoiceHeader: Rechnung
+                InvoiceNumber: Rechnungsnummer
+                ItemDescription: Beschreibung
+                ItemQuantity: Menge
+                ItemsTotal: Summe der Positionen
+                ItemTotal: Summe
+                ItemUnitPrice: Einzelpreis
+                NoItemDetails: Noch keine Details
+                NoItems: Noch keine Positionen
+                ShowItemDetails: Details dieser Position anzeigen
+                Title: Rechnungs-Upload
+                TaxAmount: Steuern
+                TotalAmount: Gesamtbetrag
               shopping:
                 product:
                   ProductCreation:
