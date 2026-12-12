@@ -76,6 +76,8 @@ Variables:
 
 This guardrail costs one LLM call per message. `Model` and `MinLength` are the two levers that keep that bill down.
 
+The classifier always receives PII-masked text, so a custom `SystemPrompt` cannot rely on real values such as email domains. For a working example, see the `aiPromptInjectionWithPiiMaskingDemo` start in the [`GuardrailDemo`](https://github.com/axonivy-market/smart-workflow/blob/master/smart-workflow-demo/process/Features/GuardrailDemo.p.json) process.
+
 #### Customising the system prompt
 
 The built-in prompt covers generic prompt injection patterns. For domain-specific deployments you can write your own — for example, a financial chatbot that should also block attempts to invoke "advisor mode" with no compliance checks, or a support bot that should reject attempts to impersonate internal staff.
@@ -107,7 +109,7 @@ Masking and unmasking are the two halves of one call, so this guardrail has to r
 
 For a single agent, select it in both the `Input guardrails` picker **and** the `Output guardrails` picker of the `AgenticProcessCall` element.
 
-`PiiMaskingGuardrail` always runs last on both sides, wherever you list it. Other guardrails therefore check the masked text, and the model's reply is restored only after they have all passed.
+`PiiMaskingGuardrail` always runs last on both sides, wherever you list it. On the input side, the other guardrails therefore check the **raw** text: a custom input guardrail that sends the message to an external service must mask it itself, for example with `PiiDetector.detectAndMask(message).maskedText()`. The built-in `AiPromptInjectionInputGuardrail` already masks the text it sends to its classifier, whether or not `PiiMaskingGuardrail` is configured. On the output side, the other guardrails run before the reply is restored.
 
 > **Important:** Choosing it on only one side is worse than not using it at all.
 >
