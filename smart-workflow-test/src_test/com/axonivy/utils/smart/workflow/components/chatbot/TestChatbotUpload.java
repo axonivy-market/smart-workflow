@@ -109,14 +109,25 @@ class TestChatbotUpload {
   void upload_unsupportedFormat_isRefusedWithNotice() {
     upload(
         file("notes.txt", TEXT),
-        file("invoice.docx", PDF),
+        file("invoice.docx", PDF));
+
+    assertThat(bean.getAttachments()).isEmpty();
+    assertThat(bean.getUploadNotices()).hasSize(2)
+        .allSatisfy(notice -> assertThat(notice).contains("PDF, PNG, JPG, JPEG"));
+    assertThat(bean.getUploadNotices().getFirst()).contains("notes.txt");
+  }
+
+  @Test
+  void upload_contentNotMatchingName_isRefusedWithNotice() {
+    upload(
+        file("scan.pdf", PNG),
         file("renamed.pdf", TEXT),
         file("empty.png", new byte[0]));
 
     assertThat(bean.getAttachments()).isEmpty();
-    assertThat(bean.getUploadNotices()).hasSize(4)
-        .allSatisfy(notice -> assertThat(notice).contains("PDF, PNG, JPG, JPEG"));
-    assertThat(bean.getUploadNotices().getFirst()).contains("notes.txt");
+    assertThat(bean.getUploadNotices()).hasSize(3)
+        .allSatisfy(notice -> assertThat(notice).contains("match its file type"));
+    assertThat(bean.getUploadNotices().getFirst()).contains("scan.pdf");
   }
 
   @Test
