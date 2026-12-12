@@ -41,6 +41,7 @@ var AiChatbot = (function() {
     updateSendButton(chat);
     refreshThread(chat);
     chatbot.enableFileDrop(chat);
+    enableFileDetails(chat);
   }
 
   /* runs a p:remoteCommand of Chatbot.xhtml; a command that is not rendered does nothing */
@@ -108,6 +109,7 @@ var AiChatbot = (function() {
     clearInput(chat);
     clearClientNotices(chat);
     setReadingFiles(chat, false);
+    closeFile(chat);
     chat.root.classList.remove('chatbot-attachments-open');
     setAnswering(chat, false);
     chat.input.focus();
@@ -254,6 +256,44 @@ var AiChatbot = (function() {
     button.setAttribute('aria-expanded', String(open));
   }
 
+  /* file details */
+
+  /* per chatbot: the card to focus again on close */
+  var fileOpeners = {};
+
+  function openFile(chat, fileId, card) {
+    fileOpeners[chat.root.id] = card;
+    runCommand(chat, 'openFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function afterOpenFile(chat, args) {
+    if (args?.accepted !== true) { return; }
+    chat.root.classList.add('chatbot-file-open');
+    chat.root.querySelector('.chatbot-file-details-close')?.focus();
+  }
+
+  function closeFile(chat) {
+    if (!chat.root.classList.contains('chatbot-file-open')) { return; }
+    chat.root.classList.remove('chatbot-file-open');
+    var card = fileOpeners[chat.root.id];
+    delete fileOpeners[chat.root.id];
+    if (card?.isConnected) { card.focus(); }
+  }
+
+  function enableFileDetails(chat) {
+    if (chat.root.hasAttribute('data-file-details-enabled')) { return; }
+    chat.root.setAttribute('data-file-details-enabled', 'true');
+    var clientId = chat.root.id;
+    chat.root.addEventListener('keydown', function(event) {
+      if (event.key !== 'Escape') { return; }
+      var current = findParts(clientId);
+      if (current?.root.classList.contains('chatbot-file-open')) {
+        event.preventDefault();
+        closeFile(current);
+      }
+    });
+  }
+
   /* message thread */
 
   /* every update of the thread brings the times back unformatted */
@@ -336,6 +376,12 @@ var AiChatbot = (function() {
 
   return {
     afterAnswer: withChat(afterAnswer),
+    afterOpenFile: withChat(afterOpenFile),
+    closeFile: withChat(closeFile),
+    openFile: function(clientId, fileId, card) {
+      var chat = findParts(clientId);
+      if (chat) { openFile(chat, fileId, card); }
+    },
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
     afterSendFile: withChat(afterSendFile),
