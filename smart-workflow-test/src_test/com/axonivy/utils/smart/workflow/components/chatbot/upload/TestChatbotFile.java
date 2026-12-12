@@ -24,8 +24,11 @@ class TestChatbotFile {
   }
 
   @Test
-  void type_renamedFile_isWhatItContains() {
-    assertThat(ChatbotFileType.of("scan.jpg", PNG)).contains(ChatbotFileType.PNG);
+  void type_contentNotMatchingName_isUnknown() {
+    assertThat(ChatbotFileType.of("scan.jpg", PNG)).isEmpty();
+    assertThat(ChatbotFileType.of("scan.pdf", PNG)).isEmpty();
+    assertThat(ChatbotFileType.of("photo.png", JPEG)).isEmpty();
+    assertThat(ChatbotFileType.of("invoice.jpeg", PDF)).isEmpty();
   }
 
   @ParameterizedTest
