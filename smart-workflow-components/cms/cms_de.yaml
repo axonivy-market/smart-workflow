@@ -8,8 +8,8 @@ Dialogs:
               AssistantName: KI-Assistent
               HeaderSubtitle: Stellen Sie eine Frage und erhalten Sie eine hilfreiche Antwort
               NewChat: Neuer Chat
-              EmptyTitle: Wie kann ich helfen?
-              EmptyText: Stellen Sie eine Frage zu Ihrer Arbeit, und ich versuche, sie zu beantworten.
+              IntroTitle: Wie kann ich helfen?
+              IntroText: Stellen Sie eine Frage zu Ihrer Arbeit, und ich versuche, sie zu beantworten.
               InputPlaceholder: Stellen Sie eine Frage...
               KeyEnter: Enter
               KeyShift: Umschalt
