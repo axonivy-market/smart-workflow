@@ -30,10 +30,11 @@ public enum ChatbotFileType {
   }
 
   public static Optional<ChatbotFileType> of(String fileName, byte[] content) {
-    if (content == null || !hasSupportedExtension(fileName)) {
+    if (content == null) {
       return Optional.empty();
     }
-    return FileTypeDetector.detectExtension(content).flatMap(ChatbotFileType::ofExtension);
+    Optional<ChatbotFileType> detected = FileTypeDetector.detectExtension(content).flatMap(ChatbotFileType::ofExtension);
+    return ofExtension(extension(fileName)).filter(type -> detected.equals(Optional.of(type)));
   }
 
   public static String extension(String fileName) {
