@@ -5,5 +5,8 @@
   "fields" : [ {
     "name" : "result",
     "type" : "java.lang.String"
+  }, {
+    "name" : "person",
+    "type" : "com.axonivy.utils.smart.workflow.test.Person"
   } ]
 }

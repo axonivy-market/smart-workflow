@@ -15,11 +15,14 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.TextContent;
 import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.internal.JsonSchemaElementJsonUtils;
 import dev.langchain4j.model.chat.Capability;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
+import dev.langchain4j.model.chat.request.ResponseFormat;
+import dev.langchain4j.model.chat.request.ResponseFormatType;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.WebTarget;
@@ -37,10 +40,12 @@ public class AuraChatModel implements ChatModel {
   private final List<ChatModelListener> listeners;
   private final WebTarget target;
   private final ChatRequestParameters defaultParameters;
+  private final boolean structuredOutput;
 
   AuraChatModel(ModelOptions options, WebTarget target) {
     this.listeners = options.listeners();
     this.target = target;
+    this.structuredOutput = options.structuredOutput();
     this.defaultParameters = ChatRequestParameters.builder()
         .modelName(DocuWareModelProvider.MODEL)
         .temperature(ModelOptionUtils.resolveTemperature(options.temperature()))
@@ -55,7 +60,7 @@ public class AuraChatModel implements ChatModel {
 
   @Override
   public Set<Capability> supportedCapabilities() {
-    return Set.of();
+    return structuredOutput ? Set.of(Capability.RESPONSE_FORMAT_JSON_SCHEMA) : Set.of();
   }
 
   @Override
@@ -70,6 +75,7 @@ public class AuraChatModel implements ChatModel {
     if (request.parameters().maxOutputTokens() != null) {
       payload.put("max_completion_tokens", request.parameters().maxOutputTokens());
     }
+    addResponseFormat(payload, request.parameters().responseFormat());
 
     try (Response response = target.request(MediaType.APPLICATION_JSON)
         .post(Entity.json(payload))) {
@@ -92,6 +98,19 @@ public class AuraChatModel implements ChatModel {
   @Override
   public ChatRequestParameters defaultRequestParameters() {
     return defaultParameters;
+  }
+
+  private static void addResponseFormat(Map<String, Object> payload, ResponseFormat format) {
+    if (format == null || format.type() == ResponseFormatType.TEXT) {
+      return;
+    }
+    var schema = format.jsonSchema();
+    if (schema == null) {
+      throw new IllegalArgumentException("Aura structured output requires a JSON schema.");
+    }
+    payload.put("response_format", Map.of(
+        "type", "json_schema",
+        "json_schema", Map.of("name", schema.name(), "schema", JsonSchemaElementJsonUtils.toMap(schema.rootElement()))));
   }
 
   private static List<Map<String, String>> convertMessages(List<ChatMessage> messages) {

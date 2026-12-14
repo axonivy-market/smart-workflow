@@ -12,7 +12,6 @@ import dev.langchain4j.model.chat.ChatModel;
 
 public class DocuWareModelProvider implements ChatModelProvider {
 
-  private static final String STRUCTURED_OUTPUT_UNSUPPORTED = "Aura structured output is not implemented yet.";
   private static final String TOOLS_UNSUPPORTED = "Aura tool calls are not implemented yet.";
 
   public static final String NAME = "DocuWare";
@@ -27,9 +26,6 @@ public class DocuWareModelProvider implements ChatModelProvider {
   public ChatModel setup(ModelOptions options) {
     if (StringUtils.isNotBlank(options.modelName()) && !MODEL.equals(options.modelName())) {
       throw new IllegalArgumentException("DocuWare supports only the Aura model.");
-    }
-    if (options.structuredOutput()) {
-      throw new IllegalArgumentException(STRUCTURED_OUTPUT_UNSUPPORTED);
     }
     if (options.hasTools()) {
       throw new IllegalArgumentException(TOOLS_UNSUPPORTED);

@@ -14,6 +14,7 @@ import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
+import dev.langchain4j.model.chat.Capability;
 
 @IvyTest
 class TestAuraLoader {
@@ -63,10 +64,9 @@ class TestAuraLoader {
   }
 
   @Test
-  void structuredOutputIsRejected() {
-    assertThatThrownBy(() -> provider.setup(ModelOptions.builder().structuredOutput(true).build()))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("structured output is not implemented");
+  void advertisesJsonSchemaForStructuredOutput() {
+    var model = provider.setup(ModelOptions.builder().structuredOutput(true).build());
+    assertThat(model.supportedCapabilities()).containsExactly(Capability.RESPONSE_FORMAT_JSON_SCHEMA);
   }
 
   @Test

@@ -13,7 +13,7 @@ What each provider can and cannot do. This page is the single source of truth fo
 | **Gemini** | Direct cloud API | ✓ | ✓ | — | — |
 | **Anthropic** | Direct cloud API | ✓ | ✓ | ✓ | — |
 | **xAI** | Direct cloud API | ✓ | — | ✓ | — |
-| **DocuWare** | Direct cloud API | — | — | — | — |
+| **DocuWare** | Direct cloud API | — | — | ✓ | — |
 | **Ollama** | Self-hosted | ✓ | — | ✓ *(not with tools)* | ✓ |
 
 ## Models
@@ -40,7 +40,7 @@ Supported input formats are PNG, JPG, JPEG and PDF. See [File Extraction](../fil
 
 **xAI** — PDFs are not supported by the xAI API. Convert them to images before passing them to Smart Workflow.
 
-**DocuWare** — text only. Image and PDF input are rejected.
+**DocuWare** — text input only. Image and PDF input are rejected.
 
 **Anthropic** — images and PDFs can be sent by URL or base64, both supporting text extraction and visual understanding of charts, diagrams and layouts.
 
@@ -60,7 +60,7 @@ How each provider constrains the response to a schema. See [Agent Setup](../agen
 | **Azure OpenAI** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` + `strictJsonSchema` |
 | **Anthropic** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` |
 | **xAI** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` + `strictJsonSchema` |
-| **DocuWare** | — | Not implemented in the connector; requesting it is rejected with a configuration error |
+| **DocuWare** | ✓ | Aura `response_format` with `type: json_schema` |
 | **Ollama** | ✓ *(not with tools)* | Schema applied only when the agent has no tools |
 | **Gemini** | — | Unsupported; logs an error and continues |
 

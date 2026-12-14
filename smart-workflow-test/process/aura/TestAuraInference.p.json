@@ -67,5 +67,44 @@
       "visual" : {
         "at" : { "x" : 480, "y" : 64 }
       }
+    }, {
+      "id" : "f7",
+      "type" : "RequestStart",
+      "name" : "structuredOutput",
+      "config" : {
+        "signature" : "structuredOutput"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 160 }
+      },
+      "connect" : [
+        { "id" : "f8", "to" : "f9" }
+      ]
+    }, {
+      "id" : "f9",
+      "type" : "ProgramInterface",
+      "name" : "Extract Person",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "resultType" : "com.axonivy.utils.smart.workflow.test.Person.class",
+          "resultMapping" : "in.person",
+          "query" : "Extract the first and last names from: Ada Lovelace."
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 160 }
+      },
+      "connect" : [
+        { "id" : "f10", "to" : "f11" }
+      ]
+    }, {
+      "id" : "f11",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 352, "y" : 160 }
+      }
     } ]
 }

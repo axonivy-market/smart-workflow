@@ -25,7 +25,7 @@ They differ in what they support, so it is worth a look before you pick one:
 | **Gemini** | Direct | ✓ | ✓ | — | — |
 | **Anthropic** | Direct | ✓ | ✓ | ✓ | — |
 | **xAI** | Direct | ✓ | — | ✓ | — |
-| **DocuWare** | Direct | — | — | — | — |
+| **DocuWare** | Direct | — | — | ✓ | — |
 | **Ollama** | Self-hosted | ✓ | — | ✓ *(not with tools)* | ✓ |
 
 Model lists, the per-provider caveats, and the reasons behind each `—` are in [Provider Capabilities](reference/capabilities.md). Read it before relying on file extraction or structured output: nothing is checked locally, so an unsupported combination fails at the provider with the provider's own error message.
@@ -127,14 +127,14 @@ Variables:
 
 Install `smart-workflow-docuware` and select provider `DocuWare` globally or on an agent. Select model `Aura` or leave the model blank to use it by default. Configure `AI.Providers.DocuWare` using the field descriptions in [`variables.yaml`](../../models/smart-workflow-docuware/config/variables.yaml).
 
-The connector calls the DocuWare Aura inference API directly (`/api/v1/{orgId}/inference`). It currently supports synchronous text only. The connector does not implement tools, structured output, streaming or queued replies (HTTP 202). See [Provider Capabilities](reference/capabilities.md).
+The connector calls the DocuWare Aura inference API directly (`/api/v1/{orgId}/inference`). It accepts text inputs and supports synchronous text and [JSON-schema output](agent-setup.md#structured-output). The connector does not implement tools, streaming or queued replies (HTTP 202). See [Provider Capabilities](reference/capabilities.md).
 
 **Authorize, then run the agent in the same Ivy session.** Register `<your engine URL>/oauth2/callback` as a redirect URI for the OAuth application configured in `AppId`. The agent can reuse authorization but cannot start browser sign-in itself.
 
 1. Start the process in a browser. Put a native **REST Client Call** before the agent, using client `auraInferenceEndpoint`, method `POST` and a small JSON text inference request. If sign-in is needed, this step redirects to DocuWare and resumes after the callback.
 2. Continue to the **Ivy Agent** with provider `DocuWare`, model `Aura` and no tools. Map the text result to your process data.
 
-The [`TestAuraInference` process](../../smart-workflow-test/process/aura/TestAuraInference.p.json) shows both steps and maps the agent’s answer to `result`. To verify the flow, run `start` in a fresh browser session, complete the sign-in, and inspect `result` in the Designer debugger. Both steps call inference, so the example sends two requests.
+The [`TestAuraInference` process](../../smart-workflow-test/process/aura/TestAuraInference.p.json) shows both steps and maps the agent’s answer to `result`. To verify the flow, run `start` in a fresh browser session, complete the sign-in, and inspect `result` in the Designer debugger. Both steps call inference, so the example sends two requests. To try typed output, run `structuredOutput` in the same authorized session and inspect `person` for the first and last names `Ada` and `Lovelace`.
 
 ### Ollama
 
