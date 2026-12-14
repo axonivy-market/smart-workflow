@@ -1,15 +1,15 @@
 package com.axonivy.utils.smart.workflow.extraction.internal;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.Optional;
 
 import org.apache.commons.io.FilenameUtils;
+
+import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector;
+import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
 
 import ch.ivyteam.ivy.cm.ContentObject;
 import ch.ivyteam.ivy.cm.ContentObjectValue;
@@ -21,7 +21,6 @@ import dev.langchain4j.data.message.TextContent;
 
 public class ContentLoader {
 
-  private static final byte[] PDF_PREFIX = "%PDF-".getBytes(StandardCharsets.US_ASCII);
   private static final String FAILED_TO_READ_CMS_MSG = "Failed to read CMS file content for object: %s with extension: %s";
   private static final String FAILED_TO_READ_STREAM_MSG = "Failed to read file '%s'";
   private static final String UNSUPPORTED_CMS_TYPE_MSG = "Unsupported CMS file type for object: %s with extension: %s";
@@ -44,8 +43,9 @@ public class ContentLoader {
     ContentObjectValue value = obj.values().getFirst();
 
     return switch (extension) {
-      case "png", "jpg", "jpeg", "pdf" -> fromStream(value.read().inputStream(), obj.name() + "." + extension);
-      case "txt", "md" -> {
+      case FILE_TYPES.PNG, FILE_TYPES.JPG, FILE_TYPES.JPEG, FILE_TYPES.PDF ->
+          fromStream(value.read().inputStream(), obj.name() + "." + extension);
+      case FILE_TYPES.TXT, FILE_TYPES.MD -> {
         try (var stream = value.read().inputStream()) {
           yield Optional.of(TextContent.from(new String(stream.readAllBytes(), StandardCharsets.UTF_8)));
         } catch (IOException e) {
@@ -74,38 +74,15 @@ public class ContentLoader {
     String extension = Optional.ofNullable(fileName)
         .map(FilenameUtils::getExtension)
         .map(String::toLowerCase)
-        .or(() -> detectExtension(bytes))
+        .or(() -> FileTypeDetector.detectExtension(bytes))
         .orElse("");
 
     return switch (extension) {
-      case "png" -> Optional.of(ImageContent.from(base64, "image/png", ImageContent.DetailLevel.HIGH));
-      case "jpg", "jpeg" -> Optional.of(ImageContent.from(base64, "image/jpeg", ImageContent.DetailLevel.HIGH));
-      case "pdf" -> Optional.of(PdfFileContent.from(base64, "application/pdf"));
+      case FILE_TYPES.PNG -> Optional.of(ImageContent.from(base64, "image/png", ImageContent.DetailLevel.HIGH));
+      case FILE_TYPES.JPG, FILE_TYPES.JPEG ->
+          Optional.of(ImageContent.from(base64, "image/jpeg", ImageContent.DetailLevel.HIGH));
+      case FILE_TYPES.PDF -> Optional.of(PdfFileContent.from(base64, "application/pdf"));
       default -> Optional.empty();
     };
-  }
-
-  private static Optional<String> detectExtension(byte[] data) {
-    try {
-      String mime = URLConnection.guessContentTypeFromStream(new ByteArrayInputStream(data));
-      return switch (mime != null ? mime : "") {
-        case "image/png" -> Optional.of("png");
-        case "image/jpeg" -> Optional.of("jpeg");
-        default -> resolvePdfExtension(data);
-      };
-    } catch (IOException e) {
-      return Optional.empty();
-    }
-  }
-
-  /**
-   * PDF files cannot be reliably detected via URLConnection, so we check the prefix bytes for "%PDF-".
-   */
-  private static Optional<String> resolvePdfExtension(byte[] data) {
-    return data.length >= PDF_PREFIX.length
-        && Arrays.equals(data, 0, PDF_PREFIX.length,
-            PDF_PREFIX, 0, PDF_PREFIX.length)
-                ? Optional.of("pdf")
-                : Optional.empty();
   }
 }
