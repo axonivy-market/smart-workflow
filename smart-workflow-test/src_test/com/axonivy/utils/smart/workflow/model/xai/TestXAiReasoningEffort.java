@@ -2,6 +2,8 @@ package com.axonivy.utils.smart.workflow.model.xai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,7 +37,7 @@ class TestXAiReasoningEffort {
 
   @ParameterizedTest
   @CsvSource({"LOW, low", "MEDIUM, medium", "HIGH, high"})
-  void cannotStopReasoning(ReasoningEffort effort, String expected) {
+  void alwaysReasons(ReasoningEffort effort, String expected) {
     assertThat(resolver.resolve("grok-4.5", effort)).contains(expected);
     assertThat(resolver.resolve("grok-4.6", effort)).contains(expected);
     assertThat(resolver.resolve("grok-4.7", effort)).contains(expected);
@@ -52,15 +54,20 @@ class TestXAiReasoningEffort {
 
   @ParameterizedTest
   @ValueSource(strings = {"grok-4.20-reasoning", "grok-4.20-non-reasoning", "grok-4-1-mini", "unknown"})
-  void notSupported(String model) {
-    assertThat(resolver.resolve(model, ReasoningEffort.HIGH)).isEmpty();
-    assertThat(log.warnings()).containsExactly(
-        "Ignoring reasoning effort HIGH, because it is not supported for model '" + model + "'.");
+  void unknownModel(String model) {
+    for (var effort : ReasoningEffort.values()) {
+      assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
+    }
+    assertThat(log.warnings()).containsExactlyElementsOf(Stream.of(ReasoningEffort.values())
+        .map(effort -> "Model '" + model + "' is unknown, so reasoning effort " + effort + " is not sent.")
+        .toList());
   }
 
   @Test
   void notSet() {
     assertThat(resolver.resolve("grok-4-1-fast", null)).isEmpty();
+    assertThat(resolver.resolve("unknown", null)).isEmpty();
+    assertThat(log.warnings()).isEmpty();
   }
 
   @Test
@@ -77,7 +84,7 @@ class TestXAiReasoningEffort {
   }
 
   @Test
-  void request_notSupported() {
+  void request_unknownModel() {
     var request = XAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
         .modelName("grok-4.20-reasoning")
         .reasoningEffort(ReasoningEffort.MEDIUM)
