@@ -1,0 +1,99 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/process.json",
+  "id" : "19FE952C1AF648BA",
+  "config" : {
+    "data" : "com.axonivy.utils.ai.ApplicationScopeData"
+  },
+  "elements" : [ {
+      "id" : "f20",
+      "type" : "RequestStart",
+      "name" : "invoke",
+      "config" : {
+        "signature" : "invoke"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 256 }
+      },
+      "connect" : [
+        { "id" : "f30", "to" : "f22" }
+      ]
+    }, {
+      "id" : "f22",
+      "type" : "Script",
+      "name" : "Initialize",
+      "config" : {
+        "output" : {
+          "code" : "in.invoiceContent = \"original\"; in.analysisResult = \"\";"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 472, "y" : 257 },
+        "size" : { "width" : 168, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f31", "to" : "f24", "color" : "default" }
+      ]
+    }, {
+      "id" : "f24",
+      "type" : "ProgramInterface",
+      "name" : "Agent",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "tools" : "",
+          "resultMapping" : "in.invoiceContent",
+          "query" : "Reply with fresh"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 672, "y" : 256 },
+        "size" : { "width" : 152, "height" : 62 }
+      },
+      "boundaries" : [ {
+          "id" : "f39",
+          "type" : "ErrorBoundaryEvent",
+          "name" : "Agent stopped",
+          "config" : {
+            "errorCode" : "smartworkflow:stop",
+            "output" : {
+              "map" : {
+                "out" : "in",
+                "out.error" : "error"
+              }
+            }
+          },
+          "visual" : {
+            "at" : { "x" : 728, "y" : 297 },
+            "labelOffset" : { "x" : -55, "y" : 25 },
+            "icon" : "res:/webContent/icons/shield.png"
+          },
+          "connect" : [
+            { "id" : "f40", "to" : "f38" }
+          ]
+        } ],
+      "connect" : [
+        { "id" : "f33", "to" : "f21", "color" : "default" }
+      ]
+    }, {
+      "id" : "f38",
+      "type" : "Script",
+      "name" : "Handle stopped agent",
+      "config" : {
+        "output" : {
+          "code" : "in.analysisResult = in.analysisResult + \"fallback\";"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1344, "y" : 976 }
+      },
+      "connect" : [
+        { "id" : "f41", "to" : "f21", "via" : [ { "x" : 1744, "y" : 432 } ] }
+      ]
+    }, {
+      "id" : "f21",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 992, "y" : 440 }
+      }
+    } ]
+}

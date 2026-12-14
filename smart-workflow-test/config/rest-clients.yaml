@@ -4,3 +4,4 @@ RestClients:
     Url: '{ivy.app.baseurl}/api/aiMock'
     Features:
       - ch.ivyteam.ivy.rest.client.mapper.JsonFeature
+      - com.axonivy.utils.smart.workflow.client.HttpCancellationFeature
