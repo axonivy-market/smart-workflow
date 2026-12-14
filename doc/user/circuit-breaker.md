@@ -24,7 +24,7 @@ Variables:
 | `true` | All agent calls in the application are stopped |
 | `false` | Agents run normally |
 
-The switch can also be flipped from process code. `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` writes the same variable, so it takes effect application-wide on the next agent call:
+Process code can use `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` to write the same variable. Both `stopAll()` and setting `AI.CircuitBreaker.Enabled` to `true` in the Engine Cockpit cancel active LLM requests in the current application on this engine node.
 
 ```java
 public interface CircuitBreakerSignal {
@@ -61,8 +61,11 @@ The circuit breaker takes part in guardrail observability like any other guardra
 
 Know these boundaries before you rely on the circuit breaker:
 
-- A LLM call already in flight cannot be cancelled. The breaker takes effect at the guardrail boundaries around the LLM call. A request that already reached the provider finishes its exchange — including a long tool loop or a large response — and is stopped when its output is evaluated. Tokens for that call are still spent.
-- It applies to the whole application. Every agent is affected while the switch is on.
+- Opening the breaker (via `stopAll()` or Engine Cockpit) closes active LLM requests even while waiting for response headers or reading the response body. Cockpit edits are observed periodically while runs are active (~100 ms), so a very brief open/reset toggle may be missed. The provider may continue generating and billing after the connection closes.
+- A tool call already executing its own HTTP or database client remains subject to its own timeout or cancellation; no further tool dispatches or LLM turns are started after a stop.
+- If the SDK is already waiting to retry an earlier failure, the fallback can be delayed until that wait ends. The stopped call sends no further requests, even if you call `resumeAll()` during the wait.
+- A stop before result mapping leaves the original output unchanged. If the agent has already claimed completion, mapping finishes. Resuming admits fresh calls only.
+- It applies to the whole application on the current engine node. Every agent is affected while the switch is on. Cross-node cancellation in a cluster depends on variable propagation and has not been verified across remote nodes.
 
 ## Demo
 
