@@ -75,9 +75,8 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | --- | --- | --- | --- | --- | --- |
 | **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
 
-- **Models that cannot reason** — such as `gpt-4.1` — ignore the setting. A warning is logged.
 - **Models that cannot stop reasoning** — such as `gpt-5` — use their lowest effort for `None`. A warning is logged.
-- **Unknown models** are treated like the newest models of the provider.
+- **Models without reasoning or unknown models** — such as `gpt-4.1` — ignore the setting. A warning is logged.
 
 Reasoning changes other settings of the same request:
 
