@@ -1,10 +1,13 @@
 package com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal;
 
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
 
+import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.Ivy;
+import ch.ivyteam.ivy.vars.Variables;
 
 public class VariableCircuitBreakerSignal implements CircuitBreakerSignal {
 
@@ -24,7 +27,13 @@ public class VariableCircuitBreakerSignal implements CircuitBreakerSignal {
     }
   }
 
+  public static BooleanSupplier currentAppProbe() {
+    Variables vars = Variables.current();
+    return vars == null ? null : () -> "true".equalsIgnoreCase(vars.get(ENABLED_VARIABLE));
+  }
+
   public static void setStopAll(boolean stop) {
-    Ivy.var().set(ENABLED_VARIABLE, Boolean.toString(stop));
+    AgentRunRegistry.local().setBreaker(Application.current().id(), stop,
+        () -> Ivy.var().set(ENABLED_VARIABLE, Boolean.toString(stop)));
   }
 }

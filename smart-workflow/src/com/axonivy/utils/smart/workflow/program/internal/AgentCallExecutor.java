@@ -10,9 +10,14 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailErrors;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.AgentRunRegistry;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.VariableCircuitBreakerSignal;
 import com.axonivy.utils.smart.workflow.memory.IvyMemory;
 import com.axonivy.utils.smart.workflow.memory.id.IdStore;
 import com.axonivy.utils.smart.workflow.memory.id.ProcessDataField;
@@ -28,6 +33,8 @@ import com.axonivy.utils.smart.workflow.tools.human.internal.HumanInTheLoop;
 import com.axonivy.utils.smart.workflow.tools.provider.IvySubProcessToolsProvider;
 import com.axonivy.utils.smart.workflow.tools.provider.SmartWorkflowToolsProvider;
 
+import ch.ivyteam.ivy.application.app.Application;
+import ch.ivyteam.ivy.bpm.error.BpmError;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.process.call.SubProcessSearchFilter.SearchScope;
 import ch.ivyteam.ivy.process.program.exec.ProgramContext;
@@ -56,12 +63,31 @@ public class AgentCallExecutor {
   }
 
   public void execute() {
+    execute(AgentRunRegistry.local().newExecution());
+  }
+
+  public void execute(AgentRunRegistry.Execution execution) {
     Optional<UserMessage> query = QueryExpander.expandMacroWithFileExtraction(Conf.QUERY, context);
     if (query.isEmpty()) {
       Ivy.log().info("Agent call was skipped, since there was no user query");
       return; // early abort; user is still testing with empty values
     }
 
+    try {
+      execution.execute(Application.current().id(), CircuitBreakerSignal.defaultSignal(),
+          VariableCircuitBreakerSignal.currentAppProbe(), () -> executeAgent(query.get()));
+    } catch (BpmError error) {
+      throw error;
+    } catch (RuntimeException ex) {
+      var stop = ExceptionUtils.throwableOfType(ex, CircuitBreakerOpenException.class);
+      if (stop == null) {
+        throw ex;
+      }
+      GuardrailErrors.throwError(stop);
+    }
+  }
+
+  private void executeAgent(UserMessage query) {
     var structured = execute(Conf.OUTPUT, Class.class);
     var aiCtxt = AiServiceContext.create(DynamicAgent.class);
     aiCtxt.returnType = structured.orElse(String.class);
@@ -79,8 +105,10 @@ public class AgentCallExecutor {
     var agent = agentBuilder.build();
 
     try {
-      List<Content> contents = human.userMessage(query.get().contents());
+      List<Content> contents = human.userMessage(query.contents());
+      AgentRunRegistry.current().check();
       Object result = agent.chat(contents);
+      AgentRunRegistry.current().claimCompletion();
       var mapTo = context.config().get(Conf.MAP_TO);
       if (mapTo != null) {
         String mapIt = mapTo + "=result";
