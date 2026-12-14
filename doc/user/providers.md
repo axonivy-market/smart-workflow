@@ -118,7 +118,7 @@ Variables:
         #[password]
         APIKey: ${decrypt:}
         BaseUrl: ""
-        # [enum: grok-4-1-fast, grok-4-1-mini, grok-4-1-large, grok-4-1-max, grok-4-1-mini-code, grok-4-1-large-code, grok-4-1-max-code]
+        # [enum: grok-4-1-fast, grok-4.3, grok-4.5, grok-4.6, grok-4.7, grok-4.20-reasoning, grok-4.20-non-reasoning]
         DefaultModel: "grok-4-1-fast"
 ```
 
