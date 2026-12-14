@@ -4,6 +4,7 @@ import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.AgentRunRegistry;
 import com.axonivy.utils.smart.workflow.tools.internal.JsonProcessParameters;
 import com.axonivy.utils.smart.workflow.tools.internal.JsonToolParamBuilder;
 import com.axonivy.utils.smart.workflow.tools.provider.SmartWorkflowTool;
@@ -37,6 +38,10 @@ public class JavaToolAdapter {
 
   public ToolExecutor toToolExecutor() {
     return (request, _) -> {
+      var run = AgentRunRegistry.currentOrNull();
+      if (run != null) {
+        run.check();
+      }
       try {
         Map<String, Object> args = paramProcessor.readParams(tool.parameters(), request.arguments());
         Object result = tool.execute(args);
