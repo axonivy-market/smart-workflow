@@ -180,7 +180,8 @@ public class AgentCallExecutor {
     var chatModel = provider.setup(modelOptions);
     agentBuilder.chatModel(chatModel);
     var modelName = chatModel.defaultRequestParameters().modelName();
-    AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), modelName), agentName))
+    var providerParams = provider.invocationParameters(chatModel, modelOptions);
+    AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), modelName, providerParams), agentName))
         .forEach(agentBuilder::registerListener);
   }
 

@@ -1,6 +1,7 @@
 package com.axonivy.utils.smart.workflow.model.spi;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import dev.langchain4j.model.chat.ChatModel;
@@ -12,6 +13,10 @@ public interface ChatModelProvider {
   ChatModel setup(ModelOptions options);
   List<String> models();
   List<String> secretsVars();
+
+  default Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) {
+    return Map.of();
+  }
 
   public static record EmbeddingModelOptions(String modelName, String apiKey) {
 
