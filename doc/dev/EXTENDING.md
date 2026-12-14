@@ -66,6 +66,8 @@ Two parts of `ModelOptions` decide how your provider behaves in edge cases, and 
 public interface ReasoningEffortResolver<T> {
   Optional<T> toOption(String modelName, ReasoningEffort effort);
 
+  default boolean isKnown(String modelName);
+
   default Optional<T> resolve(String modelName, ReasoningEffort effort);
 }
 ```
@@ -77,7 +79,8 @@ new MyReasoningEffortResolver().resolve(modelName, options.reasoningEffort())
     .ifPresent(builder::reasoningEffort);
 ```
 
-- Return empty for models without reasoning. `resolve` then logs a warning.
+- Override `isKnown` to limit the effort to models you have checked. Others get nothing and a warning.
+- Return empty for models without reasoning. `resolve` warns, unless the effort is `NONE`.
 - Map `NONE` to the lowest effort for models that cannot stop reasoning, and log a warning.
 - Check which other options your vendor rejects while a model reasons. Temperature is the usual one.
 
