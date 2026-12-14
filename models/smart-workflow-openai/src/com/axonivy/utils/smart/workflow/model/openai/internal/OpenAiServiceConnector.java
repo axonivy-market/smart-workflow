@@ -68,10 +68,10 @@ public class OpenAiServiceConnector {
     var request = ChatRequestParameters.builder()
         .modelName(modelName);
     var effort = REASONING_EFFORT.resolve(modelName, reasoningEffort);
-    if (effort.isPresent()) {
-      // reasoning models do not support max_tokens
-      model.reasoningEffort(effort.get())
-          .maxCompletionTokens(maxOutputTokens);
+    effort.ifPresent(model::reasoningEffort);
+    if (effort.isPresent() || REASONING_EFFORT.isKnown(modelName)) {
+      // reasoning models do not support max_tokens, even without an effort
+      model.maxCompletionTokens(maxOutputTokens);
     } else {
       request.maxOutputTokens(maxOutputTokens);
     }

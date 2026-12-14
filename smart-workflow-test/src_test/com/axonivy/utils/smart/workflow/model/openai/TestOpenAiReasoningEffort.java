@@ -96,6 +96,14 @@ class TestOpenAiReasoningEffort {
     assertThat(request.maxCompletionTokens()).isEqualTo(512);
   }
 
+  @Test
+  void request_notSet() {
+    var request = request("gpt-5.1", null);
+    assertThat(request.reasoningEffort()).isNull();
+    assertThat(request.maxOutputTokens()).isNull();
+    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+  }
+
   @ParameterizedTest
   @EnumSource(ReasoningEffort.class)
   void request_unknownModel(ReasoningEffort effort) {

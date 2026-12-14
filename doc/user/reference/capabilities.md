@@ -78,9 +78,8 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
 
 - **xAI** applies it to `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6` and `grok-4.7`. The `grok-4.20` models reject it, so they ignore it. A warning is logged.
-- **Models that cannot reason** — such as `gpt-4.1` or `gemini-2.0-flash` — ignore the setting. A warning is logged.
 - **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
-- **Unknown models** are treated like the newest models of the provider. On Gemini and xAI, they ignore the setting instead.
+- **Models without reasoning or unknown models** — such as `gpt-4.1` or `gemini-2.0-flash` — ignore the setting. A warning is logged.
 
 Reasoning changes other settings of the same request:
 
