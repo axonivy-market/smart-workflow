@@ -77,15 +77,12 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | **xAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
 | **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
 
-- **xAI** applies it to `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6` and `grok-4.7`. The `grok-4.20` models reject it, so they ignore it. A warning is logged.
 - **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
-- **Models without reasoning or unknown models** — such as `gpt-4.1` or `gemini-2.0-flash` — ignore the setting. A warning is logged.
+- **Models that do not take the setting, and unknown models** — such as `gpt-4.1`, `gemini-2.0-flash` or `grok-4.20-reasoning` — ignore it. A warning is logged.
 
 Reasoning changes other settings of the same request:
 
 **OpenAI** — `Temperature` is not sent while the model reasons. From `gpt-5.6` on, models accept tools and reasoning together only through the Responses API, which Smart Workflow does not use. Choose `None` for agents with tools where the model supports it.
-
-**xAI** — `Temperature` and `Max output tokens` are still sent while the model reasons, and tools work together with reasoning.
 
 ## Embedding
 
