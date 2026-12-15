@@ -12,6 +12,7 @@ Variables marked 🔒 are secrets: declare them as `${decrypt:}` in source contr
 | --- | --- | --- |
 | `AI.DefaultProvider` | _(empty)_ | Provider used by agents that do not name one. One of `OpenAI`, `AzureOpenAI`, `Gemini`, `xAI`, `Anthropic`, `Ollama`. |
 | `AI.CircuitBreaker.Enabled` | `"false"` | `"true"` stops **every** agent call in the application. See [Circuit Breaker](../circuit-breaker.md). |
+| `AI.Reasoning.Enabled` | `true` | `false` sends no [reasoning effort](capabilities.md#reasoning-effort) to any model. |
 
 ## Providers
 

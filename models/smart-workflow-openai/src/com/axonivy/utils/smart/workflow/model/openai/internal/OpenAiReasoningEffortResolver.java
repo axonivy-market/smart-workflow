@@ -20,9 +20,16 @@ public class OpenAiReasoningEffortResolver implements ReasoningEffortResolver<St
   // gpt-5, gpt-5-mini, gpt-5-nano
   private static final Pattern SUPPORTS_MINIMAL = models("gpt-5(-mini|-nano)?");
   private static final Pattern O_SERIES = models("o1|o3(-mini)?|o4-mini");
+  // gpt-3.5-turbo, gpt-4, gpt-4-turbo, gpt-4o, gpt-4o-mini, gpt-4.1, gpt-4.1-mini, gpt-4.1-nano
+  private static final Pattern NO_REASONING = models(
+      "gpt-3\\.5-turbo|gpt-4(-turbo)?|gpt-4o(-mini)?|gpt-4\\.1(-mini|-nano)?");
 
   @Override
   public boolean isKnown(String modelName) {
+    return reasons(modelName) || NO_REASONING.matcher(modelName).matches();
+  }
+
+  public static boolean reasons(String modelName) {
     return ONLY_HIGH.asMatchPredicate()
         .or(SUPPORTS_NONE.asMatchPredicate())
         .or(SUPPORTS_MINIMAL.asMatchPredicate())
@@ -32,6 +39,9 @@ public class OpenAiReasoningEffortResolver implements ReasoningEffortResolver<St
 
   @Override
   public Optional<String> toOption(String modelName, ReasoningEffort effort) {
+    if (NO_REASONING.matcher(modelName).matches()) {
+      return Optional.empty();
+    }
     if (ONLY_HIGH.matcher(modelName).matches()) {
       var high = ReasoningEffort.HIGH.getText();
       return Optional.of(effort == ReasoningEffort.HIGH ? high : fallback(modelName, effort, high));
@@ -43,8 +53,13 @@ public class OpenAiReasoningEffortResolver implements ReasoningEffortResolver<St
     if (SUPPORTS_NONE.matcher(modelName).matches()) {
       return ReasoningEffort.NONE.getText();
     }
+    var low = ReasoningEffort.LOW.getText();
+    if (!reasons(modelName)) {
+      // unknown: the latest models can not stop reasoning
+      return low;
+    }
     boolean minimal = SUPPORTS_MINIMAL.matcher(modelName).matches();
-    return fallback(modelName, ReasoningEffort.NONE, minimal ? MINIMAL : ReasoningEffort.LOW.getText());
+    return fallback(modelName, ReasoningEffort.NONE, minimal ? MINIMAL : low);
   }
 
   private static String fallback(String modelName, ReasoningEffort effort, String value) {

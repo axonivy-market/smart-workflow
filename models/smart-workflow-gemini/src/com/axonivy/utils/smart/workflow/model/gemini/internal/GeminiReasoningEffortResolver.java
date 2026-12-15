@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.model.gemini.internal;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import com.axonivy.utils.smart.workflow.model.gemini.internal.enums.GoogleAiGeminiChatModelName;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
@@ -27,27 +28,57 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
 
   @Override
   public boolean isKnown(String modelName) {
-    return USES_BUDGET.contains(modelName);
+    return known(modelName);
+  }
+
+  private static boolean known(String modelName) {
+    return Stream.of(GoogleAiGeminiChatModelName.values())
+        .anyMatch(model -> model.getName().equals(modelName));
   }
 
   @Override
   public Optional<GeminiThinkingConfig> toOption(String modelName, ReasoningEffort effort) {
     var budget = budget(modelName, effort);
-    budget.filter(tokens -> effort == ReasoningEffort.NONE && tokens != Budget.OFF)
-        .ifPresent(tokens -> Ivy.log().warn(Message.FALLBACK.formatted(modelName, effort,
-            "a budget of " + tokens + " tokens")));
+    budget.filter(tokens -> effort == ReasoningEffort.NONE && PRO.equals(modelName))
+        .ifPresent(tokens -> Ivy.log().warn(Message.FALLBACK.formatted(modelName, effort, describe(tokens))));
     return budget.map(tokens -> GeminiThinkingConfig.builder().thinkingBudget(tokens).build());
   }
 
+  @Override
+  public String describe(GeminiThinkingConfig option) {
+    return describe(option.thinkingBudget());
+  }
+
+  private static String describe(Integer tokens) {
+    return "a budget of " + tokens + " tokens";
+  }
+
+  /**
+   * @return the budget that is sent for a model
+   */
   public static Optional<Integer> budget(String modelName, ReasoningEffort effort) {
-    if (effort == null || !USES_BUDGET.contains(modelName)) {
+    if (effort == null || !ReasoningEffortResolver.enabled()) {
+      return Optional.empty();
+    }
+    if (known(modelName) && !USES_BUDGET.contains(modelName)) {
       return Optional.empty();
     }
     return Optional.of(switch (effort) {
-      case NONE -> FLASH.equals(modelName) ? Budget.OFF : Budget.PRO_MINIMUM;
+      case NONE -> lowest(modelName);
       case LOW -> Budget.LOW;
       case MEDIUM -> Budget.MEDIUM;
       case HIGH -> Budget.HIGH;
     });
+  }
+
+  private static int lowest(String modelName) {
+    if (FLASH.equals(modelName)) {
+      return Budget.OFF;
+    }
+    if (PRO.equals(modelName)) {
+      return Budget.PRO_MINIMUM;
+    }
+    // unknown: low is the lowest budget that all the latest models accept
+    return Budget.LOW;
   }
 }

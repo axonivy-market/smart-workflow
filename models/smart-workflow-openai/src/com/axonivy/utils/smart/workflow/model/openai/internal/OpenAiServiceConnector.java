@@ -69,7 +69,7 @@ public class OpenAiServiceConnector {
         .modelName(modelName);
     var effort = REASONING_EFFORT.resolve(modelName, reasoningEffort);
     effort.ifPresent(model::reasoningEffort);
-    if (effort.isPresent() || REASONING_EFFORT.isKnown(modelName)) {
+    if (effort.isPresent() || OpenAiReasoningEffortResolver.reasons(modelName)) {
       // reasoning models do not support max_tokens, even without an effort
       model.maxCompletionTokens(maxOutputTokens);
     } else {

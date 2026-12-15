@@ -7,6 +7,9 @@ Variables:
     CircuitBreaker:
       # "true" stops ALL AI agent calls in this application. "false" (or blank) allows them again.
       Enabled: "false"
+    Reasoning:
+      # false sends no reasoning effort to any model.
+      Enabled: true
     # Guardrails designed to ensure that AI operate safely ethical, and legal
     Guardrails:
       # Default input guardrails. Separated by comma. Available: PromptInjectionInputGuardrail, AiPromptInjectionInputGuardrail, PiiMaskingGuardrail

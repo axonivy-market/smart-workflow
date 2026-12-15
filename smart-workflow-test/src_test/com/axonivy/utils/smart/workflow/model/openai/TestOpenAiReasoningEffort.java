@@ -15,7 +15,9 @@ import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiReasoningEff
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver;
 
+import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
 import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
@@ -60,21 +62,44 @@ class TestOpenAiReasoningEffort {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"gpt-3.5-turbo", "gpt-4", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14",
-      "gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "unknown"})
-  void unknownModel(String model) {
+  @ValueSource(strings = {"gpt-3.5-turbo", "gpt-4", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14"})
+  void noReasoning(String model) {
     for (var effort : ReasoningEffort.values()) {
       assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
     }
-    assertThat(log.warnings()).containsExactlyElementsOf(Stream.of(ReasoningEffort.values())
-        .map(effort -> "Model '" + model + "' is unknown, so reasoning effort " + effort + " is not sent.")
-        .toList());
+    assertThat(log.warnings()).containsExactlyElementsOf(
+        Stream.of(ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH)
+            .map(effort -> "Ignoring reasoning effort " + effort + ", because it is not supported for model '"
+                + model + "'.")
+            .toList());
+  }
+
+  @ParameterizedTest(name = "{0} {1} -> {2}")
+  @CsvSource({
+      "gpt-6-astra, NONE, low", "gpt-6-astra, LOW, low", "gpt-6-astra, MEDIUM, medium", "gpt-6-astra, HIGH, high",
+      "gpt-6.1-sol, NONE, low", "gpt-6.2-sol, HIGH, high",
+      "gpt-7-xyz, NONE, low", "gpt-7-xyz, MEDIUM, medium",
+      "unknown, NONE, low", "unknown, HIGH, high"})
+  void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
+    assertThat(resolver.resolve(model, effort)).contains(expected);
+    assertThat(log.warnings()).containsExactly("Model '" + model + "' is unknown. Reasoning effort " + effort
+        + " is sent as " + expected + ", like for the latest known models.");
   }
 
   @Test
   void notSet() {
     assertThat(resolver.resolve("gpt-5", null)).isEmpty();
     assertThat(resolver.resolve("unknown", null)).isEmpty();
+    assertThat(log.warnings()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-5.1", "gpt-4.1", "unknown"})
+  void disabled(String model, AppFixture fixture) {
+    fixture.var(ReasoningEffortResolver.ENABLED, "false");
+    for (var effort : ReasoningEffort.values()) {
+      assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
+    }
     assertThat(log.warnings()).isEmpty();
   }
 
@@ -106,12 +131,29 @@ class TestOpenAiReasoningEffort {
 
   @ParameterizedTest
   @EnumSource(ReasoningEffort.class)
-  void request_unknownModel(ReasoningEffort effort) {
+  void request_noReasoning(ReasoningEffort effort) {
     var request = request("gpt-4.1-mini", effort);
     assertThat(request).isEqualTo(request("gpt-4.1-mini", null));
     assertThat(request.reasoningEffort()).isNull();
     assertThat(request.temperature()).isEqualTo(0.5);
     assertThat(request.maxOutputTokens()).isEqualTo(512);
+  }
+
+  @Test
+  void request_unknownModel() {
+    var request = request("gpt-6-astra", ReasoningEffort.NONE);
+    assertThat(request.reasoningEffort()).isEqualTo("low");
+    assertThat(request.temperature()).isNull();
+    assertThat(request.maxOutputTokens()).isNull();
+    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+  }
+
+  @Test
+  void request_disabled(AppFixture fixture) {
+    fixture.var(ReasoningEffortResolver.ENABLED, "false");
+    var request = request("gpt-5.1", ReasoningEffort.NONE);
+    assertThat(request).isEqualTo(request("gpt-5.1", null));
+    assertThat(request.reasoningEffort()).isNull();
   }
 
   private static OpenAiChatRequestParameters request(String model, ReasoningEffort effort) {
