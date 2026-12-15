@@ -1,17 +1,16 @@
 package com.axonivy.utils.smart.workflow.model.openai.internal;
 
-import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.DEFAULT_TEMPERATURE;
+import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.resolveTemperature;
 
 import java.util.Arrays;
 import java.util.Map;
-import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 
 import com.axonivy.utils.smart.workflow.client.SmartHttpClientBuilderFactory;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.utils.KnownOpenAiModel;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.model.chat.Capability;
@@ -21,11 +20,6 @@ import dev.langchain4j.model.openai.OpenAiChatModel.OpenAiChatModelBuilder;
 import dev.langchain4j.model.openai.OpenAiChatModelName;
 
 public class OpenAiServiceConnector {
-
-  // Temporary model name and temperature for GPT-5. Will remove once LangChain4j
-  // fully support GPT-5
-  private static final String GPT_5 = "gpt-5";
-  private static final int DEFAULT_TEMPERATURE_GPT_5 = 1;
 
   private static final String DEFAULT_MODEL = OpenAiChatModelName.GPT_4_1_MINI.toString();
 
@@ -69,33 +63,21 @@ public class OpenAiServiceConnector {
         .modelName(modelName);
     var effort = REASONING_EFFORT.resolve(modelName, reasoningEffort);
     effort.ifPresent(model::reasoningEffort);
-    if (effort.isPresent() || REASONING_EFFORT.isKnown(modelName)) {
+    boolean reasons = effort.isPresent() || KnownOpenAiModel.reasons(modelName);
+    if (reasons) {
       // reasoning models do not support max_tokens, even without an effort
       model.maxCompletionTokens(maxOutputTokens);
     } else {
       request.maxOutputTokens(maxOutputTokens);
     }
     // models do not support a temperature while they reason
-    if (effort.filter(value -> !ReasoningEffort.NONE.getText().equals(value)).isEmpty()) {
-      temperature(modelName, temperature)
-          .ifPresent(request::temperature);
+    if (!reasons || effort.filter(ReasoningEffort.NONE.getText()::equals).isPresent()) {
+      request.temperature(resolveTemperature(temperature));
     }
 
     model.defaultRequestParameters(request.build());
 
     return model;
-  }
-
-  private static Optional<Double> temperature(String modelName, Double temperature) {
-    if (modelName.startsWith("o")) {
-      // Only set temperature if not using the "o" series
-      return Optional.empty();
-    }
-    if (Strings.CI.startsWith(modelName, GPT_5)) {
-      return Optional.of(Double.valueOf(DEFAULT_TEMPERATURE_GPT_5));
-    }
-
-    return Optional.of(temperature == null ? DEFAULT_TEMPERATURE : temperature);
   }
 
   private static OpenAiChatModelBuilder initBuilder() {

@@ -21,7 +21,7 @@ class TestOpenAiInvocationParameters {
 
   @Test
   void reasoning() {
-    var params = invocationParameters("gpt-5", ReasoningEffort.HIGH, 512);
+    var params = invocationParameters("gpt-5.1", ReasoningEffort.HIGH, 512);
     assertThat(params).containsExactly(
         entry(InvocationParams.REASONING_EFFORT, "high"),
         entry(InvocationParams.MAX_COMPLETION_TOKENS, 512));
@@ -29,7 +29,7 @@ class TestOpenAiInvocationParameters {
 
   @Test
   void reasoning_withoutMaxTokens() {
-    var params = invocationParameters("gpt-5", ReasoningEffort.HIGH, null);
+    var params = invocationParameters("gpt-5.1", ReasoningEffort.HIGH, null);
     assertThat(params).containsExactly(entry(InvocationParams.REASONING_EFFORT, "high"));
   }
 

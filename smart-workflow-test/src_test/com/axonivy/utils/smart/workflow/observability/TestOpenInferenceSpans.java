@@ -175,7 +175,7 @@ class TestOpenInferenceSpans {
   @Test
   void observesProviderParams(BpmClient client, AppFixture fixture) {
     setupTracing(fixture);
-    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5");
+    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5.1");
     MockOpenAI.defineChat(_ -> Response.ok(MockOpenAI.json("""
         { "choices": [ { "message": { "role": "assistant", "content": "done" }, "finish_reason": "stop" } ] }
         """)).build());
@@ -188,7 +188,7 @@ class TestOpenInferenceSpans {
     var assistant = findChild(agent, "AI Assistant").findFirst().orElseThrow();
     assertThat(mapOf(assistant.attributes()))
         .as("records provider specific parameters, which reasoning models use instead of the common ones")
-        .containsEntry("llm.model_name", "gpt-5")
+        .containsEntry("llm.model_name", "gpt-5.1")
         .containsEntry("llm.invocation_parameters", "{\"reasoning_effort\":\"low\"}");
   }
 

@@ -12,12 +12,13 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiReasoningEffortResolver;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.utils.KnownOpenAiModel;
 import com.axonivy.utils.smart.workflow.test.TestToolUserData;
 import com.axonivy.utils.smart.workflow.test.utils.TestUtils;
 
@@ -30,7 +31,6 @@ import ch.ivyteam.test.log.LoggerAccess;
 import dev.langchain4j.exception.ModelNotFoundException;
 import dev.langchain4j.http.client.log.LoggingHttpClient;
 import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.openai.OpenAiChatModelName;
 
 @IvyProcessTest
 @EnabledIf("providerSelected")
@@ -61,7 +61,7 @@ class OpenAiModelE2E {
 
   @Test
   void reasoningEffort_e2e(BpmClient client, AppFixture fixture) {
-    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5");
+    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5.1");
     var res = client.start().process(AGENT_TOOLS.elementName("reasoningEffort")).execute();
     TestToolUserData data = res.data().last();
     assertThat(data.getResult()).isNotBlank();
@@ -69,11 +69,9 @@ class OpenAiModelE2E {
   }
 
   static Stream<Arguments> reasoningEffort_isAccepted() {
-    var resolver = new OpenAiReasoningEffortResolver();
-    return Stream.of(OpenAiChatModelName.values())
-        .map(OpenAiChatModelName::toString)
-        .filter(model -> !model.matches(".*-\\d{4}-\\d{2}-\\d{2}"))
-        .filter(resolver::isKnown)
+    return Stream.of(KnownOpenAiModel.values())
+        .map(KnownOpenAiModel::modelName)
+        .filter(KnownOpenAiModel::reasons)
         .flatMap(model -> Stream.of(ReasoningEffort.values()).map(effort -> Arguments.of(model, effort)));
   }
 
@@ -83,6 +81,29 @@ class OpenAiModelE2E {
     var answer = chat(new OpenAiModelProvider().setup(ModelOptions.builder()
         .modelName(model)
         .reasoningEffort(effort)
+        .build()));
+    assertThat(answer).isNotBlank();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-5.1", "gpt-6-luna"})
+  void temperature_isAccepted_withoutReasoning(String model) {
+    var answer = chat(new OpenAiModelProvider().setup(ModelOptions.builder()
+        .modelName(model)
+        .temperature(0.2)
+        .reasoningEffort(ReasoningEffort.NONE)
+        .build()));
+    assertThat(answer).isNotBlank();
+    assertThat(log.infos()).anyMatch(line -> line.contains("\"temperature\" : 0.2"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-5.1", "gpt-6-luna"})
+  void reasoningEffort_notSet_isAccepted(String model) {
+    var answer = chat(new OpenAiModelProvider().setup(ModelOptions.builder()
+        .modelName(model)
+        .temperature(0.2)
+        .maxOutputTokens(2048)
         .build()));
     assertThat(answer).isNotBlank();
   }

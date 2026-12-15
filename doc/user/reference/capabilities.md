@@ -78,7 +78,7 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
 | **Ollama** | `think` | `false` | `true` | `true` | `true` |
 
-- **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
+- **Models that cannot stop reasoning** — such as `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
 - **Models that do not take the setting, and unknown models** — such as `gpt-4.1`, `gemini-2.0-flash` or `grok-4.20-reasoning` — ignore it. A warning is logged. Ollama is the exception, see below.
 
 Reasoning changes other settings of the same request:

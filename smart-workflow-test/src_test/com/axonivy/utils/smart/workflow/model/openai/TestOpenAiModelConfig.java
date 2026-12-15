@@ -2,12 +2,16 @@ package com.axonivy.utils.smart.workflow.model.openai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
+import com.axonivy.utils.smart.workflow.model.utils.KnownOpenAiModel;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
@@ -40,20 +44,19 @@ public class TestOpenAiModelConfig {
         .isEqualTo(0.0);
   }
 
-  @Test
-  void temperature_gpt5(AppFixture fixture) {
-    var builder = OpenAiServiceConnector.buildOpenAiModel(buildModelOptions("gpt-5", null));
-    assertThat(builder).extracting("defaultRequestParameters")
-        .extracting(r -> ((DefaultChatRequestParameters) r).temperature())
-        .isEqualTo(1.0);
+  static Stream<String> reasoningModels() {
+    return Stream.of(KnownOpenAiModel.values())
+        .map(KnownOpenAiModel::modelName)
+        .filter(KnownOpenAiModel::reasons);
   }
 
-  @Test
-  void temperature_gpt5_nano(AppFixture fixture) {
-    var builder = OpenAiServiceConnector.buildOpenAiModel(buildModelOptions("gpt-5-nano", null));
+  @ParameterizedTest
+  @MethodSource("reasoningModels")
+  void temperature_reasoningModel(String model) {
+    var builder = OpenAiServiceConnector.buildOpenAiModel(buildModelOptions(model, 0.5));
     assertThat(builder).extracting("defaultRequestParameters")
         .extracting(r -> ((DefaultChatRequestParameters) r).temperature())
-        .isEqualTo(1.0);
+        .isNull();
   }
 
   @Test
