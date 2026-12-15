@@ -7,11 +7,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -25,7 +20,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.ai.ApplicationScopeData;
-import com.axonivy.utils.smart.workflow.guardrails.GuardrailErrors;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.AgentRunRegistry;
@@ -34,12 +28,6 @@ import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.AzureOpenAiConf;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.AzureOpenAiServiceConnector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
-import com.axonivy.utils.smart.workflow.observability.openinference.OpenInferenceTracing;
-import com.axonivy.utils.smart.workflow.observability.openinference.span.AiSpan;
-import com.axonivy.utils.smart.workflow.program.internal.IvyToolErrorHandler;
-import com.axonivy.utils.smart.workflow.tools.adapter.JavaToolAdapter;
-import com.axonivy.utils.smart.workflow.tools.internal.IvySubProcessToolExecutor;
-import com.axonivy.utils.smart.workflow.tools.provider.SmartWorkflowTool;
 import com.azure.core.http.HttpMethod;
 import com.azure.core.http.HttpPipelineBuilder;
 import com.azure.core.http.HttpRequest;
@@ -49,26 +37,12 @@ import com.azure.core.util.Context;
 import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.bpm.engine.client.BpmClient;
 import ch.ivyteam.ivy.bpm.engine.client.element.BpmProcess;
-import ch.ivyteam.ivy.bpm.error.BpmError;
 import ch.ivyteam.ivy.bpm.exec.client.IvyProcessTest;
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.request.async.IvyAsyncExecutor;
 import ch.ivyteam.ivy.security.exec.Sudo;
-import ch.ivyteam.ivy.trace.Span;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
-import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.internal.RetryUtils;
-import dev.langchain4j.invocation.InvocationContext;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.response.ChatResponse;
-import dev.langchain4j.observability.api.event.AiServiceErrorEvent;
-import dev.langchain4j.observability.api.event.AiServiceResponseReceivedEvent;
-import dev.langchain4j.observability.api.event.AiServiceStartedEvent;
-import dev.langchain4j.observability.api.listener.AiServiceErrorListener;
-import dev.langchain4j.observability.api.listener.AiServiceResponseReceivedListener;
-import dev.langchain4j.observability.api.listener.AiServiceStartedListener;
-import dev.langchain4j.service.tool.ToolErrorContext;
 
 @ResourceLock(Resources.SYSTEM_PROPERTIES)
 @IvyProcessTest
@@ -96,14 +70,15 @@ class TestCircuitBreakerRetries {
 
   @Test
   void azureVetoIncludesNormallyRetryableNestedSocketCause() {
-    AgentRunRegistry.local().newExecution().execute(Application.current().id(), Optional::empty, () -> {
+    assertThatThrownBy(() -> AgentRunRegistry.local().chat(Application.current().id(), () -> {
       CircuitBreakerSignal.stopAll();
       try {
         assertAzureVeto(new IllegalStateException(new IOException("socket closed")));
+        return null;
       } finally {
         CircuitBreakerSignal.resumeAll();
       }
-    });
+    })).isInstanceOf(CircuitBreakerOpenException.class);
   }
 
   @Test
@@ -114,7 +89,7 @@ class TestCircuitBreakerRetries {
       configure(fixture, "OpenAI", provider);
       fixture.var(AiPromptInjectionInputGuardrail.Var.MODEL, "custom-classifier");
       var task = IvyAsyncExecutor.create().run(() ->
-          AgentRunRegistry.local().newExecution().execute(appId, Optional::empty,
+          AgentRunRegistry.local().chat(appId,
               () -> new AiPromptInjectionInputGuardrail().evaluate("Check this prompt")));
       try {
         long setup = System.nanoTime() + SECONDS.toNanos(10);
@@ -136,86 +111,6 @@ class TestCircuitBreakerRetries {
     } finally {
       Ivy.var().set("AI.CircuitBreaker.Enabled", previous);
     }
-  }
-
-  @Test
-  void toolErrorHandlerAndExecutorsPreserveStopWithoutSuspensionEnrichment() {
-    var handler = new IvyToolErrorHandler();
-    var req = ToolExecutionRequest.builder().id("t1").name("nested").arguments("{}").build();
-    var ctx = ToolErrorContext.builder()
-        .toolExecutionRequest(req)
-        .invocationContext(InvocationContext.builder().invocationId(UUID.randomUUID()).build())
-        .build();
-
-    var stop = new CircuitBreakerOpenException("stopped");
-    assertThatThrownBy(() -> handler.handle(stop, ctx)).isSameAs(stop);
-    assertThatThrownBy(() -> handler.handle(new RuntimeException("wrapped", stop), ctx)).isSameAs(stop);
-
-    var abort = new CancellationException("aborted");
-    assertThatThrownBy(() -> handler.handle(abort, ctx)).isSameAs(abort);
-
-    var stopBpm = BpmError.create(GuardrailErrors.STOP).withMessage("stop").build();
-    assertThatThrownBy(() -> handler.handle(stopBpm, ctx))
-        .isSameAs(stopBpm)
-        .satisfies(ex -> assertThat(((BpmError) ex).getAttribute("ai.invocationId")).isNull());
-
-    var otherBpm = BpmError.create("custom:suspend").withMessage("wait").build();
-    assertThatThrownBy(() -> handler.handle(otherBpm, ctx))
-        .isInstanceOf(BpmError.class)
-        .satisfies(ex -> assertThat(((BpmError) ex).getAttribute("ai.invocationId")).isNotNull());
-
-    assertThat(handler.handle(new IllegalArgumentException("bad arg"), ctx).text()).isEqualTo("bad arg");
-
-    // Stopped run prevents dispatching Ivy subprocess tools and Java tools.
-    var javaToolCalled = new AtomicInteger();
-    var javaExecutor = new JavaToolAdapter(new SmartWorkflowTool() {
-      @Override public String name() { return "noop"; }
-      @Override public String description() { return "noop"; }
-      @Override public List<ToolParameter> parameters() { return List.of(); }
-      @Override public Object execute(Map<String, Object> args) {
-        javaToolCalled.incrementAndGet();
-        return "ok";
-      }
-    }).toToolExecutor();
-    AgentRunRegistry.local().newExecution().execute(Application.current().id(), Optional::empty, () -> {
-      CircuitBreakerSignal.stopAll();
-      try {
-        assertThatThrownBy(() -> IvySubProcessToolExecutor.execute(req))
-            .isInstanceOf(CircuitBreakerOpenException.class);
-        assertThatThrownBy(() -> javaExecutor.execute(req, "mem"))
-            .isInstanceOf(CircuitBreakerOpenException.class);
-      } finally {
-        CircuitBreakerSignal.resumeAll();
-      }
-    });
-    assertThat(javaToolCalled).hasValue(0);
-  }
-
-  @Test
-  void openInferenceTracingDoesNotDoubleCloseLlmSpanOnToolStop(AppFixture fixture) throws Exception {
-    fixture.var(OpenInferenceTracing.Var.ENABLED, "true");
-    var tracing = new OpenInferenceTracing("OpenAI", "gpt-4.1-mini");
-    var listeners = tracing.provide();
-    var inv = InvocationContext.builder().invocationId(UUID.randomUUID()).build();
-    var userMsg = dev.langchain4j.data.message.UserMessage.from("hi");
-    var chatReq = ChatRequest.builder().messages(List.of(userMsg)).build();
-    var chatResp = ChatResponse.builder().aiMessage(AiMessage.from("ok")).build();
-    listeners.stream().filter(AiServiceStartedListener.class::isInstance)
-        .forEach(l -> ((AiServiceStartedListener) l).onEvent(
-            AiServiceStartedEvent.builder().invocationContext(inv).userMessage(userMsg).build()));
-    var llmField = OpenInferenceTracing.class.getDeclaredField("llmSpan");
-    llmField.setAccessible(true);
-    llmField.set(tracing, Span.open().instance(() -> new AiSpan("AI Assistant", List::of)));
-    var agentField = OpenInferenceTracing.class.getDeclaredField("agentSpan");
-    agentField.setAccessible(true);
-    listeners.stream().filter(AiServiceResponseReceivedListener.class::isInstance)
-        .forEach(l -> ((AiServiceResponseReceivedListener) l).onEvent(
-            AiServiceResponseReceivedEvent.builder().invocationContext(inv).request(chatReq).response(chatResp).build()));
-    assertThat(llmField.get(tracing)).as("llmSpan cleared after response closes it").isNull();
-    listeners.stream().filter(AiServiceErrorListener.class::isInstance)
-        .forEach(l -> ((AiServiceErrorListener) l).onEvent(
-            AiServiceErrorEvent.builder().invocationContext(inv).error(new CircuitBreakerOpenException("stop")).build()));
-    assertThat(agentField.get(tracing)).as("agentSpan cleared after error closes it").isNull();
   }
 
   private static void assertAzureVeto(RuntimeException error) {

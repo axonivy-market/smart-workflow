@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.AgentRunRegistry;
 import com.axonivy.utils.smart.workflow.tools.provider.SmartWorkflowTool.ToolParameter;
 
 import ch.ivyteam.ivy.bpm.error.BpmError;
@@ -19,7 +18,6 @@ import dev.langchain4j.internal.Json;
 public class IvySubProcessToolExecutor {
 
   public static ToolExecutionResultMessage execute(ToolExecutionRequest execTool) {
-    checkNotStopped();
     String name = execTool.name();
     Optional<SubProcessCallStartEvent> startable = new IvyToolsProcesses()
         .toolStarts().stream()
@@ -33,7 +31,6 @@ public class IvySubProcessToolExecutor {
   }
 
   public static ToolExecutionResultMessage execute(ToolExecutionRequest execTool, SubProcessCallStartEvent start) {
-    checkNotStopped();
     List<ToolParameter> toolParams = start.description().in().stream()
         .map((StartParameter p) -> new ToolParameter(p.name(), p.description(), p.typeName()))
         .toList();
@@ -44,28 +41,19 @@ public class IvySubProcessToolExecutor {
     return ToolExecutionResultMessage.from(execTool, Json.toJson(res.asMap()));
   }
 
-  private static void checkNotStopped() {
-    var run = AgentRunRegistry.currentOrNull();
-    if (run != null) {
-      run.check();
-    }
-  }
-
   private static SubProcessCallResult call(SubProcessCallStartEvent callable, Map<String, Object> params) {
+    if (params.isEmpty()) {
+      return callable.call();
+    }
+    SubProcessCallStartParamCaller pCaller = null;
+    for (var entry : params.entrySet()) {
+      pCaller = callable.withParam(entry.getKey(), entry.getValue());
+    }
     try {
-      if (params.isEmpty()) {
-        return callable.call();
-      }
-      SubProcessCallStartParamCaller pCaller = null;
-      for (var entry : params.entrySet()) {
-        pCaller = callable.withParam(entry.getKey(), entry.getValue());
-      }
       return pCaller.call();
     } catch (Exception ex) {
       if (ex.getCause() instanceof BpmError error) {
-        if (!params.isEmpty()) {
-          error.setAttribute("tool.params", params);
-        }
+        error.setAttribute("tool.params", params);
         throw error;
       }
       throw ex;

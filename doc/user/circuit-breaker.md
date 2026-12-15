@@ -24,7 +24,7 @@ Variables:
 | `true` | All agent calls in the application are stopped |
 | `false` | Agents run normally |
 
-Process code can use `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` to write the same variable. Both `stopAll()` and setting `AI.CircuitBreaker.Enabled` to `true` in the Engine Cockpit cancel active LLM requests in the current application on this engine node.
+Process code can use `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` to write the same variable. Use `stopAll()` to also cancel active LLM requests in the current application on this engine node. A direct variable edit in the Engine Cockpit takes effect at the next guardrail check.
 
 ```java
 public interface CircuitBreakerSignal {
@@ -55,17 +55,17 @@ The `SelfContainedAgent` process in the `smart-workflow-demo` project implements
 
 ## Observability
 
-The circuit breaker takes part in guardrail observability like any other guardrail, recorded under the guardrail name `CircuitBreakerGuardrail` with the stop reason as its failure message. Use it to confirm afterwards which calls were stopped and when — see [Guardrail records](observability.md#guardrail-records).
+Stops at guardrail checks appear under `CircuitBreakerGuardrail` in [Guardrail records](observability.md#guardrail-records). Cancelling an HTTP request can raise `smartworkflow:stop` before the next guardrail check, without creating a guardrail record.
 
 ## Scope and limits
 
 Know these boundaries before you rely on the circuit breaker:
 
-- Opening the breaker (via `stopAll()` or Engine Cockpit) closes active LLM requests even while waiting for response headers or reading the response body. Cockpit edits are observed periodically while runs are active (~100 ms), so a very brief open/reset toggle may be missed. The provider may continue generating and billing after the connection closes.
-- A tool call already executing its own HTTP or database client remains subject to its own timeout or cancellation; no further tool dispatches or LLM turns are started after a stop.
-- If the SDK is already waiting to retry an earlier failure, the fallback can be delayed until that wait ends. The stopped call sends no further requests, even if you call `resumeAll()` during the wait.
-- A stop before result mapping leaves the original output unchanged. If the agent has already claimed completion, mapping finishes. Resuming admits fresh calls only.
-- It applies to the whole application on the current engine node. Every agent is affected while the switch is on. Cross-node cancellation in a cluster depends on variable propagation and has not been verified across remote nodes.
+- `stopAll()` closes active agent requests through the built-in HTTP clients, including requests waiting for response headers or reading a response body. The provider may continue generating and billing after the connection closes.
+- Editing the variable directly leaves pending HTTP requests running. Tools and custom clients manage their own timeouts and cancellation.
+- If the SDK is already waiting to retry, fallback can be delayed until the wait ends. The stopped chat sends no further requests, even if you call `resumeAll()` during the wait.
+- If cancellation wins before the chat finishes, the original output stays unchanged. Once the chat finishes, result mapping proceeds.
+- Active request cancellation is local to the application and engine node that runs `stopAll()`.
 
 ## Demo
 

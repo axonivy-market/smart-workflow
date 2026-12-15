@@ -14,10 +14,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.AgentRunRegistry;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClient;
 import com.azure.core.http.HttpHeaderName;
 import com.azure.core.util.Context;
 
+import ch.ivyteam.ivy.application.app.Application;
+import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.environment.IvyTest;
 import dev.langchain4j.http.client.HttpMethod;
@@ -50,6 +55,38 @@ class TestHttpRequestCancellation {
         return response.getBodyAsString().block();
       }
     });
+  }
+
+  @Test
+  void stopAllLeavesUnrelatedRequestOnTheSameClientRunning(AppFixture fixture) throws Exception {
+    fixture.var("AI.CircuitBreaker.Enabled", "false");
+    var application = Application.current().id();
+    var client = new SmartHttpClient(target());
+    try (var agent = new StalledProvider(false); var other = new StalledProvider(false)) {
+      var tracked = new FutureTask<>(() -> AgentRunRegistry.local().chat(application,
+          () -> client.execute(HttpRequest.builder().url(agent.url()).method(HttpMethod.POST).body("{}").build())));
+      var unrelated = new FutureTask<>(() ->
+          client.execute(HttpRequest.builder().url(other.url()).method(HttpMethod.POST).body("{}").build()));
+      var first = Thread.ofPlatform().start(tracked);
+      var second = Thread.ofPlatform().start(unrelated);
+      try {
+        agent.ready.get(5, SECONDS);
+        other.ready.get(5, SECONDS);
+        CircuitBreakerSignal.stopAll();
+        agent.disconnected.get(3, SECONDS);
+        first.join(3000);
+        assertThat(tracked.exceptionNow()).isInstanceOf(CircuitBreakerOpenException.class);
+        assertThat(unrelated.isDone()).isFalse();
+        other.release();
+        assertThat(unrelated.get(3, SECONDS).body()).contains("fresh");
+      } finally {
+        agent.release();
+        other.release();
+        CircuitBreakerSignal.resumeAll();
+        first.join(5000);
+        second.join(5000);
+      }
+    }
   }
 
   @Test

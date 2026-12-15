@@ -1,7 +1,5 @@
 package com.axonivy.utils.smart.workflow.guardrails.input;
 
-import java.util.concurrent.CancellationException;
-
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
@@ -197,10 +195,6 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     var stop = ExceptionUtils.throwableOfType(e, CircuitBreakerOpenException.class);
     if (stop != null) {
       throw stop;
-    }
-    var abort = ExceptionUtils.throwableOfType(e, CancellationException.class);
-    if (abort != null) {
-      throw abort;
     }
   }
 

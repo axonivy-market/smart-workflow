@@ -13,7 +13,7 @@ import dev.langchain4j.guardrail.InputGuardrailException;
 public final class GuardrailErrors {
   private static final String INPUT_VIOLATION = "smartworkflow:guardrail:input:violation";
   private static final String OUTPUT_VIOLATION = "smartworkflow:guardrail:output:violation";
-  public static final String STOP = "smartworkflow:stop";
+  private static final String STOP = "smartworkflow:stop";
 
   private GuardrailErrors() {}
 

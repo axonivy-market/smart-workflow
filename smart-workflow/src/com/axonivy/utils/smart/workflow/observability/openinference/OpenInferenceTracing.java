@@ -104,11 +104,8 @@ public class OpenInferenceTracing implements AiListenerProvider {
 
     @Override
     public void onEvent(AiServiceCompletedEvent event) {
-      if (agentSpan != null) {
-        agentSpan.result(null);
-        agentSpan.close();
-        agentSpan = null;
-      }
+      agentSpan.result(null);
+      agentSpan.close();
     }
   }
 
@@ -126,11 +123,8 @@ public class OpenInferenceTracing implements AiListenerProvider {
     @Override
     public void onEvent(AiServiceResponseReceivedEvent event) {
       collector.onResponse(event.response());
-      if (llmSpan != null) {
-        llmSpan.result(null);
-        llmSpan.close();
-        llmSpan = null;
-      }
+      llmSpan.result(null);
+      llmSpan.close();
 
       Optional.ofNullable(event.response().aiMessage()).stream()
           .filter(AiMessage::hasToolExecutionRequests)
@@ -157,12 +151,10 @@ public class OpenInferenceTracing implements AiListenerProvider {
       if (llmSpan != null) {
         llmSpan.error(event.error());
         llmSpan.close();
-        llmSpan = null;
       }
       if (agentSpan != null) {
         agentSpan.error(event.error());
         agentSpan.close();
-        agentSpan = null;
       }
     }
   }
