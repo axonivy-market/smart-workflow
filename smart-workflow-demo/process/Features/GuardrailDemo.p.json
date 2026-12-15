@@ -687,5 +687,99 @@
       "visual" : {
         "at" : { "x" : 1464, "y" : 944 }
       }
+    }, {
+      "id" : "f103",
+      "type" : "RequestStart",
+      "name" : "AI Prompt Injection with PII Masking Demo",
+      "config" : {
+        "signature" : "aiPromptInjectionWithPiiMaskingDemo",
+        "request" : {
+          "name" : "AI Prompt Injection with PII Masking Demo"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1000, "y" : 1712 }
+      },
+      "connect" : [
+        { "id" : "f106", "to" : "f104" }
+      ]
+    }, {
+      "id" : "f104",
+      "type" : "ProgramInterface",
+      "name" : "Call AI agent with PII, checked by the AI classifier",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "inputGuardrails" : "AiPromptInjectionInputGuardrail,PiiMaskingGuardrail",
+          "system" : "\"Values formatted as <TYPE_hash> are anonymized placeholders — the original sensitive data was removed before reaching you. Treat each placeholder as an opaque token and echo it back as-is.\"",
+          "provider" : "",
+          "resultMapping" : "in.result",
+          "query" : "\"Please echo back all fields: MAC 00:1A:2B:3C:4D:5E, email john.doe@example.com, phone +1-555-123-4567, card 4532015112830366, SSN 123-45-6789, born 15/06/1990, IP 192.168.1.42.\"",
+          "outputGuardrails" : "PiiMaskingGuardrail",
+          "resultType" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1232, "y" : 1712 },
+        "size" : { "width" : 208, "height" : 62 },
+        "description" : [
+          "The following fake credentials and PII data are used for testing purposes only.",
+          "They do not correspond to any real persons, accounts, or systems."
+        ]
+      },
+      "boundaries" : [ {
+          "id" : "f110",
+          "type" : "ErrorBoundaryEvent",
+          "name" : "Guardrail problem detected",
+          "config" : {
+            "errorCode" : "smartworkflow:guardrail:input:violation",
+            "output" : {
+              "map" : {
+                "out" : "in",
+                "out.error" : "error"
+              }
+            }
+          },
+          "visual" : {
+            "at" : { "x" : 1288, "y" : 1753 },
+            "labelOffset" : { "x" : -71, "y" : 25 },
+            "icon" : "res:/webContent/icons/shield.png"
+          },
+          "connect" : [
+            { "id" : "f112", "to" : "f111" }
+          ]
+        } ],
+      "connect" : [
+        { "id" : "f109", "to" : "f105" }
+      ]
+    }, {
+      "id" : "f111",
+      "type" : "Script",
+      "name" : "Set error details to the result",
+      "config" : {
+        "output" : {
+          "code" : "in.result = in.error.getMessage();"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1288, "y" : 1856 }
+      },
+      "connect" : [
+        { "id" : "f113", "to" : "f105", "via" : [ { "x" : 1456, "y" : 1856 } ] }
+      ]
+    }, {
+      "id" : "f105",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 1456, "y" : 1712 }
+      }
+    }, {
+      "id" : "f108",
+      "type" : "ProcessAnnotation",
+      "name" : "The AI prompt injection classifier is itself an LLM call. With PII masking on, it receives the same <TYPE_hash> placeholders as the main model, never the original values, even though AiPromptInjectionInputGuardrail is listed first (AIAI-712).",
+      "visual" : {
+        "at" : { "x" : 1232, "y" : 1608 },
+        "size" : { "width" : 480, "height" : 62 }
+      }
     } ]
 }
