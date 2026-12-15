@@ -80,7 +80,7 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 
 - **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
 - **Models that do not take the setting** ignore it. A warning is logged.
-- **Unknown models** get it like the latest known models, with `None` sent as `Low`. A warning is logged. Ollama is the exception, see below.
+- Except for Ollama, **unknown models** get it like the latest known models, with `None` sent as `Low`. A warning is logged.
 
 Reasoning changes other settings of the same request:
 
