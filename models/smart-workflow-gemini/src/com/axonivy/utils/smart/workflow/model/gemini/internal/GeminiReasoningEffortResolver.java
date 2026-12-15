@@ -17,7 +17,6 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
   private static final String FLASH = GoogleAiGeminiChatModelName.GEMINI_2_5_FLASH.getName();
   private static final Set<String> USES_BUDGET = Set.of(PRO, FLASH);
 
-  // see https://ai.google.dev/gemini-api/docs/openai
   private interface Budget {
     int OFF = 0;
     int PRO_MINIMUM = 128;
@@ -27,58 +26,42 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
   }
 
   @Override
-  public boolean isKnown(String modelName) {
-    return known(modelName);
+  public boolean takesNoEffort(String modelName) {
+    return noThinking(modelName);
   }
 
-  private static boolean known(String modelName) {
-    return Stream.of(GoogleAiGeminiChatModelName.values())
+  private static boolean noThinking(String modelName) {
+    return !USES_BUDGET.contains(modelName) && Stream.of(GoogleAiGeminiChatModelName.values())
         .anyMatch(model -> model.getName().equals(modelName));
+  }
+
+  @Override
+  public boolean isKnown(String modelName) {
+    return USES_BUDGET.contains(modelName);
   }
 
   @Override
   public Optional<GeminiThinkingConfig> toOption(String modelName, ReasoningEffort effort) {
     var budget = budget(modelName, effort);
-    budget.filter(tokens -> effort == ReasoningEffort.NONE && PRO.equals(modelName))
-        .ifPresent(tokens -> Ivy.log().warn(Message.FALLBACK.formatted(modelName, effort, describe(tokens))));
+    budget.filter(tokens -> effort == ReasoningEffort.NONE && tokens != Budget.OFF)
+        .ifPresent(tokens -> Ivy.log().warn(Message.FALLBACK.formatted(modelName, effort,
+            "a budget of " + tokens + " tokens")));
     return budget.map(tokens -> GeminiThinkingConfig.builder().thinkingBudget(tokens).build());
   }
 
-  @Override
-  public String describe(GeminiThinkingConfig option) {
-    return describe(option.thinkingBudget());
-  }
-
-  private static String describe(Integer tokens) {
-    return "a budget of " + tokens + " tokens";
-  }
-
-  /**
-   * @return the budget that is sent for a model
-   */
   public static Optional<Integer> budget(String modelName, ReasoningEffort effort) {
-    if (effort == null || !ReasoningEffortResolver.enabled()) {
+    if (effort == null || !ReasoningEffortResolver.isReasoningEnabled() || noThinking(modelName)) {
       return Optional.empty();
     }
-    if (known(modelName) && !USES_BUDGET.contains(modelName)) {
-      return Optional.empty();
+    if (effort == ReasoningEffort.NONE && !USES_BUDGET.contains(modelName)) {
+      // unknown: low is the lowest budget that all the latest models accept
+      return Optional.of(Budget.LOW);
     }
     return Optional.of(switch (effort) {
-      case NONE -> lowest(modelName);
+      case NONE -> FLASH.equals(modelName) ? Budget.OFF : Budget.PRO_MINIMUM;
       case LOW -> Budget.LOW;
       case MEDIUM -> Budget.MEDIUM;
       case HIGH -> Budget.HIGH;
     });
-  }
-
-  private static int lowest(String modelName) {
-    if (FLASH.equals(modelName)) {
-      return Budget.OFF;
-    }
-    if (PRO.equals(modelName)) {
-      return Budget.PRO_MINIMUM;
-    }
-    // unknown: low is the lowest budget that all the latest models accept
-    return Budget.LOW;
   }
 }

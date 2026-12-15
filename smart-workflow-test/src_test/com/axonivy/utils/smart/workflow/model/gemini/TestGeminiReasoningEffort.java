@@ -73,8 +73,9 @@ class TestGeminiReasoningEffort {
     assertThat(GeminiReasoningEffortResolver.budget(model, effort))
         .as("the trace records what is sent")
         .contains(expected);
+    var sent = effort == ReasoningEffort.NONE ? ReasoningEffort.LOW : effort;
     assertThat(log.warnings()).containsExactly("Model '" + model + "' is unknown. Reasoning effort " + effort
-        + " is sent as a budget of " + expected + " tokens, like for the latest known models.");
+        + " is sent as " + sent + ", like for the latest known models.");
   }
 
   @Test

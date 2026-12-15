@@ -2,7 +2,7 @@ package com.axonivy.utils.smart.workflow.model.spi;
 
 import java.util.Optional;
 
-import org.apache.commons.lang3.StringUtils;
+import com.axonivy.utils.smart.workflow.utils.IvyVar;
 
 import ch.ivyteam.ivy.environment.Ivy;
 
@@ -17,10 +17,6 @@ public interface ReasoningEffortResolver<T> {
     String UNKNOWN_MODEL = "Model '%s' is unknown. Reasoning effort %s is sent as %s, like for the latest known models.";
   }
 
-  /**
-   * @return the option of the vendor for a model. A model that is not {@link #isKnown(String) known} gets the option
-   *         of the latest known models. Empty for a model without reasoning.
-   */
   Optional<T> toOption(String modelName, ReasoningEffort effort);
 
   default boolean isKnown(String modelName) {
@@ -28,26 +24,36 @@ public interface ReasoningEffortResolver<T> {
   }
 
   /**
-   * @return the option as it reads in a log message
+   * @return true for a model that is checked and takes no reasoning effort
    */
-  default String describe(T option) {
-    return String.valueOf(option);
+  default boolean takesNoEffort(String modelName) {
+    return false;
   }
 
   default Optional<T> resolve(String modelName, ReasoningEffort effort) {
-    if (effort == null || !enabled()) {
+    if (effort == null || !isReasoningEnabled()) {
       return Optional.empty();
     }
-    var option = toOption(modelName, effort);
-    if (!isKnown(modelName)) {
-      option.ifPresent(value -> Ivy.log().warn(Message.UNKNOWN_MODEL.formatted(modelName, effort, describe(value))));
-    } else if (option.isEmpty() && effort != ReasoningEffort.NONE) {
-      Ivy.log().warn(Message.UNSUPPORTED.formatted(effort, "model '" + modelName + "'"));
+    if (takesNoEffort(modelName)) {
+      return unsupported(modelName, effort);
     }
-    return option;
+    if (!isKnown(modelName)) {
+      // the latest models can not stop reasoning
+      var sent = effort == ReasoningEffort.NONE ? ReasoningEffort.LOW : effort;
+      Ivy.log().warn(Message.UNKNOWN_MODEL.formatted(modelName, effort, sent));
+      return toOption(modelName, sent);
+    }
+    return toOption(modelName, effort).or(() -> unsupported(modelName, effort));
   }
 
-  static boolean enabled() {
-    return !"false".equalsIgnoreCase(StringUtils.trim(Ivy.var().get(ENABLED)));
+  private Optional<T> unsupported(String modelName, ReasoningEffort effort) {
+    if (effort != ReasoningEffort.NONE) {
+      Ivy.log().warn(Message.UNSUPPORTED.formatted(effort, "model '" + modelName + "'"));
+    }
+    return Optional.empty();
+  }
+
+  static boolean isReasoningEnabled() {
+    return IvyVar.bool(ENABLED);
   }
 }

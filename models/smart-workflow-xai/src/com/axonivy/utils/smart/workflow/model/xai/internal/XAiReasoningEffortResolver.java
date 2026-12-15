@@ -16,22 +16,19 @@ public class XAiReasoningEffortResolver implements ReasoningEffortResolver<Strin
   private static final Set<String> NO_EFFORT = Set.of("grok-4.20-reasoning", "grok-4.20-non-reasoning");
 
   @Override
+  public boolean takesNoEffort(String modelName) {
+    return NO_EFFORT.contains(modelName);
+  }
+
+  @Override
   public boolean isKnown(String modelName) {
-    return SUPPORTS_NONE.contains(modelName) || ALWAYS_REASONS.contains(modelName)
-        || NO_EFFORT.contains(modelName);
+    return SUPPORTS_NONE.contains(modelName) || ALWAYS_REASONS.contains(modelName);
   }
 
   @Override
   public Optional<String> toOption(String modelName, ReasoningEffort effort) {
-    if (NO_EFFORT.contains(modelName)) {
-      return Optional.empty();
-    }
     if (effort == ReasoningEffort.NONE && ALWAYS_REASONS.contains(modelName)) {
       return Optional.of(lowest(modelName));
-    }
-    if (effort == ReasoningEffort.NONE && !SUPPORTS_NONE.contains(modelName)) {
-      // unknown: the latest models always reason
-      return Optional.of(ReasoningEffort.LOW.getText());
     }
     return Optional.of(effort.getText());
   }

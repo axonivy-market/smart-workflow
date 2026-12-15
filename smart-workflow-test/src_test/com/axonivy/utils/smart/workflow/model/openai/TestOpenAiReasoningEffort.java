@@ -83,7 +83,7 @@ class TestOpenAiReasoningEffort {
   void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
     assertThat(resolver.resolve(model, effort)).contains(expected);
     assertThat(log.warnings()).containsExactly("Model '" + model + "' is unknown. Reasoning effort " + effort
-        + " is sent as " + expected + ", like for the latest known models.");
+        + " is sent as " + expected.toUpperCase() + ", like for the latest known models.");
   }
 
   @Test

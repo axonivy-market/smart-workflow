@@ -70,10 +70,11 @@ class OpenAiModelE2E {
   }
 
   static Stream<Arguments> reasoningEffort_isAccepted() {
+    var resolver = new OpenAiReasoningEffortResolver();
     return Stream.of(OpenAiChatModelName.values())
         .map(OpenAiChatModelName::toString)
         .filter(model -> !model.matches(".*-\\d{4}-\\d{2}-\\d{2}"))
-        .filter(OpenAiReasoningEffortResolver::reasons)
+        .filter(resolver::isKnown)
         .flatMap(model -> Stream.of(ReasoningEffort.values()).map(effort -> Arguments.of(model, effort)));
   }
 

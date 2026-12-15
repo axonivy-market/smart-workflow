@@ -68,6 +68,8 @@ public interface ReasoningEffortResolver<T> {
 
   default boolean isKnown(String modelName);
 
+  default boolean takesNoEffort(String modelName);
+
   default Optional<T> resolve(String modelName, ReasoningEffort effort);
 }
 ```
@@ -79,8 +81,8 @@ new MyReasoningEffortResolver().resolve(modelName, options.reasoningEffort())
     .ifPresent(builder::reasoningEffort);
 ```
 
-- Override `isKnown` to name the models you have checked. Others get the option of your latest models and a warning.
-- Return empty for models without reasoning. `resolve` warns, unless the effort is `NONE`.
+- Override `isKnown` to name the reasoning models you have checked. Others get the effort like your latest models, and a warning.
+- Override `takesNoEffort` to name the models without reasoning. `resolve` warns, unless the effort is `NONE`.
 - Map `NONE` to the lowest effort for models that cannot stop reasoning, and log a warning.
 - Check which other options your vendor rejects while a model reasons. Temperature is the usual one.
 
