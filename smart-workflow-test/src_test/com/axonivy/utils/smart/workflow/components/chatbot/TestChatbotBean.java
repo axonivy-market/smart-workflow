@@ -15,6 +15,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
+import com.axonivy.utils.smart.workflow.guardrails.pii.PiiDetector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
@@ -228,6 +229,35 @@ class TestChatbotBean {
     bean.retry();
 
     assertThat(bean.getError()).isSameAs(rejected);
+  }
+
+  @Test
+  void answer_piiMasking_masksEveryLineAndTheHistory(AppFixture fixture) {
+    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "PiiMaskingGuardrail");
+    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "PiiMaskingGuardrail");
+    String[] pii = {"+41 44 668 18 18", "123-45-6789", "192.168.1.10", "john.doe@acme.com"};
+    String question = "My details:\n" + String.join("\n", pii);
+    String email = PiiDetector.detectAndMask(pii[3]).maskedText();
+    var ai = ChatbotChat.answering("Your email is " + email);
+
+    ask(question);
+    bean.answer();
+
+    var first = JSON.readTree(ai.lastUserMessage());
+    assertThat(first.get("latestUserMessage").asString()).doesNotContain(pii)
+        .contains("[PHONE_", "[SSN_", "[IP_ADDRESS_", "[EMAIL_");
+    assertThat(bean.getChatHistory().getLast().getContent()).isEqualTo("Your email is " + pii[3]);
+
+    ask("Repeat it:\n\t" + pii[3]);
+    bean.answer();
+
+    assertThat(ai.requests().getLast().toString()).doesNotContain(pii);
+    var second = JSON.readTree(ai.lastUserMessage());
+    assertThat(second.get("chatHistory"))
+        .extracting(turn -> turn.get("content").asString())
+        .containsExactly(first.get("latestUserMessage").asString(), "Your email is " + email);
+    assertThat(second.get("latestUserMessage").asString()).isEqualTo("Repeat it:\n\t" + email);
+    assertThat(bean.getError()).isNull();
   }
 
   @Test
