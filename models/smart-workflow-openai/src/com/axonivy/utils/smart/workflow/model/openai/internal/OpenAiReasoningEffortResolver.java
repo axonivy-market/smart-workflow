@@ -25,12 +25,12 @@ public class OpenAiReasoningEffortResolver implements ReasoningEffortResolver<St
       "gpt-3\\.5-turbo|gpt-4(-turbo)?|gpt-4o(-mini)?|gpt-4\\.1(-mini|-nano)?");
 
   @Override
-  public boolean takesNoEffort(String modelName) {
+  public boolean isKnownNonReasoningModel(String modelName) {
     return NO_REASONING.matcher(modelName).matches();
   }
 
   @Override
-  public boolean isKnown(String modelName) {
+  public boolean isKnownReasoningModel(String modelName) {
     return ONLY_HIGH.asMatchPredicate()
         .or(SUPPORTS_NONE.asMatchPredicate())
         .or(SUPPORTS_MINIMAL.asMatchPredicate())

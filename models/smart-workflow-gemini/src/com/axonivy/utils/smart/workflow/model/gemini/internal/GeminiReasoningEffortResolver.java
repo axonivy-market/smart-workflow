@@ -26,7 +26,7 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
   }
 
   @Override
-  public boolean takesNoEffort(String modelName) {
+  public boolean isKnownNonReasoningModel(String modelName) {
     return noThinking(modelName);
   }
 
@@ -36,7 +36,7 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
   }
 
   @Override
-  public boolean isKnown(String modelName) {
+  public boolean isKnownReasoningModel(String modelName) {
     return USES_BUDGET.contains(modelName);
   }
 

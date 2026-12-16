@@ -66,9 +66,9 @@ Two parts of `ModelOptions` decide how your provider behaves in edge cases, and 
 public interface ReasoningEffortResolver<T> {
   Optional<T> toOption(String modelName, ReasoningEffort effort);
 
-  default boolean isKnown(String modelName);
+  default boolean isKnownReasoningModel(String modelName);
 
-  default boolean takesNoEffort(String modelName);
+  default boolean isKnownNonReasoningModel(String modelName);
 
   default Optional<T> resolve(String modelName, ReasoningEffort effort);
 }
@@ -81,8 +81,9 @@ new MyReasoningEffortResolver().resolve(modelName, options.reasoningEffort())
     .ifPresent(builder::reasoningEffort);
 ```
 
-- Override `isKnown` to name the reasoning models you have checked. Others get the effort like your latest models, and a warning.
-- Override `takesNoEffort` to name the models without reasoning. `resolve` warns, unless the effort is `NONE`.
+- Override `isKnownReasoningModel` to name the reasoning models you have checked.
+- Override `isKnownNonReasoningModel` to name the models without reasoning. `resolve` warns, unless the effort is `NONE`.
+- Smart Workflow treats models in neither list like the latest models, with `NONE` sent as `LOW`, and logs a warning.
 - Map `NONE` to the lowest effort for models that cannot stop reasoning, and log a warning.
 - Check which other options your vendor rejects while a model reasons. Temperature is the usual one.
 
