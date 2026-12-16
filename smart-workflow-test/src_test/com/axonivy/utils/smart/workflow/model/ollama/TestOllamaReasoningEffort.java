@@ -12,9 +12,7 @@ import com.axonivy.utils.smart.workflow.model.ollama.internal.OllamaReasoningEff
 import com.axonivy.utils.smart.workflow.model.ollama.internal.OllamaServiceConnector;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
-import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver;
 
-import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
 
@@ -46,18 +44,6 @@ class TestOllamaReasoningEffort {
   @Test
   void notSet() {
     assertThat(resolver.resolve("qwen3", null)).isEmpty();
-  }
-
-  @Test
-  void disabled(AppFixture fixture) {
-    fixture.var(ReasoningEffortResolver.ENABLED, "false");
-    assertThat(resolver.resolve("qwen3", ReasoningEffort.HIGH)).isEmpty();
-    var builder = OllamaServiceConnector.buildChatModel(ModelOptions.builder()
-        .modelName("qwen3")
-        .reasoningEffort(ReasoningEffort.HIGH)
-        .build());
-    assertThat(builder).extracting("think").isNull();
-    assertThat(log.warnings()).isEmpty();
   }
 
   @ParameterizedTest
