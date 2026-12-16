@@ -1,16 +1,16 @@
 {
-  "id": "resp_DWjxfoBGgk6TDAOYv2CiLbyVYpQ03",
+  "id": "resp_test29",
   "object": "response",
   "created_at": 1776695543,
   "status": "completed",
   "model": "gpt-4.1-mini-2025-04-14",
   "output": [
     {
-      "id": "fc_FmRNDVOKIUqaWA86hOhiFggZ",
+      "id": "fc_call9",
       "type": "function_call",
       "status": "completed",
       "arguments": "{\"decision\":{\"question\":\"Which ice cream would you like to eat today?\",\"options\":[{\"title\":\"Chocolate\",\"description\":\"Rich and creamy chocolate ice cream.\"},{\"title\":\"Vanilla\",\"description\":\"Classic and smooth vanilla ice cream.\"},{\"title\":\"Strawberry\",\"description\":\"Fresh and fruity strawberry ice cream.\"}]}}",
-      "call_id": "call_FmRNDVOKIUqaWA86hOhiFggZ",
+      "call_id": "call_9",
       "name": "askUserDecision"
     }
   ],
