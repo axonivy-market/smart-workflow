@@ -17,11 +17,6 @@
   </properties>
   <dependencies>
     <dependency>
-      <groupId>org.glassfish.jersey.connectors</groupId>
-      <artifactId>jersey-apache5-connector</artifactId>
-      <scope>provided</scope>
-    </dependency>
-    <dependency>
       <groupId>com.axonivy.ivy.api</groupId>
       <artifactId>ivy-api</artifactId>
     </dependency>

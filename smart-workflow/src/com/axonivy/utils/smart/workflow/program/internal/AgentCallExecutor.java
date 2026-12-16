@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 
-import com.axonivy.utils.smart.workflow.client.HttpAttempt;
+import com.axonivy.utils.smart.workflow.client.HttpCancellationFeature;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailErrors;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
@@ -83,7 +83,7 @@ public class AgentCallExecutor {
 
     try {
       List<Content> contents = human.userMessage(query.get().contents());
-      Object result = HttpAttempt.chat(Application.current().id(), () -> agent.chat(contents));
+      Object result = HttpCancellationFeature.chat(Application.current().id(), () -> agent.chat(contents));
       var mapTo = context.config().get(Conf.MAP_TO);
       if (mapTo != null) {
         String mapIt = mapTo + "=result";

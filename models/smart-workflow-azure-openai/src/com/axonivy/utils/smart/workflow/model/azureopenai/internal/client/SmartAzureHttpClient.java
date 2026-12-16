@@ -1,16 +1,21 @@
 package com.axonivy.utils.smart.workflow.model.azureopenai.internal.client;
 
+import java.io.IOException;
+import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
+import jakarta.ws.rs.Priorities;
+import jakarta.ws.rs.client.ClientRequestContext;
+import jakarta.ws.rs.client.ClientRequestFilter;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.Response;
 
-import com.axonivy.utils.smart.workflow.client.HttpAttempt;
+import com.axonivy.utils.smart.workflow.client.HttpCancellationFeature;
 import com.azure.core.http.HttpClient;
 import com.azure.core.http.HttpHeader;
 import com.azure.core.http.HttpHeaderName;
@@ -44,7 +49,7 @@ public class SmartAzureHttpClient implements HttpClient {
   private final WebTarget target;
 
   public SmartAzureHttpClient(WebTarget target) {
-    this.target = HttpAttempt.prepare(target);
+    this.target = target;
   }
 
   /**
@@ -78,11 +83,33 @@ public class SmartAzureHttpClient implements HttpClient {
     BinaryData body = request.getBodyAsBinaryData();
     Entity<String> entity = body == null ? null : Entity.entity(body.toString(), contentType);
 
-    try (var attempt = HttpAttempt.open(target, request.getUrl().toString())) {
-      Response response = attempt.request().headers(headers).method(request.getHttpMethod().name(), entity);
+    target.register(new UriFilter(request.getUrl().toString()), Priorities.AUTHENTICATION);
+    try {
+      Response response = target
+          .request()
+          .headers(headers)
+          .method(request.getHttpMethod().name(), entity);
       return new JerseyHttpResponse(request, response);
     } catch (RuntimeException ex) {
-      throw HttpAttempt.failure(ex);
+      throw HttpCancellationFeature.unwrap(ex);
+    }
+  }
+
+  /**
+   * Overrides the URI resolved from rest-clients.yaml with the absolute Azure endpoint
+   * URL of the current request.
+   */
+  private static final class UriFilter implements ClientRequestFilter {
+
+    private final String url;
+
+    private UriFilter(String url) {
+      this.url = url;
+    }
+
+    @Override
+    public void filter(ClientRequestContext requestContext) throws IOException {
+      requestContext.setUri(URI.create(url));
     }
   }
 

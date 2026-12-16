@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
-import com.axonivy.utils.smart.workflow.client.HttpAttempt;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClientProvider;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.utils.VariableUtils;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
@@ -29,11 +29,10 @@ public class AzureOpenAiServiceConnector {
   private static final int DEFAULT_TEMPERATURE_GPT_5 = 1;
 
   public static RetryOptions retryOptions() {
-    // Match LangChain4j's default retry count and delegate ordinary decisions to Azure.
     var options = new ExponentialBackoffOptions().setMaxRetries(2);
     var standard = new ExponentialBackoff(options);
     return new RetryOptions(options).setShouldRetryCondition(condition ->
-        HttpAttempt.retryAllowed(condition.getThrowable()) && standard.shouldRetryCondition(condition));
+        !(condition.getThrowable() instanceof CircuitBreakerOpenException) && standard.shouldRetryCondition(condition));
   }
 
   public static AzureOpenAiChatModel.Builder buildOpenAiModel(ModelOptions options) {
