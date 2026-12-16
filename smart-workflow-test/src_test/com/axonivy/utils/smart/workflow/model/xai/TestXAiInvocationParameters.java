@@ -45,6 +45,12 @@ class TestXAiInvocationParameters {
   }
 
   @Test
+  void unknownModel_recordsWhatIsSent() {
+    var params = invocationParameters("grok-5", ReasoningEffort.NONE);
+    assertThat(params).containsExactly(entry(InvocationParams.REASONING_EFFORT, "low"));
+  }
+
+  @Test
   void notSet() {
     assertThat(invocationParameters("grok-4-1-fast", null)).isEmpty();
   }
