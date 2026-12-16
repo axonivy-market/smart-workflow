@@ -127,6 +127,16 @@ Variables:
 
 Install `smart-workflow-docuware` and select provider `DocuWare` globally or on an agent. Select model `Aura` or leave the model blank to use it by default. Configure `AI.Providers.DocuWare` using the field descriptions in [`variables.yaml`](../../models/smart-workflow-docuware/config/variables.yaml).
 
+```yaml
+Variables:
+  AI:
+    Providers:
+      DocuWare:
+        OrgId: "your-organization-id"
+        Host: "your-tenant.docuware.cloud"
+        AppId: "your-oauth-client-id"
+```
+
 The connector calls the DocuWare Aura inference API directly (`/api/v1/{orgId}/inference`). It accepts text inputs and supports synchronous text and [JSON-schema output](agent-setup.md#structured-output). The connector does not implement tools, streaming or queued replies (HTTP 202). See [Provider Capabilities](reference/capabilities.md).
 
 **Authorize, then run the agent in the same Ivy session.** Register `<your engine URL>/oauth2/callback` as a redirect URI for the OAuth application configured in `AppId`. The agent can reuse authorization but cannot start browser sign-in itself.
