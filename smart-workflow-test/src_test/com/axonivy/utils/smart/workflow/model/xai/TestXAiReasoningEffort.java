@@ -13,10 +13,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 import com.axonivy.utils.smart.workflow.model.xai.internal.XAiReasoningEffortResolver;
 import com.axonivy.utils.smart.workflow.model.xai.internal.XAiServiceConnector;
 
+import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
 
@@ -49,8 +51,7 @@ class TestXAiReasoningEffort {
   @ValueSource(strings = {"grok-4.5", "grok-4.6", "grok-4.7"})
   void none_usesLowInstead(String model) {
     assertThat(resolver.resolve(model, ReasoningEffort.NONE)).contains("low");
-    assertThat(log.warnings()).containsExactly(
-        "Model '" + model + "' does not support reasoning effort NONE. Using low instead.");
+    assertThat(log.warnings()).containsExactly(Message.FALLBACK.formatted(model, ReasoningEffort.NONE, "low"));
   }
 
   @ParameterizedTest
@@ -65,10 +66,26 @@ class TestXAiReasoningEffort {
             .toList());
   }
 
+  @ParameterizedTest(name = "{0} {1} -> {2}")
+  @CsvSource({"grok-5, NONE, low", "grok-5, HIGH, high"})
+  void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
+    assertThat(resolver.resolve(model, effort)).contains(expected);
+    assertThat(log.warnings())
+        .containsExactly(Message.UNKNOWN_MODEL.formatted(model, effort, expected.toUpperCase()));
+  }
+
   @Test
   void notSet() {
     assertThat(resolver.resolve("grok-4-1-fast", null)).isEmpty();
     assertThat(resolver.resolve("unknown", null)).isEmpty();
+    assertThat(log.warnings()).isEmpty();
+  }
+
+  @Test
+  void disabled(AppFixture fixture) {
+    fixture.var(ReasoningEffortResolver.ENABLED, "false");
+    assertThat(resolver.resolve("grok-4-1-fast", ReasoningEffort.HIGH)).isEmpty();
+    assertThat(resolver.resolve("unknown", ReasoningEffort.HIGH)).isEmpty();
     assertThat(log.warnings()).isEmpty();
   }
 
@@ -86,7 +103,7 @@ class TestXAiReasoningEffort {
   }
 
   @Test
-  void request_unknownModel() {
+  void request_noEffort() {
     var request = XAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
         .modelName("grok-4.20-reasoning")
         .reasoningEffort(ReasoningEffort.MEDIUM)
@@ -94,5 +111,16 @@ class TestXAiReasoningEffort {
         .build()
         .defaultRequestParameters();
     assertThat(request.reasoningEffort()).isNull();
+  }
+
+  @Test
+  void request_unknownModel() {
+    var request = XAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
+        .modelName("grok-5")
+        .reasoningEffort(ReasoningEffort.MEDIUM)
+        .build())
+        .build()
+        .defaultRequestParameters();
+    assertThat(request.reasoningEffort()).isEqualTo("medium");
   }
 }
