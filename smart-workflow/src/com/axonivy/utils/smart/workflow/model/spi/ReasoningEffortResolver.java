@@ -19,14 +19,11 @@ public interface ReasoningEffortResolver<T> {
 
   Optional<T> toOption(String modelName, ReasoningEffort effort);
 
-  default boolean isKnown(String modelName) {
+  default boolean isKnownReasoningModel(String modelName) {
     return true;
   }
 
-  /**
-   * @return true for a model that is checked and takes no reasoning effort
-   */
-  default boolean takesNoEffort(String modelName) {
+  default boolean isKnownNonReasoningModel(String modelName) {
     return false;
   }
 
@@ -34,10 +31,10 @@ public interface ReasoningEffortResolver<T> {
     if (effort == null || !isReasoningEnabled()) {
       return Optional.empty();
     }
-    if (takesNoEffort(modelName)) {
+    if (isKnownNonReasoningModel(modelName)) {
       return unsupported(modelName, effort);
     }
-    if (!isKnown(modelName)) {
+    if (!isKnownReasoningModel(modelName)) {
       // the latest models can not stop reasoning
       var sent = effort == ReasoningEffort.NONE ? ReasoningEffort.LOW : effort;
       Ivy.log().warn(Message.UNKNOWN_MODEL.formatted(modelName, effort, sent));

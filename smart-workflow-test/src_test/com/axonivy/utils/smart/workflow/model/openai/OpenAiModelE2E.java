@@ -74,7 +74,7 @@ class OpenAiModelE2E {
     return Stream.of(OpenAiChatModelName.values())
         .map(OpenAiChatModelName::toString)
         .filter(model -> !model.matches(".*-\\d{4}-\\d{2}-\\d{2}"))
-        .filter(resolver::isKnown)
+        .filter(resolver::isKnownReasoningModel)
         .flatMap(model -> Stream.of(ReasoningEffort.values()).map(effort -> Arguments.of(model, effort)));
   }
 
