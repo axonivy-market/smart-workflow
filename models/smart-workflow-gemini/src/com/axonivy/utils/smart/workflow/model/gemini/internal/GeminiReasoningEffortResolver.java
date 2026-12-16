@@ -54,7 +54,6 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
       return Optional.empty();
     }
     if (effort == ReasoningEffort.NONE && !USES_BUDGET.contains(modelName)) {
-      // unknown: low is the lowest budget that all the latest models accept
       return Optional.of(Budget.LOW);
     }
     return Optional.of(switch (effort) {
