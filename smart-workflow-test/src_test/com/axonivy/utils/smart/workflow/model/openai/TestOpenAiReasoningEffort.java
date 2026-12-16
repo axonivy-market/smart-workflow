@@ -21,7 +21,7 @@ import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Messag
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
-import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
+import dev.langchain4j.model.openai.OpenAiResponsesChatRequestParameters;
 
 @IvyTest
 class TestOpenAiReasoningEffort {
@@ -103,25 +103,27 @@ class TestOpenAiReasoningEffort {
     var request = request("gpt-5.1", ReasoningEffort.LOW);
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
+    assertThat(request.include())
+        .as("the reasoning is passed back encrypted, as OpenAI stores nothing")
+        .containsExactly("reasoning.encrypted_content");
+    assertThat(request.store()).isFalse();
   }
 
   @Test
   void request_none() {
     var request = request("gpt-5.1", ReasoningEffort.NONE);
     assertThat(request.reasoningEffort()).isEqualTo("none");
-    assertThat(request.temperature()).isEqualTo(1.0);
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.temperature()).isEqualTo(0.5);
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
   }
 
   @Test
   void request_notSet() {
     var request = request("gpt-5.1", null);
     assertThat(request.reasoningEffort()).isNull();
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.temperature()).isNull();
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
   }
 
   @ParameterizedTest
@@ -132,6 +134,9 @@ class TestOpenAiReasoningEffort {
     assertThat(request.reasoningEffort()).isNull();
     assertThat(request.temperature()).isEqualTo(0.5);
     assertThat(request.maxOutputTokens()).isEqualTo(512);
+    assertThat(request.include())
+        .as("models without reasoning reject encrypted reasoning")
+        .isEmpty();
   }
 
   @Test
@@ -139,8 +144,8 @@ class TestOpenAiReasoningEffort {
     var request = request("gpt-6-astra", ReasoningEffort.NONE);
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
+    assertThat(request.include()).containsExactly("reasoning.encrypted_content");
   }
 
   @Test
@@ -151,8 +156,8 @@ class TestOpenAiReasoningEffort {
     assertThat(request.reasoningEffort()).isNull();
   }
 
-  private static OpenAiChatRequestParameters request(String model, ReasoningEffort effort) {
-    return OpenAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
+  private static OpenAiResponsesChatRequestParameters request(String model, ReasoningEffort effort) {
+    return (OpenAiResponsesChatRequestParameters) OpenAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
         .modelName(model)
         .temperature(0.5)
         .maxOutputTokens(512)

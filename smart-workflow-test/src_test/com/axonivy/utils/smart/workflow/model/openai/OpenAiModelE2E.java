@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiReasoningEffortResolver;
@@ -62,11 +63,11 @@ class OpenAiModelE2E {
 
   @Test
   void reasoningEffort_e2e(BpmClient client, AppFixture fixture) {
-    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5");
+    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5.1");
     var res = client.start().process(AGENT_TOOLS.elementName("reasoningEffort")).execute();
     TestToolUserData data = res.data().last();
     assertThat(data.getResult()).isNotBlank();
-    assertThat(log.infos()).anyMatch(line -> line.contains("reasoning_effort"));
+    assertThat(log.infos()).anyMatch(line -> line.contains("/responses") && line.contains("\"effort\""));
   }
 
   static Stream<Arguments> reasoningEffort_isAccepted() {
@@ -96,6 +97,17 @@ class OpenAiModelE2E {
         .reasoningEffort(effort)
         .build()));
     assertThat(answer).isNotBlank();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-4.1-mini", "gpt-6-luna", "gpt-6.3-astra"})
+  void tools_e2e(String model, BpmClient client, AppFixture fixture) {
+    fixture.var(OpenAiConf.DEFAULT_MODEL, model);
+    var res = client.start().process(AGENT_TOOLS.elementName("math")).execute();
+    TestToolUserData data = res.data().last();
+    assertThat(data.getSum())
+        .as("the Responses API accepts tools while the model reasons")
+        .isEqualTo(2025);
   }
 
   private static String chat(ChatModel model) {

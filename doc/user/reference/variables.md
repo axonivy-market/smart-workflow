@@ -21,7 +21,7 @@ Each provider ships its own block with the corresponding `models/smart-workflow-
 | Variable | 🔒 | Purpose |
 | --- | :---: | --- |
 | `AI.Providers.OpenAI.APIKey` | 🔒 | OpenAI API key. |
-| `AI.Providers.OpenAI.BaseUrl` | | Override the API endpoint. |
+| `AI.Providers.OpenAI.BaseUrl` | | Override the API endpoint. It must serve the Responses API (`/responses`). |
 | `AI.Providers.OpenAI.DefaultModel` | | `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `gpt-5`. |
 | `AI.Providers.OpenAI.DefaultEmbeddingModel` | | `text-embedding-3-small`, `text-embedding-3-large`, `text-embedding-ada-002`. |
 | `AI.Providers.AzureOpenAI.Endpoint` | | Your Azure OpenAI resource URL. |
