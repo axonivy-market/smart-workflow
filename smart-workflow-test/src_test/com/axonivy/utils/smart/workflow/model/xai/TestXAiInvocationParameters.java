@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 import com.axonivy.utils.smart.workflow.model.xai.XAiModelProvider.InvocationParams;
 
 import ch.ivyteam.ivy.environment.IvyTest;
@@ -40,8 +41,7 @@ class TestXAiInvocationParameters {
     assertThat(invocationParameters("grok-4.20-reasoning", ReasoningEffort.HIGH)).isEmpty();
     assertThat(log.warnings())
         .as("only setup warns, not the trace")
-        .containsExactly(
-            "Ignoring reasoning effort HIGH, because it is not supported for model 'grok-4.20-reasoning'.");
+        .containsExactly(Message.UNSUPPORTED.formatted(ReasoningEffort.HIGH, "model 'grok-4.20-reasoning'"));
   }
 
   @Test

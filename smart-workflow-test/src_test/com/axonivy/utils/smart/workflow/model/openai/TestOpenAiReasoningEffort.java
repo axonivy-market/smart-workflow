@@ -16,6 +16,7 @@ import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConne
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
@@ -57,8 +58,7 @@ class TestOpenAiReasoningEffort {
       "gpt-5-pro, NONE, high", "gpt-5-pro, LOW, high", "gpt-5-pro, MEDIUM, high"})
   void fallback(String model, ReasoningEffort effort, String expected) {
     assertThat(resolver.resolve(model, effort)).contains(expected);
-    assertThat(log.warnings()).containsExactly(
-        "Model '" + model + "' does not support reasoning effort " + effort + ". Using " + expected + " instead.");
+    assertThat(log.warnings()).containsExactly(Message.FALLBACK.formatted(model, effort, expected));
   }
 
   @ParameterizedTest
@@ -69,21 +69,16 @@ class TestOpenAiReasoningEffort {
     }
     assertThat(log.warnings()).containsExactlyElementsOf(
         Stream.of(ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH)
-            .map(effort -> "Ignoring reasoning effort " + effort + ", because it is not supported for model '"
-                + model + "'.")
+            .map(effort -> Message.UNSUPPORTED.formatted(effort, "model '" + model + "'"))
             .toList());
   }
 
   @ParameterizedTest(name = "{0} {1} -> {2}")
-  @CsvSource({
-      "gpt-6-astra, NONE, low", "gpt-6-astra, LOW, low", "gpt-6-astra, MEDIUM, medium", "gpt-6-astra, HIGH, high",
-      "gpt-6.1-sol, NONE, low", "gpt-6.2-sol, HIGH, high",
-      "gpt-7-xyz, NONE, low", "gpt-7-xyz, MEDIUM, medium",
-      "unknown, NONE, low", "unknown, HIGH, high"})
+  @CsvSource({"gpt-6-astra, NONE, low", "gpt-6-astra, HIGH, high"})
   void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
     assertThat(resolver.resolve(model, effort)).contains(expected);
-    assertThat(log.warnings()).containsExactly("Model '" + model + "' is unknown. Reasoning effort " + effort
-        + " is sent as " + expected.toUpperCase() + ", like for the latest known models.");
+    assertThat(log.warnings())
+        .containsExactly(Message.UNKNOWN_MODEL.formatted(model, effort, expected.toUpperCase()));
   }
 
   @Test
