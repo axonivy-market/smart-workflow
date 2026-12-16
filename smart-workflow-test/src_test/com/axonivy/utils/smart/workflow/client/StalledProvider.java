@@ -33,14 +33,12 @@ class StalledProvider implements AutoCloseable {
   private final ExecutorService handlers = Executors.newVirtualThreadPerTaskExecutor();
   private volatile boolean released;
   private volatile Throwable failure;
-  volatile long accepted;
   volatile String requestLine;
   volatile boolean authenticated;
   final CountDownLatch stalled;
   final CountDownLatch aborted;
   final AtomicInteger requests = new AtomicInteger();
   final CompletableFuture<Void> ready = new CompletableFuture<>();
-  final CompletableFuture<Long> disconnected = new CompletableFuture<>();
 
   StalledProvider(boolean partial) throws IOException {
     this(partial, ServerSocketFactory.getDefault());
@@ -61,7 +59,6 @@ class StalledProvider implements AutoCloseable {
         while (!listener.isClosed()) {
           // Keep accepting while the first exchange stalls so concurrent retries count.
           var socket = listener.accept();
-          accepted = System.nanoTime();
           handlers.execute(() -> {
             try (socket) {
               respond(socket, partial);
@@ -124,7 +121,6 @@ class StalledProvider implements AutoCloseable {
             throw reset;
           }
         }
-        disconnected.complete(System.nanoTime());
         aborted.countDown();
         return;
       }

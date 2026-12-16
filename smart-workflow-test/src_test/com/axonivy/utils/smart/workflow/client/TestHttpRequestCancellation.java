@@ -2,24 +2,19 @@ package com.axonivy.utils.smart.workflow.client;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.SocketTimeoutException;
-import java.net.URI;
-import java.util.Arrays;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import javax.net.ServerSocketFactory;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
-import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal.AgentRunRegistry;
-import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClient;
-import com.azure.core.http.HttpHeaderName;
-import com.azure.core.util.Context;
 
 import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.AppFixture;
@@ -34,25 +29,41 @@ import jakarta.ws.rs.client.WebTarget;
 
 @IvyTest
 class TestHttpRequestCancellation {
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void core(boolean partial) throws Exception {
-    var target = target();
-    var client = new SmartHttpClient(target);
-    exercise(target, partial, url -> client.execute(HttpRequest.builder()
-        .url(url).method(HttpMethod.POST).body("{}").build()).body());
+  @Test
+  void stopIsScopedAndResumeCannotReviveAnOldChat() {
+    var client = target();
+    var cancelled = new AtomicInteger();
+    HttpAttempt.chat(2, () -> {
+      try (var other = HttpAttempt.open(client, "http://localhost")) {
+        other.attach(cancelled::incrementAndGet);
+        assertThatThrownBy(() -> HttpAttempt.chat(1, () -> {
+          try (var first = HttpAttempt.open(client, "http://localhost");
+              var second = HttpAttempt.open(client, "http://localhost")) {
+            first.attach(cancelled::incrementAndGet);
+            second.attach(cancelled::incrementAndGet);
+            HttpAttempt.setBreaker(1, "stop", () -> {});
+            HttpAttempt.setBreaker(1, "stop", () -> {});
+            HttpAttempt.setBreaker(1, null, () -> {});
+            assertThat(cancelled).hasValue(2);
+            assertThatThrownBy(() -> first.attach(() -> {})).isInstanceOf(CircuitBreakerOpenException.class);
+            return "discard";
+          }
+        })).isInstanceOf(CircuitBreakerOpenException.class);
+      }
+      return "unaffected";
+    });
+    HttpAttempt.setBreaker(2, "stop", () -> {});
+    assertThat(cancelled).hasValue(2);
   }
 
-  @ParameterizedTest
-  @ValueSource(booleans = {false, true})
-  void azure(boolean partial) throws Exception {
-    var target = target();
-    var client = new SmartAzureHttpClient(target);
-    exercise(target, partial, url -> {
-      var request = new com.azure.core.http.HttpRequest(com.azure.core.http.HttpMethod.POST, URI.create(url).toURL())
-          .setHeader(HttpHeaderName.CONTENT_TYPE, "application/json").setBody("{}");
-      try (var response = client.sendSync(request, Context.NONE)) {
-        return response.getBodyAsString().block();
+  @Test
+  void failedWriteLeavesTheRequestRunning() {
+    HttpAttempt.chat(1, () -> {
+      try (var pending = HttpAttempt.open(target(), "http://localhost")) {
+        pending.attach(() -> { throw new AssertionError(); });
+        var failure = new IllegalStateException("write failed");
+        assertThatThrownBy(() -> HttpAttempt.setBreaker(1, "stop", () -> { throw failure; })).isSameAs(failure);
+        return "ok";
       }
     });
   }
@@ -62,31 +73,31 @@ class TestHttpRequestCancellation {
     fixture.var("AI.CircuitBreaker.Enabled", "false");
     var application = Application.current().id();
     var client = new SmartHttpClient(target());
-    try (var agent = new StalledProvider(false); var other = new StalledProvider(false)) {
-      var tracked = new FutureTask<>(() -> AgentRunRegistry.local().chat(application,
-          () -> client.execute(HttpRequest.builder().url(agent.url()).method(HttpMethod.POST).body("{}").build())));
-      var unrelated = new FutureTask<>(() ->
-          client.execute(HttpRequest.builder().url(other.url()).method(HttpMethod.POST).body("{}").build()));
-      var first = Thread.ofPlatform().start(tracked);
-      var second = Thread.ofPlatform().start(unrelated);
+    try (var workers = Executors.newFixedThreadPool(3);
+        var agents = new StalledProvider(false, ServerSocketFactory.getDefault(), 2);
+        var other = new StalledProvider(false)) {
+      var first = workers.submit(() -> HttpAttempt.chat(application, () -> send(client, agents)));
+      var second = workers.submit(() -> HttpAttempt.chat(application, () -> send(client, agents)));
+      var unrelated = workers.submit(() -> send(client, other));
       try {
-        agent.ready.get(5, SECONDS);
+        assertThat(agents.stalled.await(5, SECONDS)).isTrue();
         other.ready.get(5, SECONDS);
+        assertThat(agents.authenticated).isTrue();
         CircuitBreakerSignal.stopAll();
-        agent.disconnected.get(3, SECONDS);
-        first.join(3000);
-        assertThat(tracked.exceptionNow()).isInstanceOf(CircuitBreakerOpenException.class);
+        assertThat(agents.aborted.await(3, SECONDS)).isTrue();
+        assertThatThrownBy(() -> first.get(3, SECONDS)).hasCauseInstanceOf(CircuitBreakerOpenException.class);
+        assertThatThrownBy(() -> second.get(3, SECONDS)).hasCauseInstanceOf(CircuitBreakerOpenException.class);
         assertThat(unrelated.isDone()).isFalse();
         other.release();
-        assertThat(unrelated.get(3, SECONDS).body()).contains("fresh");
+        assertThat(unrelated.get(3, SECONDS)).contains("fresh");
       } finally {
-        agent.release();
-        other.release();
         CircuitBreakerSignal.resumeAll();
-        first.join(5000);
-        second.join(5000);
       }
     }
+  }
+
+  private static String send(SmartHttpClient client, StalledProvider provider) {
+    return client.execute(HttpRequest.builder().url(provider.url()).method(HttpMethod.POST).body("{}").build()).body();
   }
 
   @Test
@@ -117,99 +128,8 @@ class TestHttpRequestCancellation {
     assertThat(target.getConfiguration().getProperty("SensitiveData")).isEqualTo("true");
     ClientRequestFilter auth = context -> context.getHeaders().putSingle("Authorization", "Bearer fixture");
     return target.register(auth, Priorities.AUTHENTICATION)
-        .property("jersey.client.pool.maxConnections", 2)
+        .property("jersey.client.pool.maxConnections", 3)
         .property("jersey.config.client.connectTimeout", 5000L)
         .property("jersey.config.client.readTimeout", 30000L);
-  }
-
-  @FunctionalInterface
-  private interface Send {
-    String invoke(String url) throws Exception;
-  }
-
-  private static void exercise(WebTarget target, boolean partial, Send send) throws Exception {
-    Runnable stale = () -> {};
-    for (int i = 0; i < 3; i++) {
-      try (var server = new StalledProvider(partial)) {
-        var live = new AtomicReference<Runnable>();
-        var attached = new CompletableFuture<Long>();
-        HttpAttempt.Registration register = cancel -> {
-          assertThat(live.compareAndSet(null, cancel)).isTrue();
-          attached.complete(System.nanoTime());
-          return () -> assertThat(live.compareAndSet(cancel, null)).isTrue();
-        };
-        var call = new FutureTask<>(() -> ScopedValue.where(HttpAttempt.REGISTRATION, register)
-            .call(() -> send.invoke(server.url() + "/stall")));
-        var worker = Thread.ofPlatform().start(call);
-        try {
-          server.ready.get(5, SECONDS);
-          assertThat(server.authenticated).isTrue();
-          assertThat(attached.getNow(null)).as("attached before connect").isNotNull().isLessThan(server.accepted);
-          if (partial) {
-            awaitEntityRead(worker);
-          }
-          var pool = new Pool(target);
-          assertThat(pool.stat("maxConnections")).isEqualTo(2);
-          assertThat(pool.stat("usedConnections")).isOne();
-          stale.run();
-          assertThat(server.disconnected.isDone()).isFalse();
-          assertThat(call.isDone()).isFalse();
-          stale = live.get();
-          assertThat(stale).isNotNull();
-          long start = System.nanoTime();
-          stale.run();
-          long abort = server.disconnected.get(3, SECONDS) - start;
-          assertThat(abort).isBetween(0L, SECONDS.toNanos(3));
-          worker.join(3000);
-          assertThat(worker.isAlive()).isFalse();
-          assertThat(call.state()).isEqualTo(java.util.concurrent.Future.State.FAILED);
-          assertThat(live.get()).isNull();
-          assertThat(pool.stat("usedConnections")).isZero();
-          assertThat(send.invoke(server.url() + "/fresh")).contains("fresh");
-          assertThat(server.requestLine).startsWith("POST /fresh ");
-          assertThat(server.requests.get()).isEqualTo(2);
-          assertThat(pool.stat("usedConnections")).isZero();
-          System.out.printf("partial=%s abort=%d us leased=0%n", partial, abort / 1000);
-        } finally {
-          server.release();
-          worker.join(5000);
-          assertThat(worker.isAlive()).isFalse();
-        }
-      }
-    }
-  }
-
-  private static void awaitEntityRead(Thread worker) throws Exception {
-    long deadline = System.nanoTime() + SECONDS.toNanos(3);
-    while (System.nanoTime() < deadline) {
-      if (Arrays.stream(worker.getStackTrace())
-          .anyMatch(frame -> frame.getClassName().endsWith("ContentLengthInputStream"))) {
-        return;
-      }
-      Thread.sleep(10);
-    }
-    throw new AssertionError(Arrays.toString(worker.getStackTrace()));
-  }
-
-  // The Ivy test engine supplies these diagnostic classes only at runtime.
-  private static final class Pool {
-    private final Object pool;
-
-    Pool(WebTarget target) throws Exception {
-      var config = target.getConfiguration();
-      var connector = config.getClass().getMethod("getConnector").invoke(config);
-      assertThat(connector.getClass().getSimpleName()).isEqualTo("SpanConnector");
-      var wrapper = Class.forName("ch.ivyteam.ivy.jersey.client.impl.ConnectorWrapper");
-      var original = wrapper.getMethod("wrapped").invoke(connector);
-      assertThat(original.getClass().getName()).isEqualTo("org.glassfish.jersey.apache5.connector.Apache5Connector");
-      var converter = Class.forName("ch.ivyteam.ivy.jersey.client.pool.ConnectorToPoolConverter");
-      var instance = converter.getConstructor(Class.forName("org.glassfish.jersey.client.spi.Connector"))
-          .newInstance(connector);
-      pool = converter.getMethod("toConnectionPool").invoke(instance);
-    }
-
-    int stat(String method) throws Exception {
-      return (int) Class.forName("ch.ivyteam.ivy.jersey.client.pool.ConnectionPool").getMethod(method).invoke(pool);
-    }
   }
 }

@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal;
 
 import java.util.Optional;
 
+import com.axonivy.utils.smart.workflow.client.HttpAttempt;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
 
 import ch.ivyteam.ivy.application.app.Application;
@@ -11,7 +12,7 @@ public class VariableCircuitBreakerSignal implements CircuitBreakerSignal {
 
   static final String ENABLED_VARIABLE = "AI.CircuitBreaker.Enabled";
 
-  static final String STOP_MESSAGE = "All AI agent activities are currently stopped.";
+  private static final String STOP_MESSAGE = "All AI agent activities are currently stopped.";
 
   @Override
   public Optional<String> stopReason() {
@@ -26,7 +27,7 @@ public class VariableCircuitBreakerSignal implements CircuitBreakerSignal {
   }
 
   public static void setStopAll(boolean stop) {
-    AgentRunRegistry.local().setBreaker(Application.current().id(), stop,
+    HttpAttempt.setBreaker(Application.current().id(), stop ? STOP_MESSAGE : null,
         () -> Ivy.var().set(ENABLED_VARIABLE, Boolean.toString(stop)));
   }
 }
