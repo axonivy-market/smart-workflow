@@ -16,7 +16,7 @@ import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
 
 public class OpenAiServiceConnector {
 
-  private static final String DEFAULT_MODEL = "gpt-6-luna";
+  private static final String DEFAULT_MODEL = OpenAiModel.GPT_6_LUNA.modelName();
 
   // OpenAI stores no conversation, so reasoning models pass their reasoning back encrypted
   private static final List<String> ENCRYPTED_REASONING = List.of("reasoning.encrypted_content");
@@ -93,9 +93,7 @@ public class OpenAiServiceConnector {
   }
 
   private static void validateModel(String modelName) {
-    boolean known = REASONING_EFFORT.isKnownReasoningModel(modelName)
-        || REASONING_EFFORT.isKnownNonReasoningModel(modelName);
-    if (!known) {
+    if (OpenAiModel.find(modelName).isEmpty()) {
       String baseUrl = Ivy.var().get(OpenAiConf.BASE_URL);
       if (StringUtils.isNotBlank(baseUrl)) {
         Ivy.log().info("Model '" + modelName
