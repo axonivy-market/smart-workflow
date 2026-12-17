@@ -10,8 +10,8 @@ public class ToolDemoChat {
   private final ResourceResponder responder = new ResourceResponder(ToolDemoChat.class);
 
   public Response respond(JsonNode request) {
-    var messages = (ArrayNode) request.get("messages");
-    if (messages.size() <= 2) {
+    var input = (ArrayNode) request.get("input");
+    if (input.size() <= 2) {
       return responder.send("response1.json");
     }
     return responder.send("response2.json");

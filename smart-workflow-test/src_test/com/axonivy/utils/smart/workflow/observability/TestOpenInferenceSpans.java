@@ -177,7 +177,8 @@ class TestOpenInferenceSpans {
     setupTracing(fixture);
     fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-5");
     MockOpenAI.defineChat(_ -> Response.ok(MockOpenAI.json("""
-        { "choices": [ { "message": { "role": "assistant", "content": "done" }, "finish_reason": "stop" } ] }
+        { "status": "completed", "output": [ { "type": "message", "role": "assistant",
+          "content": [ { "type": "output_text", "text": "done" } ] } ] }
         """)).build());
 
     var process = BpmProcess.name("TestToolUser").elementName("reasoningEffort");
@@ -238,7 +239,7 @@ class TestOpenInferenceSpans {
     assertThat(mapOf(toolRun.attributes()))
         .containsEntry("openinference.span.kind", "TOOL")
         .containsEntry("tool.name", "add")
-        .containsEntry("tool_call.id", "call_rSF1CF9CDlXPzVykkgJTyRgU")
+        .containsEntry("tool_call.id", "call_12")
         .containsEntry("tool.parameters", "{\"a\":1984,\"b\":41}")
         .containsEntry("input.value", "{\"a\":1984,\"b\":41}")
         .containsEntry("input.mime_type", "application/json")
@@ -282,7 +283,7 @@ class TestOpenInferenceSpans {
         .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.function.arguments",
             "{\"a\":1984,\"b\":41}")
         .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.function.name", "add")
-        .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.id", "call_rSF1CF9CDlXPzVykkgJTyRgU")
+        .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.id", "call_12")
         .containsEntry("llm.response.finish_reasons", "[TOOL_EXECUTION]")
         .containsEntry("llm.token_count.completion", "18")
         .containsEntry("llm.token_count.prompt", "102")
@@ -305,9 +306,9 @@ class TestOpenInferenceSpans {
         .containsEntry("llm.input_messages.2.message.tool_calls.0.tool_call.function.arguments",
             "{\"a\":1984,\"b\":41}")
         .containsEntry("llm.input_messages.2.message.tool_calls.0.tool_call.function.name", "add")
-        .containsEntry("llm.input_messages.2.message.tool_calls.0.tool_call.id", "call_rSF1CF9CDlXPzVykkgJTyRgU")
+        .containsEntry("llm.input_messages.2.message.tool_calls.0.tool_call.id", "call_12")
         .containsEntry("llm.input_messages.3.message.role", "tool")
-        .containsEntry("llm.input_messages.3.message.tool_call_id", "call_rSF1CF9CDlXPzVykkgJTyRgU")
+        .containsEntry("llm.input_messages.3.message.tool_call_id", "call_12")
         .containsEntry("openinference.span.kind", "LLM")
         .containsEntry("llm.system", "langchain4j")
         .containsEntry("llm.provider", "openai")
@@ -329,7 +330,7 @@ class TestOpenInferenceSpans {
         .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.function.name", "add")
         .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.function.arguments",
             "{\"a\":1984,\"b\":41}")
-        .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.id", "call_rSF1CF9CDlXPzVykkgJTyRgU");
+        .containsEntry("llm.output_messages.0.message.tool_calls.0.tool_call.id", "call_12");
   }
 
   private static void assertIvyAttrs(Map<String, String> attrs, ITask task) {

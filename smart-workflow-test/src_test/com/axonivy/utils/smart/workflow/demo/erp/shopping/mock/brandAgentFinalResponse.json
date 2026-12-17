@@ -1,21 +1,27 @@
 {
-  "id": "chatcmpl-brand-agent-final-001",
-  "object": "chat.completion",
-  "created": 1758263999,
+  "id": "resp_test6",
+  "object": "response",
+  "created_at": 1758263999,
+  "status": "completed",
   "model": "gpt-4.1-2025-04-14",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "{\"feedback\":\"Brand agent processed successfully.\",\"isBrandExisting\":false,\"brand\":null,\"brandSearchCriteria\":null,\"status\":null}"
-      },
-      "finish_reason": "stop"
+      "id": "msg_test6",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "text": "{\"feedback\":\"Brand agent processed successfully.\",\"isBrandExisting\":false,\"brand\":null,\"brandSearchCriteria\":null,\"status\":null}"
+        }
+      ]
     }
   ],
   "usage": {
-    "prompt_tokens": 200,
-    "completion_tokens": 40,
+    "input_tokens": 200,
+    "output_tokens": 40,
     "total_tokens": 240
   }
 }

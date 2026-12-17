@@ -103,14 +103,14 @@ class TestChatbotAgents {
     var classifierText = new AtomicReference<String>();
     var modelText = new AtomicReference<String>();
     defineChat(request -> {
-      String systemPrompt = request.get("messages").get(0).get("content").asString();
+      String systemPrompt = request.get("input").get(0).get("content").get(0).get("text").asString();
       if (systemPrompt.contains("prompt injection classifier")) {
         classifierText.set(lastUserContent(request));
-        return Response.ok(ChatbotChat.completion("NO").toString()).build();
+        return Response.ok(ChatbotChat.response("NO").toString()).build();
       }
       String received = lastUserContent(request);
       modelText.set(received);
-      return Response.ok(ChatbotChat.completion(received).toString()).build();
+      return Response.ok(ChatbotChat.response(received).toString()).build();
     });
 
     var result = chat(client, "Contact: john.doe@acme.com, +41 44 668 18 18");
@@ -126,10 +126,10 @@ class TestChatbotAgents {
   }
 
   private static String lastUserContent(JsonNode request) {
-    var messages = request.get("messages");
-    for (int i = messages.size() - 1; i >= 0; i--) {
-      if ("user".equals(messages.get(i).get("role").asString())) {
-        return messages.get(i).get("content").asString();
+    var input = request.get("input");
+    for (int i = input.size() - 1; i >= 0; i--) {
+      if ("user".equals(input.get(i).path("role").asString())) {
+        return input.get(i).get("content").get(0).get("text").asString();
       }
     }
     throw new IllegalStateException("No user message in request: " + request);
