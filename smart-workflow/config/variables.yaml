@@ -23,7 +23,7 @@ Variables:
           # [enum: OpenAI, AzureOpenAI, Gemini, xAI, Anthropic, Ollama]
           Provider: ""
           # Model used by AiPromptInjectionInputGuardrail for YES/NO classification.
-          # Use a lightweight model to reduce cost (e.g. gpt-4.1-nano, gemini-2.0-flash-lite).
+          # Use a lightweight model to reduce cost (e.g. gpt-5.6-luna, gemini-2.0-flash-lite).
           # When blank, falls back to the provider's default model.
           Model: ""
           # Custom system prompt for the YES/NO classifier.

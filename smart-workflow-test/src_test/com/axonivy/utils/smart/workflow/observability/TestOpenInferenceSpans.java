@@ -253,14 +253,14 @@ class TestOpenInferenceSpans {
         .containsEntry("openinference.span.kind", "LLM")
         .containsEntry("llm.system", "langchain4j")
         .containsEntry("llm.provider", "openai")
-        .containsEntry("llm.model_name", "gpt-4.1-mini")
+        .containsEntry("llm.model_name", "gpt-6-luna")
         .containsEntry("input.mime_type", "application/json")
         .containsEntry("input.value",
             """
                 [{"role":"system","content":"Use the 'add' tool to calculate"},{"role":"user","content":"Whats the sum of 1984 plus 41 ?"}]
                 """
                 .strip())
-        .containsEntry("llm.invocation_parameters", "{\"temperature\":0.0}")
+        .containsEntry("llm.invocation_parameters", "{}")
         .containsEntry("llm.input_messages.0.message.content",
             "SystemMessage { text = \"Use the 'add' tool to calculate\" }")
         .containsEntry("llm.input_messages.0.message.role", "system")
@@ -312,8 +312,8 @@ class TestOpenInferenceSpans {
         .containsEntry("openinference.span.kind", "LLM")
         .containsEntry("llm.system", "langchain4j")
         .containsEntry("llm.provider", "openai")
-        .containsEntry("llm.model_name", "gpt-4.1-mini")
-        .containsEntry("llm.invocation_parameters", "{\"temperature\":0.0}")
+        .containsEntry("llm.model_name", "gpt-6-luna")
+        .containsEntry("llm.invocation_parameters", "{}")
         .containsEntry("llm.response.finish_reasons", "[STOP]")
         .containsEntry("llm.token_count.completion", "10")
         .containsEntry("llm.token_count.prompt", "138")
