@@ -26,7 +26,7 @@ Where a provider defines a `DefaultModel` enum in `variables.yaml`, its values a
 | **Azure OpenAI** | Any deployment in your resource; capability follows the deployment's underlying model, not its name |
 | **Gemini** | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-exp`, `gemini-1.5-pro`, `gemini-1.5-flash` |
 | **Anthropic** | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0` |
-| **xAI** | `grok-4-1-fast`, `grok-4-1-mini`, `grok-4-1-large`, `grok-4-1-max`, and the `-code` variants |
+| **xAI** | `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6`, `grok-4.7`, `grok-4.20-reasoning`, `grok-4.20-non-reasoning` |
 | **DocuWare** | `Aura` (default and only model) |
 | **Ollama** | Any model pulled in your instance (`llama3.2`, `gemma3:27b`, `qwen3:30b`, `llava`, …) |
 
@@ -71,6 +71,26 @@ Two of these differ in ways that change how you design a process:
 **Ollama** — the schema is dropped as soon as an agent has tools, because the two cannot go in the same request. It is dropped **silently**, so an agent configured with both gets its tools and unconstrained text. Split the work across two agents if you need both.
 
 **Anthropic** — the capability is applied for every model in the list above, including the 4.0 generation. Smart Workflow imposes no version gate; newer models are simply more reliable at producing schema-valid output.
+
+## Reasoning effort
+
+What each provider receives for the `Reasoning effort` of an agent. See [Agent Setup](../agent-setup.md#model) for how to set it. If it is empty, nothing is sent and the model's own default applies.
+
+| Provider | Setting | `None` | `Low` | `Medium` | `High` |
+| --- | --- | --- | --- | --- | --- |
+| **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
+| **xAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
+| **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
+| **Ollama** | `think` | `false` | `true` | `true` | `true` |
+
+- **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
+- **Models that do not take the setting, and unknown models** — such as `gpt-4.1`, `gemini-2.0-flash` or `grok-4.20-reasoning` — ignore it. A warning is logged. Ollama is the exception, see below.
+
+Reasoning changes other settings of the same request:
+
+**OpenAI** — `Temperature` is not sent while the model reasons. From `gpt-5.6` on, models accept tools and reasoning together only through the Responses API, which Smart Workflow does not use. Choose `None` for agents with tools where the model supports it.
+
+**Ollama** — you can pull any model, so `think` is sent for every model. A model that cannot think fails with `does not support thinking`. Leave the setting empty for it. `gpt-oss` always thinks and ignores the setting, because Ollama accepts only the levels `low`, `medium` and `high` for it.
 
 ## Embedding
 

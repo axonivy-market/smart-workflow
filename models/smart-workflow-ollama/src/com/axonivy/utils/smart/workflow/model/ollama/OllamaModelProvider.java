@@ -1,6 +1,7 @@
 package com.axonivy.utils.smart.workflow.model.ollama;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
@@ -14,11 +15,16 @@ import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.model.chat.Capability;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.ollama.OllamaChatRequestParameters;
 import dev.langchain4j.model.ollama.OllamaEmbeddingModel;
 
 public class OllamaModelProvider implements ChatModelProvider {
 
   public static final String NAME = "Ollama";
+
+  public interface InvocationParams {
+    String THINK = "think";
+  }
 
   @Override
   public ChatModel setup(ModelOptions options) {
@@ -28,6 +34,14 @@ public class OllamaModelProvider implements ChatModelProvider {
     }
     builder.listeners(options.listeners());
     return builder.build();
+  }
+
+  @Override
+  public Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) {
+    if (model.defaultRequestParameters() instanceof OllamaChatRequestParameters params && params.think() != null) {
+      return Map.of(InvocationParams.THINK, params.think());
+    }
+    return Map.of();
   }
 
   @Override

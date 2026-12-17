@@ -35,7 +35,7 @@ Each provider ships its own block with the corresponding `models/smart-workflow-
 | `AI.Providers.Anthropic.DefaultModel` | | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0`. |
 | `AI.Providers.xAI.APIKey` | 🔒 | xAI API key. |
 | `AI.Providers.xAI.BaseUrl` | | Override the API endpoint. |
-| `AI.Providers.xAI.DefaultModel` | | `grok-4-1-fast`, `grok-4-1-mini`, `grok-4-1-large`, `grok-4-1-max`, and `-code` variants. A name outside the enum works but logs `Unknown xAI model … Compatibility not guaranteed`. |
+| `AI.Providers.xAI.DefaultModel` | | `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6`, `grok-4.7`, `grok-4.20-reasoning` and `grok-4.20-non-reasoning`. A name outside the enum works but logs `Unknown xAI model … Compatibility not guaranteed`. |
 | `AI.Providers.DocuWare.OrgId` | | DocuWare organization ID. |
 | `AI.Providers.DocuWare.Host` | | DocuWare tenant hostname. |
 | `AI.Providers.DocuWare.AppId` | | DocuWare OAuth client ID. |
