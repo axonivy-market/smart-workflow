@@ -1,5 +1,8 @@
 package com.axonivy.utils.smart.workflow.guardrails.input;
 
+import org.apache.commons.lang3.exception.ExceptionUtils;
+
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.guardrails.entity.GuardrailResult;
 import com.axonivy.utils.smart.workflow.guardrails.entity.SmartWorkflowInputGuardrail;
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory;
@@ -166,6 +169,7 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     try {
       return runClassifier(message, classifierProvider, classifierModel);
     } catch (Exception e) {
+      rethrowIfStopped(e);
       if (customConfigured) {
         Ivy.log().warn("AI guardrail classifier: configured provider/model '" + classifierProvider
             + "/" + classifierModel + "' is unavailable, retrying with defaults. Cause: " + e.getMessage());
@@ -180,9 +184,17 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     try {
       return runClassifier(message, null, null);
     } catch (Exception e) {
+      rethrowIfStopped(e);
       Ivy.log().error("AI guardrail classifier: fallback to default provider/model also failed. "
           + "Blocking as precaution. Cause: " + e.getMessage());
       return GuardrailResult.block(SAFETY_CHECK_FAILED_MESSAGE);
+    }
+  }
+
+  private static void rethrowIfStopped(Exception e) {
+    var stop = ExceptionUtils.throwableOfType(e, CircuitBreakerOpenException.class);
+    if (stop != null) {
+      throw stop;
     }
   }
 

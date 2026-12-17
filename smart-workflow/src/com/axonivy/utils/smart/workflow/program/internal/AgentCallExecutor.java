@@ -11,8 +11,10 @@ import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.axonivy.utils.smart.workflow.client.HttpCancellation;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailErrors;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.memory.IvyMemory;
 import com.axonivy.utils.smart.workflow.memory.id.IdStore;
 import com.axonivy.utils.smart.workflow.memory.id.ProcessDataField;
@@ -28,6 +30,7 @@ import com.axonivy.utils.smart.workflow.tools.human.internal.HumanInTheLoop;
 import com.axonivy.utils.smart.workflow.tools.provider.IvySubProcessToolsProvider;
 import com.axonivy.utils.smart.workflow.tools.provider.SmartWorkflowToolsProvider;
 
+import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.process.call.SubProcessSearchFilter.SearchScope;
 import ch.ivyteam.ivy.process.program.exec.ProgramContext;
@@ -80,7 +83,7 @@ public class AgentCallExecutor {
 
     try {
       List<Content> contents = human.userMessage(query.get().contents());
-      Object result = agent.chat(contents);
+      Object result = HttpCancellation.chat(Application.current().id(), () -> agent.chat(contents));
       var mapTo = context.config().get(Conf.MAP_TO);
       if (mapTo != null) {
         String mapIt = mapTo + "=result";
@@ -90,7 +93,7 @@ public class AgentCallExecutor {
           Ivy.log().error("Failed to map result to " + mapTo, ex);
         }
       }
-    } catch (InputGuardrailException | OutputGuardrailException ex) {
+    } catch (InputGuardrailException | OutputGuardrailException | CircuitBreakerOpenException ex) {
       GuardrailErrors.throwError(ex);
     }
   }

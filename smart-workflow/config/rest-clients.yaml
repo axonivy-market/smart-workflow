@@ -4,3 +4,5 @@ RestClients:
     Url: https://api.openai.com
     Properties:
       SensitiveData: true
+      # Ivy 14.0 ClientFactory reads jersey.client.connectorProvider before applyProperties()
+      jersey.client.connectorProvider: com.axonivy.utils.smart.workflow.client.JdkHttpConnectorProvider

@@ -2,8 +2,10 @@ package com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.internal;
 
 import java.util.Optional;
 
+import com.axonivy.utils.smart.workflow.client.HttpCancellation;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
 
+import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.Ivy;
 
 public class VariableCircuitBreakerSignal implements CircuitBreakerSignal {
@@ -26,5 +28,8 @@ public class VariableCircuitBreakerSignal implements CircuitBreakerSignal {
 
   public static void setStopAll(boolean stop) {
     Ivy.var().set(ENABLED_VARIABLE, Boolean.toString(stop));
+    if (stop) {
+      HttpCancellation.stopAll(Application.current().id(), STOP_MESSAGE);
+    }
   }
 }
