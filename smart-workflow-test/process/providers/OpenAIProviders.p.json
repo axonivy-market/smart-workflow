@@ -1,0 +1,332 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/process.json",
+  "id" : "1A282423CDCCB109",
+  "config" : {
+    "data" : "com.axonivy.utils.ai.OpenAIProvidersData"
+  },
+  "elements" : [ {
+      "id" : "f0",
+      "type" : "RequestStart",
+      "name" : "startDocumentReview",
+      "config" : {
+        "signature" : "startDocumentReview",
+        "request" : {
+          "name" : "Document Review Pipeline Demo"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f16", "to" : "f1" }
+      ]
+    }, {
+      "id" : "f1",
+      "type" : "TaskSwitchEvent",
+      "name" : "Task 1: Read",
+      "config" : {
+        "task" : {
+          "name" : "Task 1: Read document",
+          "skipTasklist" : true
+        },
+        "case" : {
+          "name" : "Document Review Pipeline Demo"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 200, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f17", "to" : "f2", "color" : "default" }
+      ]
+    }, {
+      "id" : "f2",
+      "type" : "ProgramInterface",
+      "name" : [
+        "1. Read document",
+        "gpt-5.4-mini, NONE, temp 0.0"
+      ],
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "You read business documents. List the facts, figures, dates and constraints of the document as short bullet points. Do not interpret and do not add anything.",
+          "provider" : "OpenAI",
+          "resultMapping" : "in.facts",
+          "query" : "Read this document:\r\n\r\n<%=ivy.cms.co(\"/Providers/OpenAI/IncidentReport\")%>",
+          "temperature" : "\"0.0\"",
+          "model" : "\"gpt-5.4-mini\"",
+          "reasoningEffort" : "NONE",
+          "tools" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 336, "y" : 64 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f18", "to" : "f3", "color" : "default" }
+      ]
+    }, {
+      "id" : "f3",
+      "type" : "TaskSwitchEvent",
+      "name" : "Task 2: Root causes",
+      "config" : {
+        "task" : {
+          "name" : "Task 2: Find root causes",
+          "skipTasklist" : true
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 472, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f19", "to" : "f4", "color" : "default" }
+      ]
+    }, {
+      "id" : "f4",
+      "type" : "ProgramInterface",
+      "name" : [
+        "2. Find root causes",
+        "gpt-6-luna, MEDIUM, temp 0.9"
+      ],
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "You are a process analyst. Find the root causes of the problem described by the facts. Explain how each cause contributes to the problem.",
+          "provider" : "OpenAI",
+          "resultMapping" : "in.rootCauses",
+          "query" : "Facts from the document:\r\n<%=in.facts%>",
+          "temperature" : "\"0.9\"",
+          "model" : "\"gpt-6-luna\"",
+          "reasoningEffort" : "MEDIUM",
+          "tools" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 608, "y" : 64 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f20", "to" : "f5", "color" : "default" }
+      ]
+    }, {
+      "id" : "f5",
+      "type" : "TaskSwitchEvent",
+      "name" : "Task 3: Risks",
+      "config" : {
+        "task" : {
+          "name" : "Task 3: Assess risks",
+          "skipTasklist" : true
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 744, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f21", "to" : "f6", "color" : "default" }
+      ]
+    }, {
+      "id" : "f6",
+      "type" : "ProgramInterface",
+      "name" : [
+        "3. Assess risks",
+        "gpt-5.6-terra, LOW"
+      ],
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "You are a risk manager. Assess the risks for the business if nothing changes: financial, legal and for the supplier relationships. Rate each risk as high, medium or low.",
+          "provider" : "OpenAI",
+          "resultMapping" : "in.risks",
+          "query" : "Facts:\r\n<%=in.facts%>\r\n\r\nRoot causes:\r\n<%=in.rootCauses%>",
+          "model" : "\"gpt-5.6-terra\"",
+          "reasoningEffort" : "LOW",
+          "tools" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 880, "y" : 64 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f22", "to" : "f7", "color" : "default" }
+      ]
+    }, {
+      "id" : "f7",
+      "type" : "TaskSwitchEvent",
+      "name" : "Task 4: Solutions",
+      "config" : {
+        "task" : {
+          "name" : "Task 4: Propose solutions",
+          "skipTasklist" : true
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1016, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f23", "to" : "f8", "color" : "default" }
+      ]
+    }, {
+      "id" : "f8",
+      "type" : "ProgramInterface",
+      "name" : [
+        "4. Propose solutions",
+        "gpt-6-sol, HIGH"
+      ],
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "You are a senior operations consultant. Propose concrete solutions that remove the root causes and the highest risks, and respect the constraints in the facts. For each solution give the effort, the expected effect and the first step.",
+          "provider" : "OpenAI",
+          "resultMapping" : "in.proposal",
+          "query" : "Facts:\r\n<%=in.facts%>\r\n\r\nRoot causes:\r\n<%=in.rootCauses%>\r\n\r\nRisks:\r\n<%=in.risks%>",
+          "model" : "\"gpt-6-sol\"",
+          "reasoningEffort" : "HIGH",
+          "tools" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1152, "y" : 64 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f24", "to" : "f9", "color" : "default" }
+      ]
+    }, {
+      "id" : "f9",
+      "type" : "TaskSwitchEvent",
+      "name" : "Task 5: Review",
+      "config" : {
+        "task" : {
+          "name" : "Task 5: Challenge the proposal",
+          "skipTasklist" : true
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1288, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f25", "to" : "f10", "color" : "default" }
+      ]
+    }, {
+      "id" : "f10",
+      "type" : "ProgramInterface",
+      "name" : [
+        "5. Challenge the proposal",
+        "gpt-6.1-terra, NONE, temp 0.8"
+      ],
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "You are a critical reviewer. Challenge the proposed solutions: point out weak assumptions, conflicts with the constraints and what is missing. Be constructive and brief.",
+          "provider" : "OpenAI",
+          "resultMapping" : "in.review",
+          "query" : "Facts:\r\n<%=in.facts%>\r\n\r\nProposed solutions:\r\n<%=in.proposal%>",
+          "temperature" : "\"0.8\"",
+          "model" : "\"gpt-6.1-terra\"",
+          "reasoningEffort" : "NONE",
+          "tools" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1424, "y" : 64 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f26", "to" : "f11", "color" : "default" }
+      ]
+    }, {
+      "id" : "f11",
+      "type" : "TaskSwitchEvent",
+      "name" : "Task 6: Action plan",
+      "config" : {
+        "task" : {
+          "name" : "Task 6: Write the action plan",
+          "skipTasklist" : true
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1560, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f27", "to" : "f12", "color" : "default" }
+      ]
+    }, {
+      "id" : "f12",
+      "type" : "ProgramInterface",
+      "name" : [
+        "6. Write the action plan",
+        "gpt-5.5, NONE, temp 0.2, 800 tokens"
+      ],
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "system" : "You write decisions for management. Combine the proposed solutions and the review into a short action plan: what to do, who owns it and by when. At most 10 lines.",
+          "provider" : "OpenAI",
+          "resultMapping" : "in.actionPlan",
+          "query" : "Proposed solutions:\r\n<%=in.proposal%>\r\n\r\nReview:\r\n<%=in.review%>",
+          "temperature" : "\"0.2\"",
+          "model" : "\"gpt-5.5\"",
+          "reasoningEffort" : "NONE",
+          "maxOutputTokens" : "800",
+          "tools" : ""
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1696, "y" : 64 },
+        "size" : { "width" : 160, "height" : 62 }
+      },
+      "connect" : [
+        { "id" : "f28", "to" : "f13", "color" : "default" }
+      ]
+    }, {
+      "id" : "f13",
+      "type" : "Script",
+      "name" : "Log results",
+      "config" : {
+        "output" : {
+          "code" : [
+            "ivy.log.warn(\"=== 1. Facts (gpt-5.4-mini, NONE, temp 0.0) ===\");",
+            "ivy.log.warn(\"{0}\", in.facts);",
+            "ivy.log.warn(\"=== 2. Root causes (gpt-6-luna, MEDIUM, temp 0.9) ===\");",
+            "ivy.log.warn(\"{0}\", in.rootCauses);",
+            "ivy.log.warn(\"=== 3. Risks (gpt-5.6-terra, LOW) ===\");",
+            "ivy.log.warn(\"{0}\", in.risks);",
+            "ivy.log.warn(\"=== 4. Proposed solutions (gpt-6-sol, HIGH) ===\");",
+            "ivy.log.warn(\"{0}\", in.proposal);",
+            "ivy.log.warn(\"=== 5. Review (gpt-6.1-terra, NONE, temp 0.8) ===\");",
+            "ivy.log.warn(\"{0}\", in.review);",
+            "ivy.log.warn(\"=== 6. Action plan (gpt-5.5, NONE, temp 0.2, 800 tokens) ===\");",
+            "ivy.log.warn(\"{0}\", in.actionPlan);"
+          ]
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 1864, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f29", "to" : "f14" }
+      ]
+    }, {
+      "id" : "f14",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 1984, "y" : 64 }
+      }
+    }, {
+      "id" : "f15",
+      "type" : "ProcessAnnotation",
+      "name" : [
+        "OpenAI model variants",
+        "",
+        "Six agents review an incident report: read, find root causes, assess risks, propose solutions, challenge the proposal and write an action plan.",
+        "Each agent uses another model, reasoning effort and temperature, so you can compare them in one process: in the runtime log, the traces and the task history.",
+        "Models do not support a temperature while they reason, so it is only sent with effort NONE. Smart Workflow does not know gpt-5.4-mini yet: it sends LOW instead of NONE and logs a warning."
+      ],
+      "visual" : {
+        "at" : { "x" : 1040, "y" : 208 },
+        "size" : { "width" : 1500, "height" : 112 }
+      }
+    } ]
+}

@@ -50,7 +50,7 @@ class TestOpenAiServiceConnector {
         .as("transport logs are easy to access and assert in tests")
         .contains("url: http://")
         .contains("/api/aiMock/")
-        .contains("/chat/completions");
+        .contains("/responses");
   }
 
   private String httpRequestLog() {

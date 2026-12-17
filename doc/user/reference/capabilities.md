@@ -84,7 +84,7 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 
 Reasoning changes other settings of the same request:
 
-**OpenAI** — `Temperature` is not sent while the model reasons. From `gpt-5.6` on, models accept tools and reasoning together only through the Responses API, which Smart Workflow does not use. Choose `None` for agents with tools where the model supports it.
+**OpenAI** — `Temperature` is not sent while the model reasons. Smart Workflow uses the Responses API, so agents with tools work with every reasoning effort.
 
 **Ollama** — you can pull any model, so `think` is sent for every model. A model that cannot think fails with `does not support thinking`. Leave the setting empty for it. `gpt-oss` always thinks and ignores the setting, because Ollama accepts only the levels `low`, `medium` and `high` for it.
 
