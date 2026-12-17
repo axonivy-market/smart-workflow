@@ -22,7 +22,7 @@ Each provider ships its own block with the corresponding `models/smart-workflow-
 | --- | :---: | --- |
 | `AI.Providers.OpenAI.APIKey` | 🔒 | OpenAI API key. |
 | `AI.Providers.OpenAI.BaseUrl` | | Override the API endpoint. It must serve the Responses API (`/responses`). |
-| `AI.Providers.OpenAI.DefaultModel` | | `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `gpt-5`. |
+| `AI.Providers.OpenAI.DefaultModel` | | Empty uses `gpt-6-luna`, which reasons at `medium` unless the agent sets a reasoning effort. See the [OpenAI models](capabilities.md#models). |
 | `AI.Providers.OpenAI.DefaultEmbeddingModel` | | `text-embedding-3-small`, `text-embedding-3-large`, `text-embedding-ada-002`. |
 | `AI.Providers.AzureOpenAI.Endpoint` | | Your Azure OpenAI resource URL. |
 | `AI.Providers.AzureOpenAI.DefaultDeployment` | | Deployment used when an agent names no model. |
@@ -51,7 +51,7 @@ Full YAML blocks for each provider are in [Model Providers](../providers.md#glob
 | `AI.Guardrails.DefaultInput` | _(empty)_ | Comma-separated input guardrails applied to every agent that configures none. |
 | `AI.Guardrails.DefaultOutput` | _(empty)_ | Comma-separated output guardrails applied to every agent that configures none. |
 | `AI.Guardrails.PromptInjection.Classifier.Provider` | _(empty)_ | Provider for the `AiPromptInjectionInputGuardrail` classifier. Empty falls back to `AI.DefaultProvider`. |
-| `AI.Guardrails.PromptInjection.Classifier.Model` | _(empty)_ | Pin a cheap model for the classifier, e.g. `gpt-4.1-nano`. Empty uses the provider default. |
+| `AI.Guardrails.PromptInjection.Classifier.Model` | _(empty)_ | Pin a cheap model for the classifier, e.g. `gpt-5.6-luna`. Empty uses the provider default. |
 | `AI.Guardrails.PromptInjection.Classifier.SystemPrompt` | _(empty)_ | Custom classifier prompt. Must instruct the model to reply only `YES` or `NO`. |
 | `AI.Guardrails.PromptInjection.Classifier.MinLength` | `"0"` | Skip the LLM call for messages shorter than this many characters. `0` evaluates everything. |
 

@@ -1,31 +1,22 @@
 {
-  "id": "chatcmpl-websearch-1",
-  "object": "chat.completion",
-  "created": 1712345678,
+  "id": "resp_test26",
+  "object": "response",
+  "created_at": 1712345678,
+  "status": "completed",
   "model": "gpt-4o-mini",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": null,
-        "tool_calls": [
-          {
-            "id": "call_ws001",
-            "type": "function",
-            "function": {
-              "name": "webSearch",
-              "arguments": "{\"query\":\"web search engine\"}"
-            }
-          }
-        ]
-      },
-      "finish_reason": "tool_calls"
+      "id": "fc_call8",
+      "type": "function_call",
+      "status": "completed",
+      "arguments": "{\"query\":\"web search engine\"}",
+      "call_id": "call_8",
+      "name": "webSearch"
     }
   ],
   "usage": {
-    "prompt_tokens": 200,
-    "completion_tokens": 30,
+    "input_tokens": 200,
+    "output_tokens": 30,
     "total_tokens": 230
   }
 }

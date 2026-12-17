@@ -28,7 +28,7 @@ public class TestOpenAiModelConfig {
   void defaultsModel(AppFixture fixture) {
     fixture.var(OpenAiConf.DEFAULT_MODEL, "");
     var builder = OpenAiServiceConnector.buildOpenAiModel();
-    assertThat(request(builder).modelName()).isEqualTo("gpt-4.1-mini");
+    assertThat(request(builder).modelName()).isEqualTo("gpt-6-luna");
   }
 
   @Test

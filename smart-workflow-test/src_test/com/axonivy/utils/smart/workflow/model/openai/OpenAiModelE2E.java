@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.ai.OpenAIProvidersData;
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
+import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiModel;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
@@ -62,8 +63,9 @@ class OpenAiModelE2E {
   }
 
   static Stream<Arguments> reasoningEffort_isAccepted() {
-    return Stream.of("gpt-5.2", "gpt-5.4", "gpt-5.5", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
-        "gpt-6-sol", "gpt-6-luna", "gpt-6.1-terra")
+    return Stream.of(OpenAiModel.values())
+        .filter(model -> model.lowestEffort().isPresent())
+        .map(OpenAiModel::modelName)
         .flatMap(model -> Stream.of(ReasoningEffort.values()).map(effort -> Arguments.of(model, effort)));
   }
 

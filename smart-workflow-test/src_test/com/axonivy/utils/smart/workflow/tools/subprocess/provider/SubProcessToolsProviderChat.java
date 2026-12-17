@@ -12,26 +12,26 @@ import tools.jackson.databind.node.ArrayNode;
 class SubProcessToolsProviderChat {
 
   static Response toolTest(JsonNode request) {
-    var messages = (ArrayNode) request.get("messages");
-    if (messages.size() >= 1) {
-      var current = messages.get(messages.size() - 1);
+    var input = (ArrayNode) request.get("input");
+    if (input.size() >= 1) {
+      var current = input.get(input.size() - 1);
 
       if (current.toString().contains("Who am I?")) {
         return Response.ok().entity(load("response1.json")).build();
       }
-      if (current.toString().contains("tool_call_id")) {
+      if (current.toString().contains("function_call_output")) {
         return Response.ok().entity(load("response2.json")).build();
       }
 
-      if (messages.size() == 1 && current.get("content").stringValue()
+      if (input.size() == 1 && current.get("content").get(0).get("text").stringValue()
           .equals("Help me, my computer is beeping, it started after opening AxonIvy Portal.")) {
         return Response.ok().entity(load("response3.json")).build();
       }
-      if (messages.size() == 2
-          && current.get("content").stringValue().equals("Computer is beeping after opening AxonIvy Portal.")) {
+      if (input.size() == 2 && current.get("content").get(0).get("text").stringValue()
+          .equals("Computer is beeping after opening AxonIvy Portal.")) {
         return Response.ok().entity(load("response4.json")).build();
       }
-      if (current.toString().contains("tool_call_id")) {
+      if (current.toString().contains("function_call_output")) {
         return Response.ok().entity(load("response5.json")).build();
       }
     }

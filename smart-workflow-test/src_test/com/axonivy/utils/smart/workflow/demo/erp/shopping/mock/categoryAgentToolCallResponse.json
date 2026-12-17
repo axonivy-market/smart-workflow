@@ -1,31 +1,22 @@
 {
-  "id": "chatcmpl-category-agent-tool-001",
-  "object": "chat.completion",
-  "created": 1758263999,
+  "id": "resp_test9",
+  "object": "response",
+  "created_at": 1758263999,
+  "status": "completed",
   "model": "gpt-4.1-2025-04-14",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": null,
-        "tool_calls": [
-          {
-            "id": "call_findProductCategory_001",
-            "type": "function",
-            "function": {
-              "name": "findProductCategory",
-              "arguments": "{\"searchCriteria\":{\"nameContains\":\"Electronics\"}}"
-            }
-          }
-        ]
-      },
-      "finish_reason": "tool_calls"
+      "id": "fc_call2",
+      "type": "function_call",
+      "status": "completed",
+      "arguments": "{\"searchCriteria\":{\"nameContains\":\"Electronics\"}}",
+      "call_id": "call_2",
+      "name": "findProductCategory"
     }
   ],
   "usage": {
-    "prompt_tokens": 100,
-    "completion_tokens": 50,
+    "input_tokens": 100,
+    "output_tokens": 50,
     "total_tokens": 150
   }
 }
