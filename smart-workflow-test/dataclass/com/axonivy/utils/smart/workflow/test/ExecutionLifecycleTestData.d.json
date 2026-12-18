@@ -1,0 +1,20 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
+  "simpleName" : "ExecutionLifecycleTestData",
+  "namespace" : "com.axonivy.utils.smart.workflow.test",
+  "fields" : [ {
+    "name" : "resultA"
+  }, {
+    "name" : "resultB"
+  }, {
+    "name" : "stoppedA",
+    "type" : "Boolean"
+  }, {
+    "name" : "stoppedB",
+    "type" : "Boolean"
+  }, {
+    "name" : "errorCode"
+  }, {
+    "name" : "errorMessage"
+  } ]
+}
