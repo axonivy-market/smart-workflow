@@ -11,6 +11,7 @@ import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
@@ -73,7 +74,7 @@ class OpenAiModelE2E {
     return Stream.of(OpenAiChatModelName.values())
         .map(OpenAiChatModelName::toString)
         .filter(model -> !model.matches(".*-\\d{4}-\\d{2}-\\d{2}"))
-        .filter(resolver::isKnown)
+        .filter(resolver::isKnownReasoningModel)
         .flatMap(model -> Stream.of(ReasoningEffort.values()).map(effort -> Arguments.of(model, effort)));
   }
 
@@ -82,6 +83,16 @@ class OpenAiModelE2E {
   void reasoningEffort_isAccepted(String model, ReasoningEffort effort) {
     var answer = chat(new OpenAiModelProvider().setup(ModelOptions.builder()
         .modelName(model)
+        .reasoningEffort(effort)
+        .build()));
+    assertThat(answer).isNotBlank();
+  }
+
+  @ParameterizedTest
+  @EnumSource(ReasoningEffort.class)
+  void reasoningEffort_isAccepted_unknownModel(ReasoningEffort effort) {
+    var answer = chat(new OpenAiModelProvider().setup(ModelOptions.builder()
+        .modelName("gpt-6-astra")
         .reasoningEffort(effort)
         .build()));
     assertThat(answer).isNotBlank();

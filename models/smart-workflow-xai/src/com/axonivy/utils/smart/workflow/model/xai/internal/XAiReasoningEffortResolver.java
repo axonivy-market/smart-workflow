@@ -13,9 +13,15 @@ public class XAiReasoningEffortResolver implements ReasoningEffortResolver<Strin
   // grok-4-1-fast is served by grok-4.3
   private static final Set<String> SUPPORTS_NONE = Set.of("grok-4-1-fast", "grok-4.3");
   private static final Set<String> ALWAYS_REASONS = Set.of("grok-4.5", "grok-4.6", "grok-4.7");
+  private static final Set<String> NO_EFFORT = Set.of("grok-4.20-reasoning", "grok-4.20-non-reasoning");
 
   @Override
-  public boolean isKnown(String modelName) {
+  public boolean isKnownNonReasoningModel(String modelName) {
+    return NO_EFFORT.contains(modelName);
+  }
+
+  @Override
+  public boolean isKnownReasoningModel(String modelName) {
     return SUPPORTS_NONE.contains(modelName) || ALWAYS_REASONS.contains(modelName);
   }
 
