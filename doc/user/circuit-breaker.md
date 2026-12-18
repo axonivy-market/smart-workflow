@@ -55,17 +55,18 @@ The `SelfContainedAgent` process in the `smart-workflow-demo` project implements
 
 ## Observability
 
-Stops at guardrail checks appear under `CircuitBreakerGuardrail` in [Guardrail records](observability.md#guardrail-records). Cancelling an HTTP request can raise `smartworkflow:stop` before the next guardrail check, without creating a guardrail record.
+Stops at guardrail checks appear under `CircuitBreakerGuardrail` in [Guardrail records](observability.md#guardrail-records). Cancelling an active execution or HTTP request can raise `smartworkflow:stop` before the next guardrail check, without creating a guardrail record.
 
 ## Scope and limits
 
 Know these boundaries before you rely on the circuit breaker:
 
-- `stopAll()` closes active agent requests through the built-in HTTP clients, including requests waiting for response headers or reading a response body. The provider may continue generating and billing after the connection closes.
-- Editing the variable directly leaves pending HTTP requests running. Tools and custom clients manage their own timeouts and cancellation.
-- If the SDK is already waiting to retry, fallback can be delayed until the wait ends. The stopped chat sends no further requests, even if you call `resumeAll()` during the wait.
-- If cancellation wins before the chat finishes, the original output stays unchanged. Once the chat finishes, result mapping proceeds.
-- Active request cancellation is local to the application and engine node that runs `stopAll()`.
+- **Stopping one run** raises `smartworkflow:stop` for that invocation only. The application switch stays unchanged. If the workflow reaches another agent, it can proceed without `resumeAll()`.
+- **Stopping the application** blocks new calls and cancels active runs on the current engine node. Resuming allows new calls. A stopped run stays stopped, even during an SDK retry delay.
+- **Result mapping** starts only if no stop has been accepted. Once mapping begins, a stop by run ID returns `false`. Tools already running may finish and their effects cannot be undone.
+- **Ivy timeouts and shutdown** cancel the active request and retain Ivy's error handling. They leave the application switch unchanged.
+- **Provider requests** through the built-in clients can be cancelled before headers arrive or while reading a response. The provider may continue generating and billing. Custom clients manage their own cancellation.
+- **REST configuration** requires the Apache HttpClient 5 cancellation feature on `langChain`. Agent requests fail explicitly if the feature is missing.
 
 ## Demo
 
