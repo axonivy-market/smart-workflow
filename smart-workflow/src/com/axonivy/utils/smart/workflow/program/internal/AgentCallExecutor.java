@@ -6,15 +6,15 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 
-import com.axonivy.utils.smart.workflow.client.HttpCancellationFeature;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.guardrails.GuardrailErrors;
-import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.memory.IvyMemory;
 import com.axonivy.utils.smart.workflow.memory.id.IdStore;
 import com.axonivy.utils.smart.workflow.memory.id.ProcessDataField;
@@ -30,14 +30,18 @@ import com.axonivy.utils.smart.workflow.tools.human.internal.HumanInTheLoop;
 import com.axonivy.utils.smart.workflow.tools.provider.IvySubProcessToolsProvider;
 import com.axonivy.utils.smart.workflow.tools.provider.SmartWorkflowToolsProvider;
 
-import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.process.call.SubProcessSearchFilter.SearchScope;
 import ch.ivyteam.ivy.process.program.exec.ProgramContext;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.guardrail.InputGuardrailException;
-import dev.langchain4j.guardrail.OutputGuardrailException;
+import dev.langchain4j.model.ModelProvider;
+import dev.langchain4j.model.chat.Capability;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.request.ChatRequestParameters;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.service.AiServiceContext;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.memory.ChatMemoryService;
@@ -49,6 +53,7 @@ import dev.langchain4j.store.memory.chat.ChatMemoryStore;
 public class AgentCallExecutor {
 
   private final ProgramContext context;
+  private final AgentExecution execution = AgentExecutionRegistry.current().orElseThrow();
 
   public AgentCallExecutor(ProgramContext context) {
     this.context = context;
@@ -64,6 +69,7 @@ public class AgentCallExecutor {
       Ivy.log().info("Agent call was skipped, since there was no user query");
       return; // early abort; user is still testing with empty values
     }
+    execution.checkNotStopped();
 
     var structured = execute(Conf.OUTPUT, Class.class);
     var aiCtxt = AiServiceContext.create(DynamicAgent.class);
@@ -81,20 +87,19 @@ public class AgentCallExecutor {
     configureSystemMessage(human, agentBuilder);
     var agent = agentBuilder.build();
 
-    try {
-      List<Content> contents = human.userMessage(query.get().contents());
-      Object result = HttpCancellationFeature.chat(Application.current().id(), () -> agent.chat(contents));
-      var mapTo = context.config().get(Conf.MAP_TO);
-      if (mapTo != null) {
-        String mapIt = mapTo + "=result";
-        try {
-          context.script().variable(Variable.RESULT, result).executeScript(mapIt);
-        } catch (Exception ex) {
-          Ivy.log().error("Failed to map result to " + mapTo, ex);
-        }
+    List<Content> contents = human.userMessage(query.get().contents());
+    execution.checkNotStopped();
+    Object result = agent.chat(contents);
+
+    var mapTo = context.config().get(Conf.MAP_TO);
+    if (mapTo != null) {
+      execution.beginMapping();
+      String mapIt = mapTo + "=result";
+      try {
+        context.script().variable(Variable.RESULT, result).executeScript(mapIt);
+      } catch (Exception ex) {
+        Ivy.log().error("Failed to map result to " + mapTo, ex);
       }
-    } catch (InputGuardrailException | OutputGuardrailException | CircuitBreakerOpenException ex) {
-      GuardrailErrors.throwError(ex);
     }
   }
 
@@ -179,7 +184,7 @@ public class AgentCallExecutor {
         .maxOutputTokens(maxOutputTokens)
         .build();
     var chatModel = provider.setup(modelOptions);
-    agentBuilder.chatModel(chatModel);
+    agentBuilder.chatModel(new StopAwareChatModel(chatModel, execution));
     var modelName = chatModel.defaultRequestParameters().modelName();
     AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), modelName), agentName))
         .forEach(agentBuilder::registerListener);
@@ -202,6 +207,7 @@ public class AgentCallExecutor {
       List<String> toolsDynamic) {
     ToolProvider ivyTools = new IvySubProcessToolsProvider().filtering(toolFilter);
     agentBuilder.toolProvider(request -> {
+      execution.checkNotStopped();
       List<AiServiceTool> all = new ArrayList<>(ivyTools.provideTools(request).aiServiceTools());
       all.addAll(SmartWorkflowToolsProvider.provideTools(toolFilter).aiServiceTools());
       var notRequired = missingTools(toolsDynamic, all);
@@ -215,6 +221,7 @@ public class AgentCallExecutor {
       warnAboutMissingTools(toolsDynamic, all);
       return new ToolProviderResult(all);
     });
+    agentBuilder.beforeToolExecution(_ -> execution.checkNotStopped());
     agentBuilder.toolExecutionErrorHandler(new IvyToolErrorHandler());
   }
 
@@ -237,5 +244,38 @@ public class AgentCallExecutor {
     agentBuilder.inputGuardrails(GuardrailCollector.inputGuardrailAdapters(providers, inputGuardrailFilters));
     var outputGuardrailFilters = context.config().getList(Conf.OUTPUT_GUARD_RAILS);
     agentBuilder.outputGuardrails(GuardrailCollector.outputGuardrailAdapters(providers, outputGuardrailFilters));
+  }
+
+  // Synchronous DynamicAgent invocations route through chat(ChatRequest); delegating directly
+  // preserves provider overrides, request defaults, capabilities and single listener execution.
+  private record StopAwareChatModel(ChatModel delegate, AgentExecution execution) implements ChatModel {
+
+    @Override
+    public ChatResponse chat(ChatRequest chatRequest) {
+      execution.checkNotStopped();
+      ChatResponse response = delegate.chat(chatRequest);
+      execution.checkNotStopped();
+      return response;
+    }
+
+    @Override
+    public ChatRequestParameters defaultRequestParameters() {
+      return delegate.defaultRequestParameters();
+    }
+
+    @Override
+    public List<ChatModelListener> listeners() {
+      return delegate.listeners();
+    }
+
+    @Override
+    public ModelProvider provider() {
+      return delegate.provider();
+    }
+
+    @Override
+    public Set<Capability> supportedCapabilities() {
+      return delegate.supportedCapabilities();
+    }
   }
 }

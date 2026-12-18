@@ -1,0 +1,159 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/process.json",
+  "id" : "19FE952C1AF642B1",
+  "config" : {
+    "data" : "com.axonivy.utils.smart.workflow.test.ExecutionLifecycleTestData"
+  },
+  "elements" : [ {
+      "id" : "f0",
+      "type" : "RequestStart",
+      "name" : "stopAThenRunB",
+      "config" : {
+        "signature" : "stopAThenRunB"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 96 }
+      },
+      "connect" : [
+        { "id" : "f1", "to" : "f2" }
+      ]
+    }, {
+      "id" : "f2",
+      "type" : "ProgramInterface",
+      "name" : "Agent A",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "tools" : "findProductBrand",
+          "resultMapping" : "in.resultA",
+          "query" : "Invoke agent A"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 256, "y" : 96 }
+      },
+      "boundaries" : [ {
+          "id" : "f3",
+          "type" : "ErrorBoundaryEvent",
+          "name" : "Agent A stopped",
+          "config" : {
+            "errorCode" : "smartworkflow:stop",
+            "output" : {
+              "map" : {
+                "out" : "in",
+                "out.stoppedA" : "true",
+                "out.errorCode" : "error.getErrorCode()",
+                "out.errorMessage" : "error.getMessage()"
+              }
+            }
+          },
+          "visual" : {
+            "at" : { "x" : 288, "y" : 128 }
+          },
+          "connect" : [
+            { "id" : "f4", "to" : "f7" }
+          ]
+        } ],
+      "connect" : [
+        { "id" : "f6", "to" : "f7" }
+      ]
+    }, {
+      "id" : "f7",
+      "type" : "ProgramInterface",
+      "name" : "Agent B",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "tools" : "",
+          "resultMapping" : "in.resultB",
+          "query" : "Invoke agent B"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 560, "y" : 96 }
+      },
+      "boundaries" : [ {
+          "id" : "f9",
+          "type" : "ErrorBoundaryEvent",
+          "name" : "Agent B stopped",
+          "config" : {
+            "errorCode" : "smartworkflow:stop",
+            "output" : {
+              "map" : {
+                "out" : "in",
+                "out.stoppedB" : "true"
+              }
+            }
+          },
+          "visual" : {
+            "at" : { "x" : 592, "y" : 128 }
+          },
+          "connect" : [
+            { "id" : "f10", "to" : "f13" }
+          ]
+        } ],
+      "connect" : [
+        { "id" : "f12", "to" : "f13" }
+      ]
+    }, {
+      "id" : "f13",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 832, "y" : 96 }
+      }
+    }, {
+      "id" : "f20",
+      "type" : "RequestStart",
+      "name" : "timeoutAgent",
+      "config" : {
+        "signature" : "timeoutAgent"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 320 }
+      },
+      "connect" : [
+        { "id" : "f21", "to" : "f22" }
+      ]
+    }, {
+      "id" : "f22",
+      "type" : "ProgramInterface",
+      "name" : "Timed Agent",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "tools" : "",
+          "resultMapping" : "in.resultA",
+          "query" : "Invoke timed agent"
+        },
+        "timeout" : {
+          "seconds" : "1"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 256, "y" : 320 }
+      },
+      "boundaries" : [ {
+          "id" : "f23",
+          "type" : "ErrorBoundaryEvent",
+          "name" : "Stop boundary",
+          "config" : {
+            "errorCode" : "smartworkflow:stop"
+          },
+          "visual" : {
+            "at" : { "x" : 288, "y" : 352 }
+          },
+          "connect" : [
+            { "id" : "f24", "to" : "f27" }
+          ]
+        } ],
+      "connect" : [
+        { "id" : "f26", "to" : "f27" }
+      ]
+    }, {
+      "id" : "f27",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 560, "y" : 320 }
+      }
+    } ]
+}
