@@ -5,107 +5,58 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
+import java.net.URI;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
 
-import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
-
-import ch.ivyteam.ivy.environment.Ivy;
+import jakarta.ws.rs.client.Invocation;
+import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.Feature;
 import jakarta.ws.rs.core.FeatureContext;
+import jakarta.ws.rs.core.Response;
 
-/** Cancels active agent HTTP requests on Ivy's shared REST client when {@code stopAll()} runs. */
+/**
+ * Installs cancellation hooks on Ivy's Apache HttpClient 5 REST client and releases each exchange's
+ * registration as soon as its response body is consumed or closed.
+ */
 public final class HttpCancellationFeature implements Feature {
-  private static final ScopedValue<Chat> CURRENT = ScopedValue.newInstance();
-  private static final Set<Chat> ACTIVE = new HashSet<>();
 
-  private static final class Chat {
-    final long application;
-    final List<Runnable> requests = new ArrayList<>();
-    volatile String stopReason;
+  private static final ScopedValue<Exchange> CURRENT_EXCHANGE = ScopedValue.newInstance();
 
-    Chat(long application) {
-      this.application = application;
-    }
-
-    void check() {
-      if (stopReason != null) {
-        throw new CircuitBreakerOpenException(stopReason);
+  /**
+   * Both clients buffer their responses. Close the response before releasing its cancellation
+   * handle, even if reading the entity fails. Apache returns at headers, before the body is read.
+   */
+  public static <T> T execute(WebTarget target, URI uri, Function<Invocation.Builder, Response> send,
+      Function<Response, T> read) {
+    var run = AgentExecutionRegistry.current().orElse(null);
+    if (run != null) {
+      run.checkNotStopped();
+      if (!target.getConfiguration().isRegistered(HttpCancellationFeature.class)) {
+        throw new IllegalStateException("Agent REST client requires HttpCancellationFeature");
       }
     }
-  }
-
-  public static <T> T chat(long application, Supplier<T> call) {
-    var chat = new Chat(application);
-    synchronized (ACTIVE) {
-      ACTIVE.add(chat);
-    }
-    T result;
-    try {
-      result = ScopedValue.where(CURRENT, chat).call(call::get);
+    var request = target.request().property(UriOverrideFilter.URI_PROPERTY, uri);
+    try (var exchange = new Exchange(run);
+        var response = ScopedValue.where(CURRENT_EXCHANGE, exchange).call(() -> send.apply(request))) {
+      if (run != null && exchange.registration == null) {
+        throw new IllegalStateException("Apache HTTP cancellation interceptor did not run");
+      }
+      return read.apply(response);
     } catch (RuntimeException ex) {
-      chat.check();
-      throw ex;
-    } finally {
-      synchronized (ACTIVE) {
-        ACTIVE.remove(chat);
-      }
-    }
-    chat.check();
-    return result;
-  }
-
-  public static void stopAll(long application, String reason) {
-    var pending = new ArrayList<Runnable>();
-    synchronized (ACTIVE) {
-      for (var chat : ACTIVE) {
-        if (chat.application == application) {
-          chat.stopReason = reason;
-          pending.addAll(chat.requests);
-          chat.requests.clear();
-        }
-      }
-    }
-    for (var cancel : pending) {
-      try {
-        cancel.run();
-      } catch (RuntimeException ex) {
-        Ivy.log().warn("Failed to cancel active HTTP request", ex);
-      }
+      throw unwrap(ex);
     }
   }
 
   public static RuntimeException unwrap(RuntimeException failure) {
-    if (CURRENT.isBound()) {
-      CURRENT.get().check();
-    }
-    var stop = ExceptionUtils.throwableOfType(failure, CircuitBreakerOpenException.class);
-    return stop != null ? stop : failure;
+    return AgentExecutionRegistry.findStopException(failure).orElse(failure);
   }
 
-  private static Runnable attach(Runnable cancel) {
-    var chat = CURRENT.get();
-    synchronized (ACTIVE) {
-      chat.check();
-      chat.requests.add(cancel);
-    }
-    return cancel;
-  }
-
-  private static void detach(Runnable cancel) {
-    if (cancel == null || !CURRENT.isBound()) {
-      return;
-    }
-    var chat = CURRENT.get();
-    synchronized (ACTIVE) {
-      chat.requests.remove(cancel);
-    }
+  public static boolean isStopped(Throwable throwable) {
+    return AgentExecutionRegistry.findStopException(throwable).isPresent();
   }
 
   @Override
@@ -113,20 +64,42 @@ public final class HttpCancellationFeature implements Feature {
     try {
       context.register(ApacheExecBridge.createConfigurator(context.getClass().getClassLoader()));
       return true;
-    } catch (ReflectiveOperationException ex) {
-      Ivy.log().warn("In-flight HTTP socket cancellation is unavailable on this REST client connector", ex);
-      return false;
+    } catch (ReflectiveOperationException | RuntimeException ex) {
+      throw new IllegalStateException(
+          "Failed to configure HTTP cancellation feature for connector " + ApacheExecBridge.CONFIGURATOR_CLASS, ex);
+    }
+  }
+
+  private static final class Exchange implements AutoCloseable {
+    private final AgentExecution execution;
+    private AgentExecution.Registration registration;
+
+    Exchange(AgentExecution execution) {
+      this.execution = execution;
+    }
+
+    void track(Runnable cancel) {
+      if (execution != null) {
+        close();
+        registration = execution.attach(cancel);
+      }
+    }
+
+    @Override
+    public void close() {
+      if (registration != null) {
+        registration.close();
+      }
     }
   }
 
   /**
    * Reflective bridge to Jersey's Apache HttpClient 5 connector.
-   * <p>
    * Kept free of compile-time {@code org.glassfish.jersey.*} and {@code org.apache.hc.*} types
    * because Ivy's OSGi project classloader isolates those bundles from project code.
    */
-  private record ApacheExecBridge(Field originalRequest, Method cancel, Method proceed) {
-    private static final String CONFIGURATOR_CLASS =
+  record ApacheExecBridge(Field originalRequest, Method cancel, Method proceed) {
+    static final String CONFIGURATOR_CLASS =
         "org.glassfish.jersey.apache5.connector.Apache5HttpClientBuilderConfigurator";
     private static final String CANCELLABLE_CLASS =
         "org.apache.hc.core5.concurrent.Cancellable";
@@ -137,48 +110,45 @@ public final class HttpCancellationFeature implements Feature {
       return newProxy(configuratorType, "configure", args -> configureBuilder(args[0]));
     }
 
-    private static Object configureBuilder(Object builder) {
+    static Object configureBuilder(Object builder) {
+      String connector = builder == null ? "null" : builder.getClass().getName();
       try {
+        if (builder == null) {
+          throw new IllegalArgumentException("Apache HTTP client builder must not be null");
+        }
         var addInterceptor = findMethod(builder.getClass(), "addExecInterceptorFirst", 2);
         var handlerType = addInterceptor.getParameterTypes()[1];
         var bridge = bind(builder.getClass().getClassLoader(), handlerType);
         var interceptor = newProxy(handlerType, "execute", bridge::intercept);
         addInterceptor.invoke(builder, INTERCEPTOR_NAME, interceptor);
-      } catch (ReflectiveOperationException ex) {
-        Ivy.log().warn("Failed to install Apache HTTP cancellation interceptor", ex);
+        return builder;
+      } catch (ReflectiveOperationException | RuntimeException ex) {
+        throw new IllegalStateException(
+            "Failed to install HTTP cancellation interceptor for connector " + connector, ex);
       }
-      return builder;
     }
 
     private static ApacheExecBridge bind(ClassLoader apacheLoader, Class<?> handlerType)
         throws ReflectiveOperationException {
-      // ExecChainHandler.execute(ClassicHttpRequest request, ExecChain.Scope scope, ExecChain chain)
-      var execute = findMethod(handlerType, "execute", 3);
-      var params = execute.getParameterTypes();
-      var requestType = params[0];
-      var scopeType = params[1];
-      var chainType = params[2];
-
-      var originalRequest = scopeType.getField("originalRequest");
+      var params = findMethod(handlerType, "execute", 3).getParameterTypes();
+      var originalRequest = params[1].getField("originalRequest");
       var cancel = apacheLoader.loadClass(CANCELLABLE_CLASS).getMethod("cancel");
-      var proceed = chainType.getMethod("proceed", requestType, scopeType);
+      var proceed = params[2].getMethod("proceed", params[0], params[1]);
       return new ApacheExecBridge(originalRequest, cancel, proceed);
     }
 
-    private Object intercept(Object[] args) throws Throwable {
+    Object intercept(Object[] args) throws Throwable {
       var request = args[0];
       var scope = args[1];
       var chain = args[2];
 
-      Runnable registered = null;
-      if (CURRENT.isBound()) {
+      if (CURRENT_EXCHANGE.isBound()) {
         var cancellableRequest = originalRequest.get(scope);
-        registered = attach(() -> cancelRequest(cancellableRequest));
+        CURRENT_EXCHANGE.get().track(() -> cancelRequest(cancellableRequest));
       }
       try {
         return proceed.invoke(chain, request, scope);
       } catch (InvocationTargetException ex) {
-        detach(registered);
         throw ex.getCause();
       }
     }

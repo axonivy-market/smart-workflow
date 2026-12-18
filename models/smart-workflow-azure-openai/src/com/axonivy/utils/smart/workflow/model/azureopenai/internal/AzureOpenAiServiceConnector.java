@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
-import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
+import com.axonivy.utils.smart.workflow.client.HttpCancellationFeature;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClientProvider;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.utils.VariableUtils;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
@@ -32,7 +32,7 @@ public class AzureOpenAiServiceConnector {
     var options = new ExponentialBackoffOptions().setMaxRetries(2);
     var standard = new ExponentialBackoff(options);
     return new RetryOptions(options).setShouldRetryCondition(condition ->
-        !(condition.getThrowable() instanceof CircuitBreakerOpenException) && standard.shouldRetryCondition(condition));
+        !HttpCancellationFeature.isStopped(condition.getThrowable()) && standard.shouldRetryCondition(condition));
   }
 
   public static AzureOpenAiChatModel.Builder buildOpenAiModel(ModelOptions options) {
