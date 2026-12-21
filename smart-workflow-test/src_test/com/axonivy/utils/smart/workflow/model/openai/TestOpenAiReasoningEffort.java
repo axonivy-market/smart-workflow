@@ -104,10 +104,9 @@ class TestOpenAiReasoningEffort {
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
     assertThat(request.maxOutputTokens()).isEqualTo(512);
-    assertThat(request.include())
-        .as("the reasoning is passed back encrypted, as OpenAI stores nothing")
-        .containsExactly("reasoning.encrypted_content");
-    assertThat(request.store()).isFalse();
+    assertThat(request.store())
+        .as("OpenAI returns the reasoning encrypted, as it stores nothing")
+        .isFalse();
   }
 
   @Test
@@ -145,7 +144,9 @@ class TestOpenAiReasoningEffort {
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
     assertThat(request.maxOutputTokens()).isEqualTo(512);
-    assertThat(request.include()).containsExactly("reasoning.encrypted_content");
+    assertThat(request.include())
+        .as("an unknown model may not reason, and then rejects encrypted reasoning")
+        .isEmpty();
   }
 
   @Test

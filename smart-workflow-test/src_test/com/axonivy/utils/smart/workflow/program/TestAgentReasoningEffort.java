@@ -43,9 +43,9 @@ class TestAgentReasoningEffort {
   void reasoningEffort_isSentToModel(BpmClient client) {
     client.start().process(REASONING_EFFORT).execute();
     assertThat(request.get("reasoning").get("effort").asString()).isEqualTo("low");
-    assertThat(request.get("include").toString())
-        .as("the reasoning is passed back encrypted, as OpenAI stores nothing")
-        .isEqualTo("[\"reasoning.encrypted_content\"]");
+    assertThat(request.get("store").asBoolean())
+        .as("OpenAI returns the reasoning encrypted, as it stores nothing")
+        .isFalse();
     assertThat(request.has("temperature"))
         .as("models do not support a temperature while they reason")
         .isFalse();
