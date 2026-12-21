@@ -37,7 +37,7 @@ class TestAgenticProcessCallElementQuery {
   }
 
   private Response query(JsonNode request, ResourceResponder responder) {
-    var userMessage = request.get("input").get(0).get("content").toString();
+    var userMessage = request.get("messages").get(0).get("content").toString();
     if (userMessage.contains("ivy.session")) {
       throw new IllegalStateException("given 'query' was not expaned, received: " + userMessage);
     }

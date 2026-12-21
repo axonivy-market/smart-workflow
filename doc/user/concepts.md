@@ -48,7 +48,7 @@ Nothing else. The agent has no access to your database, your process history, or
 
 ## Provider and model
 
-The **provider** is the vendor integration — OpenAI, Anthropic and Ollama among others. The **model** is the specific model within it, like `gpt-6-luna` or `claude-haiku-4-5`.
+The **provider** is the vendor integration — OpenAI, Anthropic and Ollama among others. The **model** is the specific model within it, like `gpt-4.1-mini` or `claude-haiku-4-5`.
 
 Both are chosen per element, and both fall back: an empty `Provider` uses `AI.DefaultProvider`, an empty `Model` uses that provider's `DefaultModel`. Because the choice is per element, one process can use three different providers — see [Mixing providers](providers.md#mixing-providers-in-one-process).
 

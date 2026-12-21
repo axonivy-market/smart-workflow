@@ -59,11 +59,11 @@ Variables:
       PromptInjection:
         Classifier:
           # AI provider for the classifier. When blank, falls back to AI.DefaultProvider.
-          # Use a provider that offers cheap, fast models (e.g. OpenAI for gpt-5.6-luna).
+          # Use a provider that offers cheap, fast models (e.g. OpenAI for gpt-4.1-nano).
           Provider: ""
           # Pin a cheaper model for the classifier to reduce token cost.
           # When blank, the provider's default model is used.
-          Model: "gpt-5.6-luna"
+          Model: "gpt-4.1-nano"
           # Custom system prompt for the YES/NO classifier.
           # When blank, the built-in prompt is used (covers 8 attack categories and 5 safe categories).
           # Must instruct the model to reply with only YES or NO.

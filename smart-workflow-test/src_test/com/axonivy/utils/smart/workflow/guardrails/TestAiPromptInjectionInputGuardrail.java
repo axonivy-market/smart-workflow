@@ -200,7 +200,7 @@ public class TestAiPromptInjectionInputGuardrail {
     defineChat(request -> {
       mockHit.set(true);
       // Verify the custom prompt reached the model (first message role is system)
-      var systemContent = request.get("input").get(0).get("content").get(0).get("text").asString();
+      var systemContent = request.get("messages").get(0).get("content").asString();
       assertThat(systemContent).contains("strict classifier");
       assertThat(systemContent).doesNotContain("prompt injection classifier");
       return buildClassifierResponse("NO");
@@ -218,7 +218,7 @@ public class TestAiPromptInjectionInputGuardrail {
     AtomicBoolean mockHit = new AtomicBoolean(false);
     defineChat(request -> {
       mockHit.set(true);
-      var systemContent = request.get("input").get(0).get("content").get(0).get("text").asString();
+      var systemContent = request.get("messages").get(0).get("content").asString();
       assertThat(systemContent).contains("prompt injection classifier");
       return buildClassifierResponse("NO");
     });
@@ -356,23 +356,22 @@ public class TestAiPromptInjectionInputGuardrail {
   }
 
   private static String userContent(JsonNode request) {
-    return request.get("input").get(1).get("content").get(0).get("text").asString();
+    return request.get("messages").get(1).get("content").asString();
   }
 
   private static Response buildClassifierResponse(String verdict) {
     String body = """
         {
-          "id": "resp_test",
-          "object": "response",
-          "created_at": 1773582770,
-          "status": "completed",
+          "id": "chatcmpl-test",
+          "object": "chat.completion",
+          "created": 1773582770,
           "model": "gpt-4.1-mini",
-          "output": [{
-            "type": "message",
-            "role": "assistant",
-            "content": [{"type": "output_text", "text": "%s"}]
+          "choices": [{
+            "index": 0,
+            "message": {"role": "assistant", "content": "%s"},
+            "finish_reason": "stop"
           }],
-          "usage": {"input_tokens": 10, "output_tokens": 1, "total_tokens": 11}
+          "usage": {"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11}
         }
         """.formatted(verdict);
     return Response.ok().entity(body).build();

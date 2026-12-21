@@ -1,27 +1,24 @@
 {
-  "id": "resp_test34",
-  "object": "response",
-  "created_at": 1776000001,
-  "status": "completed",
+  "id": "chatcmpl-multitask-1",
+  "object": "chat.completion",
+  "created": 1776000001,
   "model": "gpt-4.1-mini-2025-04-14",
-  "output": [
+  "choices": [
     {
-      "id": "msg_test34",
-      "type": "message",
-      "status": "completed",
-      "role": "assistant",
-      "content": [
-        {
-          "type": "output_text",
-          "annotations": [],
-          "text": "- Office Chair Deluxe (OC-2024), qty 3, unit price 299.00\n- Ergonomic Keyboard (EK-500), qty 5, unit price 79.00\n- Standing Desk Pro (SD-Pro), qty 2, unit price 599.00"
-        }
-      ]
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "- Office Chair Deluxe (OC-2024), qty 3, unit price 299.00\n- Ergonomic Keyboard (EK-500), qty 5, unit price 79.00\n- Standing Desk Pro (SD-Pro), qty 2, unit price 599.00",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
     }
   ],
   "usage": {
-    "input_tokens": 120,
-    "output_tokens": 62,
+    "prompt_tokens": 120,
+    "completion_tokens": 62,
     "total_tokens": 182
   }
 }

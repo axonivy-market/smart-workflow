@@ -38,10 +38,10 @@ public class ChatbotChat {
    * @return the content of the last user message the AI received
    */
   public String lastUserMessage() {
-    var input = requests.getLast().get("input");
-    for (int i = input.size() - 1; i >= 0; i--) {
-      if ("user".equals(input.get(i).path("role").asString())) {
-        return input.get(i).get("content").get(0).get("text").asString();
+    var messages = requests.getLast().get("messages");
+    for (int i = messages.size() - 1; i >= 0; i--) {
+      if ("user".equals(messages.get(i).get("role").asString())) {
+        return messages.get(i).get("content").asString();
       }
     }
     throw new IllegalStateException("No user message in request: " + requests.getLast());
@@ -49,25 +49,24 @@ public class ChatbotChat {
 
   private Response respond(JsonNode request) {
     requests.add(request);
-    return Response.ok(response(answer).toString()).build();
+    return Response.ok(completion(answer).toString()).build();
   }
 
-  public static ObjectNode response(String text) {
+  public static ObjectNode completion(String content) {
     ObjectNode response = JSON.createObjectNode()
-        .put("id", "resp_chatbot")
-        .put("object", "response")
-        .put("created_at", 1755166389)
-        .put("status", "completed")
+        .put("id", "chatcmpl-chatbot")
+        .put("object", "chat.completion")
+        .put("created", 1755166389)
         .put("model", "gpt-4.1-mini");
-    response.putArray("output").addObject()
-        .put("type", "message")
+    ObjectNode choice = response.putArray("choices").addObject()
+        .put("index", 0)
+        .put("finish_reason", "stop");
+    choice.putObject("message")
         .put("role", "assistant")
-        .putArray("content").addObject()
-        .put("type", "output_text")
-        .put("text", text);
+        .put("content", content);
     response.putObject("usage")
-        .put("input_tokens", 20)
-        .put("output_tokens", 10)
+        .put("prompt_tokens", 20)
+        .put("completion_tokens", 10)
         .put("total_tokens", 30);
     return response;
   }

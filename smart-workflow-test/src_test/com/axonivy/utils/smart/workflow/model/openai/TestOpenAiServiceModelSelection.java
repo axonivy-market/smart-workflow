@@ -41,7 +41,7 @@ class TestOpenAiServiceModelSelection {
     String modelName = request.get("model").asString();
     String expect = "gpt-5";
     if (modelName.startsWith(expect)) {
-      return responder.send("response.json");
+      return responder.send("completions-response.json");
     }
     return Response.serverError()
         .entity("this is not the selected model from the AgentCall ui: expected " + expect + " but was " + modelName)

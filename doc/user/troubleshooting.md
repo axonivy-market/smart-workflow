@@ -50,7 +50,7 @@ See [Agent Setup](agent-setup.md#message) for how the two fields differ.
 
 1. **`Unknown model provider <name>`.** `AI.DefaultProvider`, or the element's `Provider` field, names a provider whose project is not installed.
 2. **An authentication error from the provider.** The key is wrong, or was never set in the Engine Cockpit.
-3. **A model name will not compile.** `Model` is a script field, so the value must be quoted: `"gpt-6-luna"`.
+3. **A model name will not compile.** `Model` is a script field, so the value must be quoted: `"gpt-4o"`.
 4. **A variable change had no effect.** Variables are read on each call, so no restart is needed — check you set it on the right application in the Engine Cockpit.
 5. **A guardrail blocks valid test data.** Blank guardrail fields inherit `AI.Guardrails.DefaultInput` and `DefaultOutput`, which catches people out in tests especially. See [Guardrails](guardrails.md).
 

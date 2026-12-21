@@ -10,19 +10,19 @@ public class AxonIvySupportChat {
   private final ResourceResponder responder = new ResourceResponder(AxonIvySupportChat.class);
 
   public Response agentResponse(JsonNode request) {
-    var input = (ArrayNode) request.get("input");
-    if (input.size() <= 2) {
+    var messages = (ArrayNode) request.get("messages");
+    if (messages.size() <= 2) {
       return responder.send("agentResponse.json");
     }
     return responder.send("agentFinalResponse.json");
   }
 
   public Response toolResponse(JsonNode request) {
-    var input = (ArrayNode) request.get("input");
-    if (input.size() <= 2) {
+    var messages = (ArrayNode) request.get("messages");
+    if (messages.size() <= 2) {
       return responder.send("toolResponse1.json");
     }
-    if (input.size() <= 4) {
+    if (messages.size() <= 4) {
       return responder.send("toolResponse2.json");
     }
     return responder.send("toolResponse3.json");

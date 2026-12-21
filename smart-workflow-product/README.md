@@ -33,7 +33,7 @@ We provide the technical capabilities to enable these workflows. To the extent p
 | [Circuit breaker](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/circuit-breaker.md) | One switch that stops every AI call in the application |
 | [Observability](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/observability.md) | Arize Phoenix tracing, Ivy conversation history for audit, and AI-usage custom fields |
 
-📘 **[Full documentation](https://github.com/axonivy-market/smart-workflow/blob/master/README.md)** · 🚀 **[Getting Started](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/getting-started.md)** · 🔄 **[Migration](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/migration.md)**
+📘 **[Full documentation](https://github.com/axonivy-market/smart-workflow/blob/master/README.md)** · 🚀 **[Getting Started](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/getting-started.md)**
 
 ## Demo
 

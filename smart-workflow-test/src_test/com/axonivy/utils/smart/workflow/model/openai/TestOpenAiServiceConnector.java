@@ -29,7 +29,7 @@ class TestOpenAiServiceConnector {
     fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chat"));
     MockOpenAI.defineChat(request -> {
       if (request.toPrettyString().contains("ready?")) {
-        return responder.send("response.json");
+        return responder.send("completions-response.json");
       }
       return Response.serverError().build();
     });

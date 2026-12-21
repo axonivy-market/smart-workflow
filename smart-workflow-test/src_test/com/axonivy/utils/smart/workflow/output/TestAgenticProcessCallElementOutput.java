@@ -50,11 +50,11 @@ class TestAgenticProcessCallElementOutput {
   }
 
   private Response structure(JsonNode request, ResourceResponder responder) {
-    var input = (ArrayNode) request.get("input");
-    if (input.size() == 1) { // tool response
+    var messages = (ArrayNode) request.get("messages");
+    if (messages.size() == 1) { // tool response
       return responder.send("response1.json");
     }
-    if (input.size() == 3) { // final response
+    if (messages.size() == 3) { // final response
       return responder.send("response2.json");
     }
     return Response.serverError().build();

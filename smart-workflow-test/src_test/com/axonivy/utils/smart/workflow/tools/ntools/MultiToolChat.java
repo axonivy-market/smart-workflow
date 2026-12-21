@@ -10,11 +10,11 @@ public class MultiToolChat {
   private final ResourceResponder responder = new ResourceResponder(MultiToolChat.class);
 
   public Response nTools(JsonNode request) {
-    var input = (ArrayNode) request.get("input");
-    if (input.size() == 2) {
+    var messages = (ArrayNode) request.get("messages");
+    if (messages.size() == 2) {
       return responder.send("nTools_r1.json");
     }
-    if (input.size() == 6) {
+    if (messages.size() == 5) {
       return responder.send("nTools_r2.json");
     }
     return Response.status(404).build();

@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.model.openai.internal;
 
 import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.resolveTemperature;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -12,11 +13,12 @@ import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
 
 import ch.ivyteam.ivy.environment.Ivy;
+import dev.langchain4j.model.openai.OpenAiChatModelName;
 import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
 
 public class OpenAiServiceConnector {
 
-  private static final String DEFAULT_MODEL = OpenAiModel.GPT_6_LUNA.modelName();
+  private static final String DEFAULT_MODEL = OpenAiChatModelName.GPT_4_1_MINI.toString();
 
   // OpenAI stores no conversation, so reasoning models pass their reasoning back encrypted
   private static final List<String> ENCRYPTED_REASONING = List.of("reasoning.encrypted_content");
@@ -93,7 +95,10 @@ public class OpenAiServiceConnector {
   }
 
   private static void validateModel(String modelName) {
-    if (OpenAiModel.find(modelName).isEmpty()) {
+    boolean isKnown = Arrays.stream(OpenAiChatModelName.values()).map(Enum::toString)
+        .anyMatch(name -> name.equals(modelName));
+
+    if (!isKnown) {
       String baseUrl = Ivy.var().get(OpenAiConf.BASE_URL);
       if (StringUtils.isNotBlank(baseUrl)) {
         Ivy.log().info("Model '" + modelName

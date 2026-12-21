@@ -1,27 +1,24 @@
 {
-  "id": "resp_test37",
-  "object": "response",
-  "created_at": 1776000004,
-  "status": "completed",
+  "id": "chatcmpl-multitask-4",
+  "object": "chat.completion",
+  "created": 1776000004,
   "model": "gpt-4.1-mini-2025-04-14",
-  "output": [
+  "choices": [
     {
-      "id": "msg_test37",
-      "type": "message",
-      "status": "completed",
-      "role": "assistant",
-      "content": [
-        {
-          "type": "output_text",
-          "annotations": [],
-          "text": "Quality review passed. All required invoice fields are present, line totals are consistent, and totalAmount matches the sum of items."
-        }
-      ]
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Quality review passed. All required invoice fields are present, line totals are consistent, and totalAmount matches the sum of items.",
+        "refusal": null,
+        "annotations": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
     }
   ],
   "usage": {
-    "input_tokens": 131,
-    "output_tokens": 38,
+    "prompt_tokens": 131,
+    "completion_tokens": 38,
     "total_tokens": 169
   }
 }

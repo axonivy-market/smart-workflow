@@ -10,11 +10,11 @@ public class MathToolChat {
   private final ResourceResponder responder = new ResourceResponder(MathToolChat.class);
 
   public Response toolTest(JsonNode request) {
-    var input = (ArrayNode) request.get("input");
-    if (input.size() == 2) {
+    var messages = (ArrayNode) request.get("messages");
+    if (messages.size() == 2) {
       return responder.send("r1ToolCall.json");
     }
-    if (input.size() == 4) {
+    if (messages.size() == 4) {
       return responder.send("r2Completed.json");
     }
     return Response.status(404).build();
