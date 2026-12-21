@@ -135,3 +135,7 @@ void httpCallIsLogged(BpmClient client) {
   assertThat(log.infos()).anyMatch(line -> line.contains("POST /v1/chat/completions"));
 }
 ```
+
+## Caveats
+
+- Reuse `@RestResourceTest`, `MockOpenAI`, and the shared responders for HTTP endpoints. Extend the shared mock when needed; start a custom server only for transport behavior such as partial bodies, disconnects, stalls, or cancellation.
