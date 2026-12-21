@@ -63,8 +63,7 @@ class TestOpenAiResponsesApi {
     TestToolUserData data = client.start().process(TOOL_USER.elementName("math")).execute().data().last();
     assertThat(data.getSum()).isEqualTo(2025);
 
-    assertThat(requests.getFirst().get("include").toString())
-        .isEqualTo("[\"reasoning.encrypted_content\"]");
+    assertThat(requests.getFirst().get("store").asBoolean()).isFalse();
     var input = requests.getLast().get("input");
     assertThat(types(input))
         .as("OpenAI stores nothing, so the reasoning goes back with the tool result")

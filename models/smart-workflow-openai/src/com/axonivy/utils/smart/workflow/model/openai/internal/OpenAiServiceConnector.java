@@ -2,7 +2,6 @@ package com.axonivy.utils.smart.workflow.model.openai.internal;
 
 import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.resolveTemperature;
 
-import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -17,9 +16,6 @@ import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
 public class OpenAiServiceConnector {
 
   private static final String DEFAULT_MODEL = OpenAiModel.GPT_6_LUNA.modelName();
-
-  // OpenAI stores no conversation, so reasoning models pass their reasoning back encrypted
-  private static final List<String> ENCRYPTED_REASONING = List.of("reasoning.encrypted_content");
 
   private static final OpenAiReasoningEffortResolver REASONING_EFFORT = new OpenAiReasoningEffortResolver();
 
@@ -56,9 +52,6 @@ public class OpenAiServiceConnector {
     var effort = REASONING_EFFORT.resolve(modelName, reasoningEffort);
     effort.ifPresent(model::reasoningEffort);
     boolean reasons = !REASONING_EFFORT.isKnownNonReasoningModel(modelName);
-    if (reasons) {
-      model.include(ENCRYPTED_REASONING);
-    }
     // models do not support a temperature while they reason
     if (!reasons || effort.filter(ReasoningEffort.NONE.getText()::equals).isPresent()) {
       model.temperature(resolveTemperature(temperature));

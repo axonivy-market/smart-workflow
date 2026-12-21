@@ -8,7 +8,7 @@ import ch.ivyteam.ivy.environment.Ivy;
 
 public interface ReasoningEffortResolver<T> {
 
-  /** false sends no reasoning effort to any model */
+  /** true (or blank) sends the reasoning effort to the models, false sends none */
   String ENABLED = "AI.Reasoning.Enabled";
 
   interface Message {
@@ -51,6 +51,6 @@ public interface ReasoningEffortResolver<T> {
   }
 
   static boolean isReasoningEnabled() {
-    return IvyVar.bool(ENABLED);
+    return IvyVar.bool(ENABLED, true);
   }
 }
