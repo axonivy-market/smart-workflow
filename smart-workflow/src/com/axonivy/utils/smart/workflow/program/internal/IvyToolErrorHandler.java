@@ -12,6 +12,7 @@ public class IvyToolErrorHandler implements ToolExecutionErrorHandler {
   @Override
   public ToolErrorHandlerResult handle(Throwable throwable, ToolErrorContext context) {
     if (throwable instanceof BpmError error) {
+      AgentExecutionRegistry.checkCurrentNotStopped();
       throw enrichToolContext(error, context);
     }
     AgentExecutionRegistry.rethrowIfStopped(throwable);

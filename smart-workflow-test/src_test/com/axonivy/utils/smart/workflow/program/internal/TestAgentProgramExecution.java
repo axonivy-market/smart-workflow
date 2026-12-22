@@ -213,6 +213,11 @@ class TestAgentProgramExecution {
     assertThatThrownBy(() -> new AgentProgramExecution(_ -> {
       throw existingBpm;
     }).execute(null)).isSameAs(existingBpm);
+    var translated = BpmError.create("smartworkflow:stop")
+        .withCause(new CircuitBreakerOpenException("nested")).build();
+    assertThatThrownBy(() -> new AgentProgramExecution(_ -> {
+      throw translated;
+    }).execute(null)).isSameAs(translated);
     assertThat(activeRuns()).isEmpty();
 
     // Error is not swallowed
@@ -224,6 +229,31 @@ class TestAgentProgramExecution {
     assertBpmErrorCode(new InputGuardrailException("blocked input"), "smartworkflow:guardrail:input:violation");
     assertBpmErrorCode(new OutputGuardrailException("blocked output"), "smartworkflow:guardrail:output:violation");
     assertBpmErrorCode(new CircuitBreakerOpenException("run stopped"), "smartworkflow:stop");
+  }
+
+  @ParameterizedTest
+  @EnumSource(AgentExecution.StopTrigger.class)
+  void acceptedStopTakesPrecedenceOverExecutorBpmError(AgentExecution.StopTrigger trigger) {
+    var execution = new AgentProgramExecution(_ -> {
+      var run = AgentExecutionRegistry.current().orElseThrow();
+      var cause = switch (trigger) {
+        case INDIVIDUAL -> AgentExecution.StopCause.individual(run.runId());
+        case CIRCUIT_BREAKER -> AgentExecution.StopCause.circuitBreaker("application stopped");
+        case IVY_ABORT -> AgentExecution.StopCause.ivyAbort(run.runId());
+      };
+      assertThat(run.stop(cause)).isTrue();
+      assertThat(run.state()).isEqualTo(AgentExecution.State.STOPPING);
+      throw BpmError.create("custom:tool:error").build();
+    });
+
+    var failure = assertThatThrownBy(() -> execution.execute(null));
+    if (trigger == AgentExecution.StopTrigger.IVY_ABORT) {
+      failure.isInstanceOf(AgentExecution.Aborted.class);
+    } else {
+      failure.isInstanceOfSatisfying(BpmError.class, error ->
+          assertThat(error.getErrorCode()).isEqualTo("smartworkflow:stop"));
+    }
+    assertThat(activeRuns()).isEmpty();
   }
 
   @Test
@@ -243,12 +273,26 @@ class TestAgentProgramExecution {
         .isInstanceOf(AgentExecution.Aborted.class)
         .hasMessage("aborted");
 
+    var bpmError = BpmError.create("custom:tool:error")
+        .withCause(new CircuitBreakerOpenException("nested")).build();
+    assertThatThrownBy(() -> handler.handle(bpmError, toolContext))
+        .isInstanceOfSatisfying(BpmError.class, error -> {
+          assertThat(error.getErrorCode()).isEqualTo("custom:tool:error");
+          assertThat(error.getAttribute("tool.name")).isEqualTo("myTool");
+          assertThat(error.getAttribute("ai.invocationId")).isEqualTo(toolContext.invocationContext().invocationId());
+        });
+
     var run = AgentExecution.forApplication(Application.current().id(), "ToolAgent");
-    run.stop(AgentExecution.StopCause.individual(run.runId()));
-    AgentExecutionRegistry.runBound(run, () ->
-        assertThatThrownBy(() -> handler.handle(new RuntimeException("socket closed"), toolContext))
-            .isInstanceOf(CircuitBreakerOpenException.class)
-            .hasMessageContaining(run.runId().toString()));
+    AgentExecutionRegistry.runBound(run, () -> {
+      stopCurrentRun();
+      assertThatThrownBy(() -> handler.handle(new RuntimeException("socket closed"), toolContext))
+          .isInstanceOf(CircuitBreakerOpenException.class)
+          .hasMessageContaining(run.runId().toString());
+      var lateError = BpmError.create("custom:tool:error").build();
+      assertThatThrownBy(() -> handler.handle(lateError, toolContext))
+          .isInstanceOf(CircuitBreakerOpenException.class)
+          .hasMessageContaining(run.runId().toString());
+    });
   }
 
   private static List<AgentExecution.Snapshot> activeRuns() {

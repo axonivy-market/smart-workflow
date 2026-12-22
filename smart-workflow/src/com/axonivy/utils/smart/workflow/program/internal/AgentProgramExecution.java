@@ -50,9 +50,11 @@ public final class AgentProgramExecution implements AbortableExecution {
       });
       // Closing atomically rejects further stops, including on an empty query.
       run.checkNotStopped();
-    } catch (BpmError ex) {
-      throw ex;
     } catch (RuntimeException ex) {
+      // Only this run's accepted stop can override an already translated BPM error.
+      if (ex instanceof BpmError && !run.isStopped()) {
+        throw ex;
+      }
       var failure = AgentExecutionRegistry.findStopException(run, ex).orElse(ex);
       if (failure instanceof CircuitBreakerOpenException
           || failure instanceof InputGuardrailException || failure instanceof OutputGuardrailException) {
