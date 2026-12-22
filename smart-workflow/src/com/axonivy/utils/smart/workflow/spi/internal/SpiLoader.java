@@ -27,8 +27,8 @@ public class SpiLoader {
 
   public <T> Set<T> load(Class<T> type) {
     Map<String, T> seen = new HashMap<>();
-    List<T> implementations = pmvsInScope()
-        .flatMap(p -> findImpl(p, type).stream())
+    List<T> implementations = loadersInScope(type)
+        .flatMap(loader -> findImpl(type, loader).stream())
         .filter(type::isInstance)
         .toList();
     for (T impl : implementations) {
@@ -41,9 +41,13 @@ public class SpiLoader {
     return Stream.concat(Stream.of(pmv), pmv.allDependentProjects());
   }
 
-  private static <T> List<T> findImpl(Project pmv, Class<T> type) {
-    ClassLoader loader = ProjectClassLoader.of(pmv);
-    return findImpl(type, loader);
+  // the process editor loads the type with its own class loader, also while the app is inactive
+  private Stream<ClassLoader> loadersInScope(Class<?> type) {
+    var typeLoader = Stream.of(type.getClassLoader());
+    if (pmv.app().state().inactive()) {
+      return typeLoader;
+    }
+    return Stream.concat(pmvsInScope().map(ProjectClassLoader::of), typeLoader).distinct();
   }
 
   public static <T> List<T> findImpl(Class<T> type, ClassLoader loader) {
