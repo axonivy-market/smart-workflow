@@ -8,5 +8,8 @@
   }, {
     "name" : "result",
     "type" : "Integer"
+  }, {
+    "name" : "tools",
+    "type" : "Object"
   } ]
 }
