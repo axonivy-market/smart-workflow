@@ -24,15 +24,15 @@ public class AgentEditor {
 
   public void editor(ProgramUiBuilder ui) {
     ui.group("✉️ Message")
-        .add(ui.textField(Conf.QUERY)
+        .add(ui.macroField(Conf.QUERY)
             .label("User message:")
             .multiline()
             .create())
-        .add(ui.textField(Conf.SYSTEM)
+        .add(ui.macroField(Conf.SYSTEM)
             .label("System message:")
             .multiline()
             .create())
-        .add(ui.label(
+        .add(ui.text(
             "Smart Workflow uses AI to process information, generate responses, or make decisions within workflows. Depending on the workflow configuration, AI may take actions automatically. AI outputs and decisions may be inaccurate or incomplete. Please always check the outcome.")
             .create())
         .create();
@@ -50,7 +50,7 @@ public class AgentEditor {
         .create();
 
     ui.group("🛡️ Guardrails")
-        .add(ui.label("Select guardrails to apply, or keep empty to use the default guardrails")
+        .add(ui.text("Select guardrails to apply, or keep empty to use the default guardrails")
             .create())
         .add(ui.multiSelect(Conf.INPUT_GUARD_RAILS)
             .label("Input guardrails:")
@@ -73,7 +73,7 @@ public class AgentEditor {
             .help("Keep empty to use default from variables.yaml")
             .requireType(String.class)
             .create())
-        .add(ui.label("Optional Settings (rarely need to be changed, the defaults work for most cases")
+        .add(ui.text("Optional Settings (rarely need to be changed, the defaults work for most cases")
             .create())
         .add(ui.scriptField(Conf.TEMPERATURE)
             .label("Temperature:")
