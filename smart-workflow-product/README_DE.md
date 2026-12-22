@@ -55,6 +55,8 @@ or unintended consequences arising from their use.
 documentation](https://github.com/axonivy-market/smart-workflow/blob/master/README.md)**
 · 🚀 **[Getting
 Started](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/getting-started.md)**
+· 🔄
+**[Migration](https://github.com/axonivy-market/smart-workflow/blob/master/doc/user/migration.md)**
 
 ## Demo
 
