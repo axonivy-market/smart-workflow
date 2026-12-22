@@ -6,7 +6,6 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -35,13 +34,6 @@ import ch.ivyteam.ivy.process.call.SubProcessSearchFilter.SearchScope;
 import ch.ivyteam.ivy.process.program.exec.ProgramContext;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.model.ModelProvider;
-import dev.langchain4j.model.chat.Capability;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.listener.ChatModelListener;
-import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.chat.request.ChatRequestParameters;
-import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.service.AiServiceContext;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.memory.ChatMemoryService;
@@ -244,38 +236,5 @@ public class AgentCallExecutor {
     agentBuilder.inputGuardrails(GuardrailCollector.inputGuardrailAdapters(providers, inputGuardrailFilters));
     var outputGuardrailFilters = context.config().getList(Conf.OUTPUT_GUARD_RAILS);
     agentBuilder.outputGuardrails(GuardrailCollector.outputGuardrailAdapters(providers, outputGuardrailFilters));
-  }
-
-  // Synchronous DynamicAgent invocations route through chat(ChatRequest); delegating directly
-  // preserves provider overrides, request defaults, capabilities and single listener execution.
-  private record StopAwareChatModel(ChatModel delegate, AgentExecution execution) implements ChatModel {
-
-    @Override
-    public ChatResponse chat(ChatRequest chatRequest) {
-      execution.checkNotStopped();
-      ChatResponse response = delegate.chat(chatRequest);
-      execution.checkNotStopped();
-      return response;
-    }
-
-    @Override
-    public ChatRequestParameters defaultRequestParameters() {
-      return delegate.defaultRequestParameters();
-    }
-
-    @Override
-    public List<ChatModelListener> listeners() {
-      return delegate.listeners();
-    }
-
-    @Override
-    public ModelProvider provider() {
-      return delegate.provider();
-    }
-
-    @Override
-    public Set<Capability> supportedCapabilities() {
-      return delegate.supportedCapabilities();
-    }
   }
 }
