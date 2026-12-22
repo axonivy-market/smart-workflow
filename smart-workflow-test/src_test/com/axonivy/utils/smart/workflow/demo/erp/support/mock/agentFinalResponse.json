@@ -1,21 +1,27 @@
 {
-  "id": "chatcmpl-test-agent-final-001",
-  "object": "chat.completion",
-  "created": 1758263999,
+  "id": "resp_test15",
+  "object": "response",
+  "created_at": 1758263999,
+  "status": "completed",
   "model": "gpt-4.1-mini-2025-04-14",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "{\"aiResult\":\"Task has been created successfully for the Portal 404 error on Cockpit page. Please check the support task for details.\",\"ticket\":null}"
-      },
-      "finish_reason": "stop"
+      "id": "msg_test15",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "text": "{\"aiResult\":\"Task has been created successfully for the Portal 404 error on Cockpit page. Please check the support task for details.\",\"ticket\":null}"
+        }
+      ]
     }
   ],
   "usage": {
-    "prompt_tokens": 250,
-    "completion_tokens": 40,
+    "input_tokens": 250,
+    "output_tokens": 40,
     "total_tokens": 290
   }
 }

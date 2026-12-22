@@ -10,8 +10,8 @@ public class SupportToolChat {
   private final ResourceResponder responder = new ResourceResponder(SupportToolChat.class);
 
   public Response toolTest(JsonNode request) {
-    var messages = (ArrayNode) request.get("messages");
-    if (messages.size() >= 1) {
+    var input = (ArrayNode) request.get("input");
+    if (input.size() >= 1) {
       return responder.send("response1.json");
     }
     return Response.status(404).build();

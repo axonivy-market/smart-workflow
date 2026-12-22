@@ -42,26 +42,26 @@ public class TestSupportAgentToolsWithPlanning {
   }
 
   private Response toolTest(JsonNode request, ResourceResponder responder) {
-    var messages = (ArrayNode) request.get("messages");
-    if (messages.size() >= 1) {
-      var current = messages.get(messages.size() - 1);
+    var input = (ArrayNode) request.get("input");
+    if (input.size() >= 1) {
+      var current = input.get(input.size() - 1);
 
       if ("Help me, my computer is beeping, it started after opening AxonIvy Portal."
           .equals(current.toPrettyString())) {
         return responder.send("response1.json");
       }
 
-      if (messages.size() == 2 && "Instruction to follow:\\n- Don't fill information related to approval\\n[]\\n"
-          .equals(messages.get(0).get("content").toPrettyString())) {
+      if (input.size() == 2 && "Instruction to follow:\\n- Don't fill information related to approval\\n[]\\n"
+          .equals(input.get(0).get("content").toPrettyString())) {
         return responder.send("response2.json");
       }
 
-      if ("tool".equals(current.get("role").stringValue())
+      if ("function_call_output".equals(current.get("type").stringValue())
           && current.toPrettyString().contains("\\\"id\\\" : \\\"882bb24b848b4583aca8e7cc503e807d\\\"")) {
         return responder.send("response3.json");
       }
 
-      if ("user".equals(current.get("role").stringValue())
+      if ("user".equals(current.path("role").asString())
           && current.toPrettyString().contains("\\\"id\\\" : \\\"882bb24b848b4583aca8e7cc503e807d\\\"")) {
         return responder.send("response4.json");
       }

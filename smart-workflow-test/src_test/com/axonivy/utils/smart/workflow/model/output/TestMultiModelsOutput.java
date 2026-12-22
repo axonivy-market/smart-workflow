@@ -63,9 +63,9 @@ public class TestMultiModelsOutput {
   }
 
   private Response multiModel(JsonNode request, ResourceResponder responder) {
-    var messages = (ArrayNode) request.get("messages");
-    if (messages.size() == 2) {
-      if ("Only generate the genre field".equals(messages.get(0).get("content").asString())) {
+    var input = (ArrayNode) request.get("input");
+    if (input.size() == 2) {
+      if ("Only generate the genre field".equals(input.get(0).get("content").get(0).get("text").asString())) {
         return responder.send("response2.json");
       }
       return responder.send("response1.json");
