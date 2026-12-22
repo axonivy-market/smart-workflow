@@ -24,6 +24,7 @@ import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreaker
 import com.axonivy.utils.smart.workflow.guardrails.input.AiPromptInjectionInputGuardrail;
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
 import com.axonivy.utils.smart.workflow.model.dummy.DummyChatModelProvider;
+import com.axonivy.utils.smart.workflow.observability.customfields.CustomFieldTrackingListener;
 import com.axonivy.utils.smart.workflow.test.ExecutionLifecycleTestData;
 
 import ch.ivyteam.ivy.application.app.Application;
@@ -58,6 +59,7 @@ class TestAgentProgramExecution {
 
   @AfterEach
   void tearDown() {
+    DummyChatModelProvider.defineSetup(() -> {});
     DummyChatModelProvider.defineChatText(_ -> "Not implemented!");
   }
 
@@ -76,6 +78,28 @@ class TestAgentProgramExecution {
     noop.execute(null);
     noop.abort();
     assertThat(activeRuns()).isEmpty();
+  }
+
+  @Test
+  void stopDuringSetupLeavesCaseAndTasksUnmarked(BpmClient client, AppFixture fixture) {
+    fixture.var(CustomFieldTrackingListener.Var.ENABLED, "true");
+    DummyChatModelProvider.defineSetup(TestAgentProgramExecution::stopCurrentRun);
+    var calls = new AtomicInteger();
+    DummyChatModelProvider.defineChatText(_ -> {
+      calls.incrementAndGet();
+      return "unexpected";
+    });
+
+    var result = client.start().process(WORKFLOW).execute();
+
+    ExecutionLifecycleTestData data = result.data().last();
+    assertThat(data.getStoppedA()).isTrue();
+    assertThat(data.getStoppedB()).isTrue();
+    assertThat(calls.get()).isZero();
+    var workflowCase = result.workflow().activeCase();
+    assertThat(workflowCase.customFields().stringField(CustomFieldTrackingListener.AI_ASSISTED).get()).isEmpty();
+    assertThat(workflowCase.tasks().all()).isNotEmpty().allSatisfy(task ->
+        assertThat(task.customFields().stringField(CustomFieldTrackingListener.AI_ASSISTED).get()).isEmpty());
   }
 
   enum StopPoint { MODEL, FIRST_TOOL, NONE }

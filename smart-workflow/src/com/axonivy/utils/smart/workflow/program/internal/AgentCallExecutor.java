@@ -61,7 +61,6 @@ public class AgentCallExecutor {
       Ivy.log().info("Agent call was skipped, since there was no user query");
       return; // early abort; user is still testing with empty values
     }
-    execution.checkNotStopped();
 
     var structured = execute(Conf.OUTPUT, Class.class);
     var aiCtxt = AiServiceContext.create(DynamicAgent.class);
@@ -80,6 +79,7 @@ public class AgentCallExecutor {
     var agent = agentBuilder.build();
 
     List<Content> contents = human.userMessage(query.get().contents());
+    // agent.chat() fires listeners that mark the case and task as AI-assisted.
     execution.checkNotStopped();
     Object result = agent.chat(contents);
 
@@ -199,6 +199,7 @@ public class AgentCallExecutor {
       List<String> toolsDynamic) {
     ToolProvider ivyTools = new IvySubProcessToolsProvider().filtering(toolFilter);
     agentBuilder.toolProvider(request -> {
+      // agent.chat() resolves tools lazily after input guardrails have run.
       execution.checkNotStopped();
       List<AiServiceTool> all = new ArrayList<>(ivyTools.provideTools(request).aiServiceTools());
       all.addAll(SmartWorkflowToolsProvider.provideTools(toolFilter).aiServiceTools());
