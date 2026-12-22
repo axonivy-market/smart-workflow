@@ -42,16 +42,17 @@ public class TestOutputGuardrailProcess {
     String apiKeyExample = "sk-" + "1234567890abcdef1234567890abcdef";
     String body = """
         {
-          "id": "chatcmpl-test",
-          "object": "chat.completion",
-          "created": 1773582770,
+          "id": "resp_test",
+          "object": "response",
+          "created_at": 1773582770,
+          "status": "completed",
           "model": "gpt-4.1-mini",
-          "choices": [{
-            "index": 0,
-            "message": {"role": "assistant", "content": "Example API key: %s"},
-            "finish_reason": "stop"
+          "output": [{
+            "type": "message",
+            "role": "assistant",
+            "content": [{"type": "output_text", "text": "Example API key: %s"}]
           }],
-          "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20}
+          "usage": {"input_tokens": 10, "output_tokens": 10, "total_tokens": 20}
         }
         """.formatted(apiKeyExample);
     return Response.ok().entity(body).build();

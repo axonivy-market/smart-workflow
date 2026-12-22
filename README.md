@@ -31,6 +31,7 @@ Running agents safely, and knowing what they did.
 | [Guardrails](doc/user/guardrails.md) | Prompt-injection defence, sensitive-data blocking, and PII masking |
 | [Circuit Breaker](doc/user/circuit-breaker.md) | The application-wide switch that stops all AI calls |
 | [Observability](doc/user/observability.md) | Arize Phoenix tracing, Ivy conversation history, and AI-assisted custom fields |
+| [Migration](doc/user/migration.md) | What changes when you upgrade, and what to change in your application |
 
 ## Reference
 

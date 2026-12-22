@@ -33,10 +33,9 @@ class TestOpenAiReasoningEffort {
 
   @ParameterizedTest(name = "{0} {1}")
   @CsvSource({
-      "gpt-5, LOW", "gpt-5, MEDIUM", "gpt-5, HIGH",
       "gpt-5.1, LOW", "gpt-5.1, MEDIUM", "gpt-5.1, HIGH",
-      "o3, LOW", "o3, MEDIUM", "o3, HIGH",
-      "gpt-5-pro, HIGH"})
+      "gpt-6-luna, LOW", "gpt-6-luna, MEDIUM", "gpt-6-luna, HIGH",
+      "gpt-6.3-astra, LOW", "gpt-6.3-astra, MEDIUM", "gpt-6.3-astra, HIGH"})
   void sentAsIs(String model, ReasoningEffort effort) {
     assertThat(resolver.resolve(model, effort)).contains(effort.getText());
     assertThat(log.warnings()).isEmpty();
@@ -50,19 +49,23 @@ class TestOpenAiReasoningEffort {
     assertThat(log.warnings()).isEmpty();
   }
 
-  @ParameterizedTest(name = "{0} {1} -> {2}")
-  @CsvSource({
-      "gpt-5, NONE, minimal", "gpt-5-2025-08-07, NONE, minimal", "gpt-5-mini, NONE, minimal",
-      "gpt-5-nano, NONE, minimal",
-      "o3, NONE, low", "o4-mini, NONE, low",
-      "gpt-5-pro, NONE, high", "gpt-5-pro, LOW, high", "gpt-5-pro, MEDIUM, high"})
-  void fallback(String model, ReasoningEffort effort, String expected) {
-    assertThat(resolver.resolve(model, effort)).contains(expected);
-    assertThat(log.warnings()).containsExactly(Message.FALLBACK.formatted(model, effort, expected));
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"})
+  void none_fallback(String model) {
+    assertThat(resolver.resolve(model, ReasoningEffort.NONE)).contains("low");
+    assertThat(log.warnings()).containsExactly(Message.FALLBACK.formatted(model, ReasoningEffort.NONE, "low"));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"gpt-3.5-turbo", "gpt-4", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14"})
+  @ValueSource(strings = {"gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5-pro", "o1", "o3", "o3-mini", "o4-mini",
+      "gpt-3.5-turbo", "gpt-4", "gpt-4-turbo", "gpt-4.1-nano"})
+  void shutDown_unknown(String model) {
+    assertThat(resolver.isKnownReasoningModel(model)).isFalse();
+    assertThat(resolver.isKnownNonReasoningModel(model)).isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14"})
   void noReasoning(String model) {
     for (var effort : ReasoningEffort.values()) {
       assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
@@ -74,7 +77,7 @@ class TestOpenAiReasoningEffort {
   }
 
   @ParameterizedTest(name = "{0} {1} -> {2}")
-  @CsvSource({"gpt-6-astra, NONE, low", "gpt-6-astra, HIGH, high"})
+  @CsvSource({"gpt-7, NONE, low", "gpt-7, HIGH, high", "gpt-5, NONE, low"})
   void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
     assertThat(resolver.resolve(model, effort)).contains(expected);
     assertThat(log.warnings())
@@ -83,7 +86,7 @@ class TestOpenAiReasoningEffort {
 
   @Test
   void notSet() {
-    assertThat(resolver.resolve("gpt-5", null)).isEmpty();
+    assertThat(resolver.resolve("gpt-5.5", null)).isEmpty();
     assertThat(resolver.resolve("unknown", null)).isEmpty();
     assertThat(log.warnings()).isEmpty();
   }
@@ -140,7 +143,7 @@ class TestOpenAiReasoningEffort {
 
   @Test
   void request_unknownModel() {
-    var request = request("gpt-6-astra", ReasoningEffort.NONE);
+    var request = request("gpt-7", ReasoningEffort.NONE);
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
     assertThat(request.maxOutputTokens()).isEqualTo(512);
