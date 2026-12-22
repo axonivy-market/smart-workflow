@@ -33,7 +33,8 @@ class TestAgentReasoningEffort {
     MockOpenAI.defineChat(chat -> {
       request = chat;
       return Response.ok(MockOpenAI.json("""
-        { "choices": [ { "message": { "role": "assistant", "content": "done" }, "finish_reason": "stop" } ] }
+        { "status": "completed", "output": [ { "type": "message", "role": "assistant",
+          "content": [ { "type": "output_text", "text": "done" } ] } ] }
         """)).build();
     });
   }
@@ -41,12 +42,29 @@ class TestAgentReasoningEffort {
   @Test
   void reasoningEffort_isSentToModel(BpmClient client) {
     client.start().process(REASONING_EFFORT).execute();
-    assertThat(request.get("reasoning_effort").asString()).isEqualTo("low");
+    assertThat(request.get("reasoning").get("effort").asString()).isEqualTo("low");
+    assertThat(request.get("store").asBoolean())
+        .as("OpenAI returns the reasoning encrypted, as it stores nothing")
+        .isFalse();
+    assertThat(request.has("temperature"))
+        .as("models do not support a temperature while they reason")
+        .isFalse();
   }
 
   @Test
   void notSet_sendsNone(BpmClient client) {
     client.start().process(NOT_SET).execute();
-    assertThat(request.has("reasoning_effort")).isFalse();
+    assertThat(request.has("reasoning")).isFalse();
+  }
+
+  @Test
+  void noReasoningModel_sendsTemperature(BpmClient client, AppFixture fixture) {
+    fixture.var(OpenAiConf.DEFAULT_MODEL, "gpt-4.1-mini");
+    client.start().process(NOT_SET).execute();
+    assertThat(request.has("reasoning")).isFalse();
+    assertThat(request.has("include"))
+        .as("models without reasoning reject encrypted reasoning")
+        .isFalse();
+    assertThat(request.get("temperature").asDouble()).isEqualTo(0.0);
   }
 }

@@ -21,7 +21,7 @@ Taken from each provider's `DefaultModel` enum in `variables.yaml`. A name outsi
 
 | Provider | Models |
 | --- | --- |
-| **OpenAI** | `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `gpt-5` |
+| **OpenAI** | `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-luna`, `gpt-6-sol`, `gpt-6-astra`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, `gpt-5.2`. Deprecated: `gpt-5.1` until 1 April 2027; `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini` until 14 January 2027 |
 | **Azure OpenAI** | Any deployment in your resource; capability follows the deployment's underlying model, not its name |
 | **Gemini** | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-exp`, `gemini-1.5-pro`, `gemini-1.5-flash` |
 | **Anthropic** | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0` |
@@ -78,13 +78,13 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
 | **Ollama** | `think` | `false` | `true` | `true` | `true` |
 
-- **Models that cannot stop reasoning** — such as `gpt-5`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
+- **Models that cannot stop reasoning** — such as `gpt-6.2-sol`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
 - **Models that do not take the setting** ignore it. A warning is logged.
 - Except for Ollama, **unknown models** get it like the latest known models, with `None` sent as `Low`. A warning is logged.
 
 Reasoning changes other settings of the same request:
 
-**OpenAI** — `Temperature` is not sent while the model reasons. From `gpt-5.6` on, models accept tools and reasoning together only through the Responses API, which Smart Workflow does not use. Choose `None` for agents with tools where the model supports it.
+**OpenAI** — `Temperature` is sent to models without reasoning, and to reasoning models only with reasoning effort `None`. Without a reasoning effort, a reasoning model uses its own default: `medium` for `gpt-6-luna`. Smart Workflow uses the Responses API, so agents with tools work with every reasoning effort.
 
 **Ollama** — you can pull any model, so `think` is sent for every model. A model that cannot think fails with `does not support thinking`. Leave the setting empty for it. `gpt-oss` always thinks and ignores the setting, because Ollama accepts only the levels `low`, `medium` and `high` for it.
 

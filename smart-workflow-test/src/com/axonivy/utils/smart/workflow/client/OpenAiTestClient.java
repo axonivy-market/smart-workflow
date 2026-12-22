@@ -5,7 +5,7 @@ import java.util.Map;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector;
 
 import ch.ivyteam.ivy.environment.Ivy;
-import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
 
 public class OpenAiTestClient {
 
@@ -13,7 +13,7 @@ public class OpenAiTestClient {
     return Ivy.rest().client("mockClient").getUri().toASCIIString() + "/" + test;
   }
 
-  public static OpenAiChatModel aiMock() {
+  public static OpenAiResponsesChatModel aiMock() {
     return OpenAiServiceConnector
         .buildOpenAiModel()
         .customHeaders(Map.of("X-Requested-By", "ivy"))

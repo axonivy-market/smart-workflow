@@ -1,21 +1,27 @@
 {
-  "id": "chatcmpl-supplier-dup-001",
-  "object": "chat.completion",
-  "created": 1758263999,
+  "id": "resp_test2",
+  "object": "response",
+  "created_at": 1758263999,
+  "status": "completed",
   "model": "gpt-4.1-2025-04-14",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "{\"feedback\":\"No duplicate suppliers found.\",\"isSupplierExisting\":false,\"matchScore\":0,\"suppliers\":[]}"
-      },
-      "finish_reason": "stop"
+      "id": "msg_test2",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "text": "{\"feedback\":\"No duplicate suppliers found.\",\"isSupplierExisting\":false,\"matchScore\":0,\"suppliers\":[]}"
+        }
+      ]
     }
   ],
   "usage": {
-    "prompt_tokens": 120,
-    "completion_tokens": 30,
+    "input_tokens": 120,
+    "output_tokens": 30,
     "total_tokens": 150
   }
 }
