@@ -1,12 +1,10 @@
 package com.axonivy.utils.smart.workflow.client;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,23 +14,26 @@ import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
+import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.HttpCancellationFeature.ApacheExecBridge;
 import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution;
 import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution.StopCause;
 import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClient;
+import com.azure.core.http.HttpHeaderName;
 import com.azure.core.util.Context;
-import com.sun.net.httpserver.HttpServer;
 
 import ch.ivyteam.ivy.environment.Ivy;
-import ch.ivyteam.ivy.environment.IvyTest;
+import ch.ivyteam.test.RestResourceTest;
 import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.http.client.HttpMethod;
 import dev.langchain4j.http.client.HttpRequest;
 import jakarta.ws.rs.ProcessingException;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
-@IvyTest
+@RestResourceTest
 class TestHttpCancellationFeature {
 
   @Test
@@ -49,13 +50,14 @@ class TestHttpCancellationFeature {
     var client = new SmartHttpClient(target);
     int filters = target.getConfiguration().getInstances().size();
     var azure = new SmartAzureHttpClient(target);
-    var server = startEchoServer();
     try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-      String base = "http://127.0.0.1:" + server.getAddress().getPort();
-      Function<String, String> openAiPost = path -> client.execute(HttpRequest.builder()
-          .url(base + path).method(HttpMethod.POST).body("{}").build()).body();
+      String base = MockOpenAI.echoBaseUrl();
+      Function<String, String> openAiPost = path -> client.execute(mockPost(base + path)).body();
       Function<String, String> azurePost = path -> azure.sendSync(new com.azure.core.http.HttpRequest(
-          com.azure.core.http.HttpMethod.POST, base + path).setBody("{}"), Context.NONE).getBodyAsString().block();
+          com.azure.core.http.HttpMethod.POST, base + path)
+              .setHeader(HttpHeaderName.fromString("X-Requested-By"), "ivy")
+              .setBody("{}"),
+          Context.NONE).getBodyAsString().block();
 
       for (var post : List.of(openAiPost, azurePost)) {
         assertThat(post.apply("/one?a=1")).isEqualTo("/one?a=1");
@@ -71,56 +73,44 @@ class TestHttpCancellationFeature {
         request.get(5, SECONDS);
       }
       assertThat(target.getConfiguration().getInstances()).hasSize(filters);
-    } finally {
-      server.stop(0);
     }
   }
 
   @Test
-  void failedAndNestedReadsReleaseOnlyTheirOwnHandles() throws Exception {
+  void failedAndNestedReadsReleaseOnlyTheirOwnHandles() {
     var target = Ivy.rest().client("langChain");
     var client = new SmartHttpClient(target);
-    var server = startEchoServer();
-    try {
-      String base = "http://127.0.0.1:" + server.getAddress().getPort();
-      var run = AgentExecution.forApplication(1, "Read failure");
-      AgentExecutionRegistry.runBound(run, () -> {
-        assertThatThrownBy(() -> client.execute(HttpRequest.builder().url(base + "/limit")
-            .method(HttpMethod.POST).addHeader("X-Route-Tag", "limited")
-            .addHeader("Content-Type", "text/plain").body("hello").build()))
-            .isInstanceOfSatisfying(HttpException.class, ex -> assertThat(ex.statusCode()).isEqualTo(429));
-        assertThat(run.activeResourceCount()).isZero();
-
-        assertThatThrownBy(() -> HttpCancellationFeature.execute(target, URI.create(base + "/failure"),
-            builder -> builder.get(), _ -> {
-              assertThat(run.activeResourceCount()).isOne();
-              assertThat(client.execute(HttpRequest.builder().url(base + "/nested")
-                  .method(HttpMethod.POST).body("{}").build()).body()).isEqualTo("/nested");
-              assertThat(run.activeResourceCount()).isOne();
-              throw new IllegalStateException("cannot read body");
-            })).hasMessage("cannot read body");
-        assertThat(run.activeResourceCount()).isZero();
-      });
-    } finally {
-      server.stop(0);
-    }
-  }
-
-  private static HttpServer startEchoServer() throws IOException {
-    var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-    server.createContext("/", exchange -> {
-      try (exchange) {
-        exchange.getRequestBody().readAllBytes();
-        var body = exchange.getRequestURI().toString().getBytes(UTF_8);
-        var headers = exchange.getRequestHeaders();
-        boolean limited = "limited".equals(headers.getFirst("X-Route-Tag"))
-            && headers.getFirst("Content-Type").startsWith("text/plain");
-        exchange.sendResponseHeaders(limited ? 429 : 200, body.length);
-        exchange.getResponseBody().write(body);
-      }
+    // Verifies custom header + non-JSON Content-Type forwarding and handle release on HTTP 429.
+    MockOpenAI.defineHttp((headers, body) -> {
+      boolean valid = "limited".equals(headers.getHeaderString("X-Route-Tag"))
+          && MediaType.TEXT_PLAIN_TYPE.isCompatible(headers.getMediaType())
+          && "hello".equals(body);
+      return Response.status(valid ? 429 : 400).entity("rate limited").build();
     });
-    server.start();
-    return server;
+    String echoBase = MockOpenAI.echoBaseUrl();
+    var run = AgentExecution.forApplication(1, "Read failure");
+
+    AgentExecutionRegistry.runBound(run, () -> {
+      assertThatThrownBy(() -> client.execute(HttpRequest.builder()
+          .url(OpenAiTestClient.localMockApiUrl("http"))
+          .method(HttpMethod.POST)
+          .addHeader("X-Requested-By", "ivy")
+          .addHeader("X-Route-Tag", "limited")
+          .addHeader("Content-Type", "text/plain")
+          .body("hello")
+          .build()))
+          .isInstanceOfSatisfying(HttpException.class, ex -> assertThat(ex.statusCode()).isEqualTo(429));
+      assertThat(run.activeResourceCount()).isZero();
+
+      assertThatThrownBy(() -> HttpCancellationFeature.execute(target, URI.create(echoBase + "/failure"),
+          builder -> builder.get(), _ -> {
+            assertThat(run.activeResourceCount()).isOne();
+            assertThat(client.execute(mockPost(echoBase + "/nested")).body()).isEqualTo("/nested");
+            assertThat(run.activeResourceCount()).isOne();
+            throw new IllegalStateException("cannot read body");
+          })).hasMessage("cannot read body");
+      assertThat(run.activeResourceCount()).isZero();
+    });
   }
 
   @Test
@@ -144,5 +134,14 @@ class TestHttpCancellationFeature {
         assertThat(HttpCancellationFeature.unwrap(ordinary))
             .isInstanceOf(CircuitBreakerOpenException.class)
             .hasMessage("breaker"));
+  }
+
+  private static HttpRequest mockPost(String url) {
+    return HttpRequest.builder()
+        .url(url)
+        .method(HttpMethod.POST)
+        .addHeader("X-Requested-By", "ivy")
+        .body("{}")
+        .build();
   }
 }
