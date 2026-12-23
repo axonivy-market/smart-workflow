@@ -74,17 +74,14 @@ Enable the Runtime Log at filter level `Trace`, invoke the process against a liv
 {
   "id": "tool-demo-1",
   "model": "gpt-4o-mini",
-  "choices": [{
-    "message": {
-      "role": "assistant",
-      "content": null,
-      "tool_calls": [{ "id": "call_tax001", "type": "function",
-        "function": { "name": "calculateTax", "arguments": "{\"invoiceNumber\":\"INV-2024-042\", ...}" }
-      }]
-    },
-    "finish_reason": "tool_calls"
+  "status": "completed",
+  "output": [{
+    "type": "function_call",
+    "call_id": "call_tax001",
+    "name": "calculateTax",
+    "arguments": "{\"invoiceNumber\":\"INV-2024-042\", ...}"
   }],
-  "usage": { "prompt_tokens": 500, "completion_tokens": 100, "total_tokens": 600 }
+  "usage": { "input_tokens": 500, "output_tokens": 100, "total_tokens": 600 }
 }
 ```
 
@@ -107,8 +104,8 @@ class TestToolDemo {
   }
 
   private Response respond(JsonNode request, ResourceResponder responder) {
-    var messages = (ArrayNode) request.get("messages");
-    return messages.size() <= 2
+    var input = (ArrayNode) request.get("input");
+    return input.size() <= 2
         ? responder.send("response1.json")  // first turn: tool-call request
         : responder.send("response2.json"); // second turn: final answer
   }
@@ -132,6 +129,10 @@ LoggerAccess log = new LoggerAccess(LoggingHttpClient.class.getName());
 @Test
 void httpCallIsLogged(BpmClient client) {
   // ... trigger action
-  assertThat(log.infos()).anyMatch(line -> line.contains("POST /v1/chat/completions"));
+  assertThat(log.infos()).anyMatch(line -> line.contains("/v1/responses"));
 }
 ```
+
+## Caveats
+
+- Reuse `@RestResourceTest`, `MockOpenAI`, and the shared responders for HTTP endpoints. Extend the shared mock when needed; start a custom server only for transport behavior such as partial bodies, disconnects, stalls, or cancellation.

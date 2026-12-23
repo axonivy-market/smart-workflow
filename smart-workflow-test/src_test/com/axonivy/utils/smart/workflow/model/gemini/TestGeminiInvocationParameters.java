@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import com.axonivy.utils.smart.workflow.model.gemini.GeminiModelProvider.InvocationParams;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
@@ -41,8 +42,7 @@ class TestGeminiInvocationParameters {
     assertThat(params).containsExactly(entry(InvocationParams.THINKING_BUDGET, 128));
     assertThat(log.warnings())
         .as("only setup warns about the fallback, not the trace")
-        .containsExactly("Model 'gemini-2.5-pro' does not support reasoning effort NONE. "
-            + "Using a budget of 128 tokens instead.");
+        .containsExactly(Message.FALLBACK.formatted("gemini-2.5-pro", ReasoningEffort.NONE, "a budget of 128 tokens"));
   }
 
   @Test

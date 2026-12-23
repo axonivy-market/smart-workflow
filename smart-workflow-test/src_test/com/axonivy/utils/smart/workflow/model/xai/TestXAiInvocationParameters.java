@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 import com.axonivy.utils.smart.workflow.model.xai.XAiModelProvider.InvocationParams;
 
 import ch.ivyteam.ivy.environment.IvyTest;
@@ -36,12 +37,17 @@ class TestXAiInvocationParameters {
   }
 
   @Test
-  void unknownModel_warnsOnce() {
+  void noEffort_warnsOnce() {
     assertThat(invocationParameters("grok-4.20-reasoning", ReasoningEffort.HIGH)).isEmpty();
     assertThat(log.warnings())
         .as("only setup warns, not the trace")
-        .containsExactly(
-            "Model 'grok-4.20-reasoning' is unknown, so reasoning effort HIGH is not sent.");
+        .containsExactly(Message.UNSUPPORTED.formatted(ReasoningEffort.HIGH, "model 'grok-4.20-reasoning'"));
+  }
+
+  @Test
+  void unknownModel_recordsWhatIsSent() {
+    var params = invocationParameters("grok-5", ReasoningEffort.NONE);
+    assertThat(params).containsExactly(entry(InvocationParams.REASONING_EFFORT, "low"));
   }
 
   @Test

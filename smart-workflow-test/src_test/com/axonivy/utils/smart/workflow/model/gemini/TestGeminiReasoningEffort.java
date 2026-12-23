@@ -12,7 +12,10 @@ import com.axonivy.utils.smart.workflow.model.gemini.internal.GeminiReasoningEff
 import com.axonivy.utils.smart.workflow.model.gemini.internal.GeminiServiceConnector;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 
+import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
 import dev.langchain4j.model.googleai.GeminiThinkingConfig;
@@ -43,29 +46,49 @@ class TestGeminiReasoningEffort {
   @Test
   void budget_proCanNotStopThinking() {
     assertThat(resolver.resolve("gemini-2.5-pro", ReasoningEffort.NONE)).contains(thinkingBudget(128));
-    assertThat(log.warnings()).containsExactly("Model 'gemini-2.5-pro' does not support reasoning effort NONE. "
-        + "Using a budget of 128 tokens instead.");
+    assertThat(log.warnings())
+        .containsExactly(Message.FALLBACK.formatted("gemini-2.5-pro", ReasoningEffort.NONE, "a budget of 128 tokens"));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"gemini-2.0-flash", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash",
-      "gemini-3.6-flash", "unknown"})
-  void unknown(String model) {
+  @ValueSource(strings = {"gemini-2.0-flash", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash"})
+  void noThinking(String model) {
     assertThat(resolver.resolve(model, ReasoningEffort.HIGH)).isEmpty();
-    assertThat(log.warnings()).containsExactly(
-        "Model '" + model + "' is unknown, so reasoning effort HIGH is not sent.");
+    assertThat(log.warnings())
+        .containsExactly(Message.UNSUPPORTED.formatted(ReasoningEffort.HIGH, "model '" + model + "'"));
   }
 
   @Test
-  void unknown_none() {
+  void noThinking_none() {
     assertThat(resolver.resolve("gemini-2.0-flash", ReasoningEffort.NONE)).isEmpty();
-    assertThat(log.warnings()).containsExactly(
-        "Model 'gemini-2.0-flash' is unknown, so reasoning effort NONE is not sent.");
+    assertThat(log.warnings()).isEmpty();
+  }
+
+  @ParameterizedTest(name = "{0} {1} -> {2}")
+  @CsvSource({"gemini-3.6-flash, NONE, 1024", "gemini-3.6-flash, HIGH, 24576"})
+  void unknownModel_likeLatestModels(String model, ReasoningEffort effort, int expected) {
+    assertThat(resolver.resolve(model, effort)).contains(thinkingBudget(expected));
+    assertThat(GeminiReasoningEffortResolver.budget(model, effort))
+        .as("the trace records what is sent")
+        .contains(expected);
+    var sent = effort == ReasoningEffort.NONE ? ReasoningEffort.LOW : effort;
+    assertThat(log.warnings()).containsExactly(Message.UNKNOWN_MODEL.formatted(model, effort, sent));
   }
 
   @Test
   void notSet() {
     assertThat(resolver.resolve("gemini-2.5-flash", null)).isEmpty();
+  }
+
+  @Test
+  void disabled(AppFixture fixture) {
+    fixture.var(ReasoningEffortResolver.ENABLED, "false");
+    assertThat(resolver.resolve("gemini-2.5-flash", ReasoningEffort.HIGH)).isEmpty();
+    assertThat(resolver.resolve("unknown", ReasoningEffort.HIGH)).isEmpty();
+    assertThat(GeminiReasoningEffortResolver.budget("gemini-2.5-flash", ReasoningEffort.HIGH))
+        .as("the trace records nothing, as nothing is sent")
+        .isEmpty();
+    assertThat(log.warnings()).isEmpty();
   }
 
   @Test

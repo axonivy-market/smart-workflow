@@ -15,10 +15,13 @@ import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiReasoningEff
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffortResolver.Message;
 
+import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.test.log.LoggerAccess;
-import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
+import dev.langchain4j.model.openai.OpenAiResponsesChatRequestParameters;
 
 @IvyTest
 class TestOpenAiReasoningEffort {
@@ -30,10 +33,9 @@ class TestOpenAiReasoningEffort {
 
   @ParameterizedTest(name = "{0} {1}")
   @CsvSource({
-      "gpt-5, LOW", "gpt-5, MEDIUM", "gpt-5, HIGH",
       "gpt-5.1, LOW", "gpt-5.1, MEDIUM", "gpt-5.1, HIGH",
-      "o3, LOW", "o3, MEDIUM", "o3, HIGH",
-      "gpt-5-pro, HIGH"})
+      "gpt-6-luna, LOW", "gpt-6-luna, MEDIUM", "gpt-6-luna, HIGH",
+      "gpt-6.3-astra, LOW", "gpt-6.3-astra, MEDIUM", "gpt-6.3-astra, HIGH"})
   void sentAsIs(String model, ReasoningEffort effort) {
     assertThat(resolver.resolve(model, effort)).contains(effort.getText());
     assertThat(log.warnings()).isEmpty();
@@ -47,34 +49,55 @@ class TestOpenAiReasoningEffort {
     assertThat(log.warnings()).isEmpty();
   }
 
-  @ParameterizedTest(name = "{0} {1} -> {2}")
-  @CsvSource({
-      "gpt-5, NONE, minimal", "gpt-5-2025-08-07, NONE, minimal", "gpt-5-mini, NONE, minimal",
-      "gpt-5-nano, NONE, minimal",
-      "o3, NONE, low", "o4-mini, NONE, low",
-      "gpt-5-pro, NONE, high", "gpt-5-pro, LOW, high", "gpt-5-pro, MEDIUM, high"})
-  void fallback(String model, ReasoningEffort effort, String expected) {
-    assertThat(resolver.resolve(model, effort)).contains(expected);
-    assertThat(log.warnings()).containsExactly(
-        "Model '" + model + "' does not support reasoning effort " + effort + ". Using " + expected + " instead.");
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra"})
+  void none_fallback(String model) {
+    assertThat(resolver.resolve(model, ReasoningEffort.NONE)).contains("low");
+    assertThat(log.warnings()).containsExactly(Message.FALLBACK.formatted(model, ReasoningEffort.NONE, "low"));
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"gpt-3.5-turbo", "gpt-4", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14",
-      "gpt-6-astra", "gpt-6.1-sol", "gpt-6.2-sol", "unknown"})
-  void unknownModel(String model) {
+  @ValueSource(strings = {"gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5-pro", "o1", "o3", "o3-mini", "o4-mini",
+      "gpt-3.5-turbo", "gpt-4", "gpt-4-turbo", "gpt-4.1-nano"})
+  void shutDown_unknown(String model) {
+    assertThat(resolver.isKnownReasoningModel(model)).isFalse();
+    assertThat(resolver.isKnownNonReasoningModel(model)).isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini-2025-04-14"})
+  void noReasoning(String model) {
     for (var effort : ReasoningEffort.values()) {
       assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
     }
-    assertThat(log.warnings()).containsExactlyElementsOf(Stream.of(ReasoningEffort.values())
-        .map(effort -> "Model '" + model + "' is unknown, so reasoning effort " + effort + " is not sent.")
-        .toList());
+    assertThat(log.warnings()).containsExactlyElementsOf(
+        Stream.of(ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH)
+            .map(effort -> Message.UNSUPPORTED.formatted(effort, "model '" + model + "'"))
+            .toList());
+  }
+
+  @ParameterizedTest(name = "{0} {1} -> {2}")
+  @CsvSource({"gpt-7, NONE, low", "gpt-7, HIGH, high", "gpt-5, NONE, low"})
+  void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
+    assertThat(resolver.resolve(model, effort)).contains(expected);
+    assertThat(log.warnings())
+        .containsExactly(Message.UNKNOWN_MODEL.formatted(model, effort, expected.toUpperCase()));
   }
 
   @Test
   void notSet() {
-    assertThat(resolver.resolve("gpt-5", null)).isEmpty();
+    assertThat(resolver.resolve("gpt-5.5", null)).isEmpty();
     assertThat(resolver.resolve("unknown", null)).isEmpty();
+    assertThat(log.warnings()).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"gpt-5.1", "gpt-4.1", "unknown"})
+  void disabled(String model, AppFixture fixture) {
+    fixture.var(ReasoningEffortResolver.ENABLED, "false");
+    for (var effort : ReasoningEffort.values()) {
+      assertThat(resolver.resolve(model, effort)).as(effort.name()).isEmpty();
+    }
     assertThat(log.warnings()).isEmpty();
   }
 
@@ -83,39 +106,62 @@ class TestOpenAiReasoningEffort {
     var request = request("gpt-5.1", ReasoningEffort.LOW);
     assertThat(request.reasoningEffort()).isEqualTo("low");
     assertThat(request.temperature()).isNull();
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
+    assertThat(request.store())
+        .as("OpenAI returns the reasoning encrypted, as it stores nothing")
+        .isFalse();
   }
 
   @Test
   void request_none() {
     var request = request("gpt-5.1", ReasoningEffort.NONE);
     assertThat(request.reasoningEffort()).isEqualTo("none");
-    assertThat(request.temperature()).isEqualTo(1.0);
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.temperature()).isEqualTo(0.5);
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
   }
 
   @Test
   void request_notSet() {
     var request = request("gpt-5.1", null);
     assertThat(request.reasoningEffort()).isNull();
-    assertThat(request.maxOutputTokens()).isNull();
-    assertThat(request.maxCompletionTokens()).isEqualTo(512);
+    assertThat(request.temperature()).isNull();
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
   }
 
   @ParameterizedTest
   @EnumSource(ReasoningEffort.class)
-  void request_unknownModel(ReasoningEffort effort) {
+  void request_noReasoning(ReasoningEffort effort) {
     var request = request("gpt-4.1-mini", effort);
     assertThat(request).isEqualTo(request("gpt-4.1-mini", null));
     assertThat(request.reasoningEffort()).isNull();
     assertThat(request.temperature()).isEqualTo(0.5);
     assertThat(request.maxOutputTokens()).isEqualTo(512);
+    assertThat(request.include())
+        .as("models without reasoning reject encrypted reasoning")
+        .isEmpty();
   }
 
-  private static OpenAiChatRequestParameters request(String model, ReasoningEffort effort) {
-    return OpenAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
+  @Test
+  void request_unknownModel() {
+    var request = request("gpt-7", ReasoningEffort.NONE);
+    assertThat(request.reasoningEffort()).isEqualTo("low");
+    assertThat(request.temperature()).isNull();
+    assertThat(request.maxOutputTokens()).isEqualTo(512);
+    assertThat(request.include())
+        .as("an unknown model may not reason, and then rejects encrypted reasoning")
+        .isEmpty();
+  }
+
+  @Test
+  void request_disabled(AppFixture fixture) {
+    fixture.var(ReasoningEffortResolver.ENABLED, "false");
+    var request = request("gpt-5.1", ReasoningEffort.NONE);
+    assertThat(request).isEqualTo(request("gpt-5.1", null));
+    assertThat(request.reasoningEffort()).isNull();
+  }
+
+  private static OpenAiResponsesChatRequestParameters request(String model, ReasoningEffort effort) {
+    return (OpenAiResponsesChatRequestParameters) OpenAiServiceConnector.buildOpenAiModel(ModelOptions.builder()
         .modelName(model)
         .temperature(0.5)
         .maxOutputTokens(512)

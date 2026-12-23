@@ -1,21 +1,27 @@
 {
-  "id": "chatcmpl-test-tool-003",
-  "object": "chat.completion",
-  "created": 1758263999,
+  "id": "resp_test19",
+  "object": "response",
+  "created_at": 1758263999,
+  "status": "completed",
   "model": "gpt-4.1-mini-2025-04-14",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "Task has been created successfully for the support team to investigate the 404 error on the Cockpit page."
-      },
-      "finish_reason": "stop"
+      "id": "msg_test19",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "text": "Task has been created successfully for the support team to investigate the 404 error on the Cockpit page."
+        }
+      ]
     }
   ],
   "usage": {
-    "prompt_tokens": 300,
-    "completion_tokens": 30,
+    "input_tokens": 300,
+    "output_tokens": 30,
     "total_tokens": 330
   }
 }
