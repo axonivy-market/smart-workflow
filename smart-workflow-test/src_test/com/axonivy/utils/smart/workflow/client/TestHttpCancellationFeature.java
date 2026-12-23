@@ -1,16 +1,10 @@
 package com.axonivy.utils.smart.workflow.client;
 
-import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,9 +14,7 @@ import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution;
 import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution.StopCause;
 import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
-import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClient;
-import com.azure.core.http.HttpHeaderName;
-import com.azure.core.util.Context;
+import com.axonivy.utils.smart.workflow.support.HttpClientTestSupport;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.test.RestResourceTest;
@@ -45,35 +37,15 @@ class TestHttpCancellationFeature {
   }
 
   @Test
-  void reusedTargetRoutesBothClientsWithoutAccumulatingFilters() throws Exception {
+  void reusedTargetRoutesConcurrentRequestsWithoutAccumulatingFilters() throws Exception {
     var target = Ivy.rest().client("langChain");
-    var client = new SmartHttpClient(target);
+    var firstClient = new SmartHttpClient(target);
     int filters = target.getConfiguration().getInstances().size();
-    var azure = new SmartAzureHttpClient(target);
-    try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-      String base = MockOpenAI.echoBaseUrl();
-      Function<String, String> openAiPost = path -> client.execute(mockPost(base + path)).body();
-      Function<String, String> azurePost = path -> azure.sendSync(new com.azure.core.http.HttpRequest(
-          com.azure.core.http.HttpMethod.POST, base + path)
-              .setHeader(HttpHeaderName.fromString("X-Requested-By"), "ivy")
-              .setBody("{}"),
-          Context.NONE).getBodyAsString().block();
-
-      for (var post : List.of(openAiPost, azurePost)) {
-        assertThat(post.apply("/one?a=1")).isEqualTo("/one?a=1");
-        assertThat(post.apply("/two?b=2")).isEqualTo("/two?b=2");
-      }
-      var requests = new ArrayList<Future<?>>();
-      for (int i = 0; i < 16; i++) {
-        String path = "/route?index=" + i;
-        var post = i % 2 == 0 ? openAiPost : azurePost;
-        requests.add(pool.submit(() -> assertThat(post.apply(path)).isEqualTo(path)));
-      }
-      for (var request : requests) {
-        request.get(5, SECONDS);
-      }
-      assertThat(target.getConfiguration().getInstances()).hasSize(filters);
-    }
+    var secondClient = new SmartHttpClient(target);
+    HttpClientTestSupport.verifyConcurrentRouting(
+        url -> firstClient.execute(mockPost(url)).body(),
+        url -> secondClient.execute(mockPost(url)).body());
+    assertThat(target.getConfiguration().getInstances()).hasSize(filters);
   }
 
   @Test
