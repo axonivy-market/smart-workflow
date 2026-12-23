@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +17,7 @@ import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistr
 import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
 import com.axonivy.utils.smart.workflow.support.HttpClientTestSupport;
 
+import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.test.RestResourceTest;
 import dev.langchain4j.exception.HttpException;
@@ -83,6 +85,43 @@ class TestHttpCancellationFeature {
           })).hasMessage("cannot read body");
       assertThat(run.activeResourceCount()).isZero();
     });
+  }
+
+  @Test
+  void missingCancellationFeatureRejectsAgentRequestBeforeDispatch() {
+    var calls = new AtomicInteger();
+    MockOpenAI.defineChat(_ -> {
+      calls.incrementAndGet();
+      return Response.ok().entity("{}").build();
+    });
+    var client = new SmartHttpClient(Ivy.rest().client("mockClient"));
+    String url = OpenAiTestClient.localMockApiUrl("blocked") + "/chat/completions";
+    var run = AgentExecution.forApplication(Application.current().id(), "Agent");
+
+    assertThatThrownBy(() -> AgentExecutionRegistry.runBound(run, () -> client.execute(mockPost(url))))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("HttpCancellationFeature");
+    assertThat(calls.get()).isZero();
+  }
+
+  @Test
+  void stopBeforeFirstDispatchPreventsAnyRequest() {
+    var calls = new AtomicInteger();
+    MockOpenAI.defineChat(_ -> {
+      calls.incrementAndGet();
+      return Response.ok().entity("{}").build();
+    });
+    var client = new SmartHttpClient(Ivy.rest().client("langChain"));
+    String url = OpenAiTestClient.localMockApiUrl("blocked") + "/chat/completions";
+    var run = AgentExecution.forApplication(Application.current().id(), "PreStopped");
+    run.stop(StopCause.individual(run.runId()));
+
+    AgentExecutionRegistry.runBound(run, () ->
+        assertThatThrownBy(() -> client.execute(mockPost(url)))
+            .isInstanceOf(CircuitBreakerOpenException.class)
+            .hasMessageContaining(run.runId().toString()));
+
+    assertThat(calls.get()).isZero();
   }
 
   @Test

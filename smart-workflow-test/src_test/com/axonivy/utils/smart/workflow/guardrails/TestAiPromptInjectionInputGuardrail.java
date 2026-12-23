@@ -1,7 +1,9 @@
 package com.axonivy.utils.smart.workflow.guardrails;
 
 import static com.axonivy.utils.ai.mock.MockOpenAI.defineChat;
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -9,10 +11,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerOpenException;
+import com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal;
 import com.axonivy.utils.smart.workflow.guardrails.input.AiPromptInjectionInputGuardrail;
+import com.axonivy.utils.smart.workflow.model.ChatModelFactory.AiConf;
+import com.axonivy.utils.smart.workflow.model.dummy.DummyChatModelProvider;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
+import com.axonivy.utils.smart.workflow.support.StalledHttpServer;
 
+import ch.ivyteam.ivy.application.app.Application;
 import ch.ivyteam.ivy.environment.AppFixture;
+import ch.ivyteam.ivy.request.async.IvyAsyncExecutor;
 import ch.ivyteam.test.RestResourceTest;
 import jakarta.ws.rs.core.Response;
 
@@ -124,6 +135,36 @@ public class TestAiPromptInjectionInputGuardrail {
 
     assertThat(result.isAllowed()).isFalse();
     assertThat(result.getReason()).contains("Safety check could not be completed");
+  }
+
+  @Test
+  void stopDuringClassifier_propagatesWithoutFallback(AppFixture fixture) throws Exception {
+    long appId = Application.current().id();
+    try (var server = new StalledHttpServer(false)) {
+      fixture.var("AI.CircuitBreaker.Enabled", "false");
+      fixture.var(AiConf.DEFAULT_PROVIDER, DummyChatModelProvider.NAME);
+      fixture.var(AiPromptInjectionInputGuardrail.Var.PROVIDER, "OpenAI");
+      fixture.var(OpenAiConf.BASE_URL, server.url());
+      fixture.var(OpenAiConf.API_KEY, "local");
+      // A stopped fallback can reach model setup without sending an HTTP request.
+      var fallbackStarted = new AtomicBoolean();
+      DummyChatModelProvider.defineSetup(() -> fallbackStarted.set(true));
+      try {
+        var task = IvyAsyncExecutor.create().run(() ->
+            AgentExecutionRegistry.runBound(
+                AgentExecution.forApplication(appId, "Classifier"),
+                () -> new AiPromptInjectionInputGuardrail().evaluate("Check this prompt")));
+        assertThat(server.awaitStalled(10, SECONDS)).isTrue();
+        CircuitBreakerSignal.stopAll();
+        assertThat(server.awaitAborted(3, SECONDS)).isTrue();
+        assertThatThrownBy(() -> task.get(3, SECONDS)).hasRootCauseInstanceOf(CircuitBreakerOpenException.class);
+        assertThat(fallbackStarted).as("default classifier setup after stop").isFalse();
+        assertThat(server.requestCount()).isOne();
+      } finally {
+        DummyChatModelProvider.defineSetup(() -> {});
+        CircuitBreakerSignal.resumeAll();
+      }
+    }
   }
 
   @Test
