@@ -95,7 +95,7 @@ class TestHttpCancellationFeature {
       return Response.ok().entity("{}").build();
     });
     var client = new SmartHttpClient(Ivy.rest().client("mockClient"));
-    String url = OpenAiTestClient.localMockApiUrl("blocked") + "/chat/completions";
+    String url = OpenAiTestClient.localMockApiUrl("blocked") + "/responses";
     var run = AgentExecution.forApplication(Application.current().id(), "Agent");
 
     assertThatThrownBy(() -> AgentExecutionRegistry.runBound(run, () -> client.execute(mockPost(url))))
@@ -112,7 +112,7 @@ class TestHttpCancellationFeature {
       return Response.ok().entity("{}").build();
     });
     var client = new SmartHttpClient(Ivy.rest().client("langChain"));
-    String url = OpenAiTestClient.localMockApiUrl("blocked") + "/chat/completions";
+    String url = OpenAiTestClient.localMockApiUrl("blocked") + "/responses";
     var run = AgentExecution.forApplication(Application.current().id(), "PreStopped");
     run.stop(StopCause.individual(run.runId()));
 

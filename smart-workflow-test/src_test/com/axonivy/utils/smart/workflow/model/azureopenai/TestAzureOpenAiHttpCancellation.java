@@ -46,7 +46,7 @@ class TestAzureOpenAiHttpCancellation {
       return Response.ok().entity("{}").build();
     });
     var azureClient = new SmartAzureHttpClientProvider().createInstance();
-    String url = OpenAiTestClient.localMockApiUrl("azureBlocked") + "/chat/completions";
+    String url = OpenAiTestClient.localMockApiUrl("azureBlocked") + "/responses";
     var run = AgentExecution.forApplication(Application.current().id(), "PreStopped");
     run.stop(StopCause.individual(run.runId()));
 
@@ -108,7 +108,7 @@ class TestAzureOpenAiHttpCancellation {
         .policies(new RetryPolicy(controlledStrategy))
         .httpClient(new SmartAzureHttpClientProvider().createInstance())
         .build();
-    var request = mockPost(OpenAiTestClient.localMockApiUrl("azureRetry") + "/chat/completions");
+    var request = mockPost(OpenAiTestClient.localMockApiUrl("azureRetry") + "/responses");
     try {
       assertThatThrownBy(() -> AgentExecutionRegistry.runBound(run, () -> pipeline.sendSync(request, Context.NONE)))
           .isInstanceOf(CircuitBreakerOpenException.class);

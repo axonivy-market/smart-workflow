@@ -20,9 +20,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class StalledHttpServer implements AutoCloseable {
 
   private static final String OK_BODY = """
-      {"id":"1","object":"chat.completion","created":1,"model":"gpt-4.1-mini",
-       "choices":[{"index":0,"message":{"role":"assistant","content":"fresh"},"finish_reason":"stop"}],
-       "usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}}
+      {"id":"resp_1","object":"response","created_at":1,"status":"completed","model":"gpt-4.1-mini",
+       "output":[{"id":"msg_1","type":"message","status":"completed","role":"assistant",
+         "content":[{"type":"output_text","annotations":[],"text":"fresh"}]}],
+       "usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}
       """;
 
   private final boolean partial;
