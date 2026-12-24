@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://json-schema.axonivy.com/14.0/config/variables.json
+Variables:
+  AI:
+    Providers:
+      DocuWare:
+        # Organization UUID from your DocuWare Aura tenant; use the org_id in the inference URL.
+        OrgId: ""
+        # Hostname from your DocuWare tenant URL, e.g. your-tenant.docuware.cloud (no scheme or path).
+        Host: ""
+        # OAuth client ID from the DocuWare application registration for this Ivy integration.
+        AppId: ""

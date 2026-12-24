@@ -2,8 +2,8 @@ package com.axonivy.utils.smart.workflow.client;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import jakarta.ws.rs.Priorities;
@@ -13,6 +13,7 @@ import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.client.WebTarget;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedHashMap;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.Response.Status.Family;
 
 import dev.langchain4j.exception.HttpException;
@@ -25,33 +26,45 @@ import dev.langchain4j.http.client.sse.ServerSentEventParser;
 public class SmartHttpClient implements HttpClient {
 
   private final WebTarget target;
+  private final boolean fixedEndpoint;
 
   public SmartHttpClient(WebTarget target) {
-    this.target = target;
+    this(target, false);
   }
 
-  @SuppressWarnings("unchecked")
+  SmartHttpClient(WebTarget target, boolean fixedEndpoint) {
+    this.target = target;
+    this.fixedEndpoint = fixedEndpoint;
+  }
+
   @Override
   public SuccessfulHttpResponse execute(HttpRequest request) throws HttpException, RuntimeException {
-    var headers = new MultivaluedHashMap<String, Object>();
-    headers.putAll((Map<? extends String, ? extends List<Object>>) request.headers());
-    var content = contentType(headers);
+    try (var response = send(request)) {
+      if (Family.SUCCESSFUL.equals(response.getStatusInfo().getFamily())) {
+        return SuccessfulHttpResponse.builder()
+            .statusCode(response.getStatus())
+            .body(response.readEntity(String.class))
+            .headers(response.getStringHeaders())
+            .build();
+      }
 
-    target.register(new UriFilter(request), Priorities.AUTHENTICATION);
-    var response = target
-        .request()
-        .headers(headers)
-        .method(request.method().name(), Entity.entity(request.body(), content));
+      throw new HttpException(response.getStatus(), response.readEntity(String.class));
+    }
+  }
 
-    if (Family.SUCCESSFUL.equals(response.getStatusInfo().getFamily())) {
-      return SuccessfulHttpResponse.builder()
-          .statusCode(response.getStatus())
-          .body(response.readEntity(String.class))
-          .headers(response.getStringHeaders())
-          .build();
+  private Response send(HttpRequest request) {
+    if (fixedEndpoint) {
+      return target.request(MediaType.APPLICATION_JSON)
+          .method(request.method().name(), Entity.json(request.body()));
     }
 
-    throw new HttpException(response.getStatus(), response.readEntity(String.class));
+    var headers = new MultivaluedHashMap<String, Object>();
+    request.headers().forEach((name, values) -> headers.put(name, new ArrayList<>(values)));
+    var content = contentType(headers);
+    target.register(new UriFilter(request), Priorities.AUTHENTICATION);
+    return target.request()
+        .headers(headers)
+        .method(request.method().name(), Entity.entity(request.body(), content));
   }
 
   private static String contentType(MultivaluedHashMap<String, Object> headers) {

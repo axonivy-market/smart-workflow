@@ -8,7 +8,7 @@ Missing your preferred vendor? A provider is an Ivy project you can contribute �
 
 Smart Workflow connects to a wide range of LLM platforms, so you can use whichever fits your project — and switch later without changing a line of code.
 
-- **Hosted cloud APIs** — `OpenAI`, `Gemini`, `Anthropic` and `xAI`.
+- **Hosted cloud APIs** — `OpenAI`, `Gemini`, `Anthropic`, `xAI` and `DocuWare`.
 - **Enterprise platform** — `Azure OpenAI`.
 - **Self-hosted** — `Ollama`, running on your own hardware.
 
@@ -25,6 +25,7 @@ They differ in what they support, so it is worth a look before you pick one:
 | **Gemini** | Direct | ✓ | ✓ | — | — |
 | **Anthropic** | Direct | ✓ | ✓ | ✓ | — |
 | **xAI** | Direct | ✓ | — | ✓ | — |
+| **DocuWare** | Direct | — | — | ✓ | — |
 | **Ollama** | Self-hosted | ✓ | — | ✓ *(not with tools)* | ✓ |
 
 Model lists, the per-provider caveats, and the reasons behind each `—` are in [Provider Capabilities](reference/capabilities.md). Read it before relying on file extraction or structured output: nothing is checked locally, so an unsupported combination fails at the provider with the provider's own error message.
@@ -38,7 +39,7 @@ Model lists, the per-provider caveats, and the reasons behind each `—` are in 
 ```yaml
 Variables:
   AI:
-    # [enum: OpenAI, AzureOpenAI, Gemini, xAI, Anthropic, Ollama]
+    # [enum: OpenAI, AzureOpenAI, Gemini, xAI, DocuWare, Anthropic, Ollama]
     DefaultProvider: "OpenAI"
 ```
 
@@ -121,6 +122,28 @@ Variables:
         # [enum: grok-4-1-fast, grok-4.3, grok-4.5, grok-4.6, grok-4.7, grok-4.20-reasoning, grok-4.20-non-reasoning]
         DefaultModel: "grok-4-1-fast"
 ```
+
+### DocuWare
+
+Install `smart-workflow-docuware` and select provider `DocuWare` globally or on an agent. Select model `Aura` or leave the model blank to use it by default. Configure `AI.Providers.DocuWare` using the field descriptions in [`variables.yaml`](../../models/smart-workflow-docuware/config/variables.yaml).
+
+```yaml
+Variables:
+  AI:
+    Providers:
+      DocuWare:
+        OrgId: "your-organization-id"
+        Host: "your-tenant.docuware.cloud"
+        AppId: "your-oauth-client-id"
+```
+
+The connector supports synchronous text, tool calls, and [structured output](agent-setup.md#structured-output). Streaming and queued replies (HTTP 202) are unsupported.
+
+> **Warning**
+>
+> DocuWare sign-in requires a native **REST Client Call** using `auraInferenceEndpoint` before the Ivy Agent runs. Both steps must run in the same Ivy session.
+
+Register `<your engine URL>/oauth2/callback` as a redirect URI in your DocuWare OAuth application. See the [two-step sign-in example](../../smart-workflow-test/process/aura/TestAuraInference.p.json).
 
 ### Ollama
 

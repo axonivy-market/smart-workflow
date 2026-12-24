@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://json-schema.axonivy.com/14.0/config/variables.example.json
+Variables:
+  AI:
+    Providers:
+      DocuWare:
+        OrgId: 00000000-0000-0000-0000-000000000000
+        Host: your-tenant.docuware.cloud
+        AppId: your-oauth-client-id

@@ -1,0 +1,5 @@
+{
+  "content": "",
+  "finish_reason": "tool_calls",
+  "tool_calls": [{"id":"call-1","name":"whoami","arguments":{}}]
+}

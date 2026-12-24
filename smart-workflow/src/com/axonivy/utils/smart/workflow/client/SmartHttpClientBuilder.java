@@ -13,9 +13,17 @@ public class SmartHttpClientBuilder implements HttpClientBuilder {
   private static final String LANG_CHAIN_CLIENT = "langChain";
 
   private final WebTarget client;
+  private final boolean fixedEndpoint;
 
   public SmartHttpClientBuilder() {
     this.client = Ivy.rest().client(LANG_CHAIN_CLIENT);
+    this.fixedEndpoint = false;
+  }
+
+  /** Uses the supplied endpoint and its Ivy credentials and timeouts instead of SDK routing and headers. */
+  public SmartHttpClientBuilder(WebTarget fixedEndpoint) {
+    this.client = fixedEndpoint;
+    this.fixedEndpoint = true;
   }
 
   @Override
@@ -25,7 +33,9 @@ public class SmartHttpClientBuilder implements HttpClientBuilder {
 
   @Override
   public HttpClientBuilder connectTimeout(Duration timeout) {
-    client.property("jersey.config.client.connectTimeout", timeout.toMillis());
+    if (!fixedEndpoint) {
+      client.property("jersey.config.client.connectTimeout", timeout.toMillis());
+    }
     return this;
   }
 
@@ -36,13 +46,15 @@ public class SmartHttpClientBuilder implements HttpClientBuilder {
 
   @Override
   public HttpClientBuilder readTimeout(Duration timeout) {
-    client.property("jersey.config.client.readTimeout", timeout.toMillis());
+    if (!fixedEndpoint) {
+      client.property("jersey.config.client.readTimeout", timeout.toMillis());
+    }
     return this;
   }
 
   @Override
   public HttpClient build() {
-    return new SmartHttpClient(client);
+    return new SmartHttpClient(client, fixedEndpoint);
   }
 
 }

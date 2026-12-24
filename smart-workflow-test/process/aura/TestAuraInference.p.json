@@ -1,0 +1,190 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/process.json",
+  "id" : "19A7FC3259488F28",
+  "config" : {
+    "data" : "com.axonivy.utils.aura.AuraInferenceData"
+  },
+  "elements" : [ {
+      "id" : "f0",
+      "type" : "RequestStart",
+      "name" : "start",
+      "config" : {
+        "signature" : "start"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f1", "to" : "f3" }
+      ]
+    }, {
+      "id" : "f3",
+      "type" : "RestClientCall",
+      "name" : "Authorize Aura",
+      "config" : {
+        "method" : "POST",
+        "target" : {
+          "clientId" : "auraInferenceEndpoint"
+        },
+        "body" : {
+          "type" : "RAW",
+          "raw" : "{\"messages\":[{\"role\":\"user\",\"content\":\"Reply with OK.\"}],\"stream\":false,\"use_history\":false}"
+        },
+        "response" : {
+          "entity" : {
+            "code" : "if (response.getStatus() != 200) { ch.ivyteam.ivy.bpm.error.BpmError.create(\"aura:inference:unexpected-status\").withMessage(\"Aura authorization probe returned HTTP \" + response.getStatus()).throwError(); }"
+          }
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f4", "to" : "f5" }
+      ]
+    }, {
+      "id" : "f5",
+      "type" : "ProgramInterface",
+      "name" : "Ask Aura",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "resultMapping" : "in.result",
+          "query" : "What is 2 + 2? Answer with just the number."
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 352, "y" : 64 }
+      },
+      "connect" : [
+        { "id" : "f6", "to" : "f2" }
+      ]
+    }, {
+      "id" : "f2",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 480, "y" : 64 }
+      }
+    }, {
+      "id" : "f7",
+      "type" : "RequestStart",
+      "name" : "structuredOutput",
+      "config" : {
+        "signature" : "structuredOutput"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 160 }
+      },
+      "connect" : [
+        { "id" : "f8", "to" : "f9" }
+      ]
+    }, {
+      "id" : "f9",
+      "type" : "ProgramInterface",
+      "name" : "Extract Person",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "resultType" : "com.axonivy.utils.smart.workflow.test.Person.class",
+          "resultMapping" : "in.person",
+          "query" : "Extract the first and last names from: Ada Lovelace."
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 160 }
+      },
+      "connect" : [
+        { "id" : "f10", "to" : "f11" }
+      ]
+    }, {
+      "id" : "f11",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 352, "y" : 160 }
+      }
+    }, {
+      "id" : "f12",
+      "type" : "RequestStart",
+      "name" : "whoami",
+      "config" : {
+        "signature" : "whoami"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 256 }
+      },
+      "connect" : [
+        { "id" : "f13", "to" : "f14" }
+      ]
+    }, {
+      "id" : "f14",
+      "type" : "ProgramInterface",
+      "name" : "Ask who I am",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "tools" : "whoami",
+          "resultMapping" : "in.result",
+          "query" : "Tell me who I am"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 256 }
+      },
+      "connect" : [
+        { "id" : "f15", "to" : "f16" }
+      ]
+    }, {
+      "id" : "f16",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 352, "y" : 256 }
+      }
+    }, {
+      "id" : "f17",
+      "type" : "RequestStart",
+      "name" : "whoamiPerson",
+      "config" : {
+        "signature" : "whoamiPerson"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 352 }
+      },
+      "connect" : [
+        { "id" : "f18", "to" : "f19" }
+      ]
+    }, {
+      "id" : "f19",
+      "type" : "ProgramInterface",
+      "name" : "Identify current user",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "system" : "You must call the whoami tool before answering. Use only the names it returns. Leave missing names empty instead of guessing.",
+          "tools" : "whoami",
+          "resultType" : "com.axonivy.utils.smart.workflow.test.Person.class",
+          "resultMapping" : "in.person",
+          "query" : "Tell me who I am"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 352 }
+      },
+      "connect" : [
+        { "id" : "f20", "to" : "f21" }
+      ]
+    }, {
+      "id" : "f21",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 352, "y" : 352 }
+      }
+    } ]
+}

@@ -1,0 +1,8 @@
+{
+  "content": "",
+  "finish_reason": "tool_calls",
+  "tool_calls": [
+    {"id":"call-A","name":"whoami","arguments":{"label":"A"}},
+    {"id":"call-B","name":"whoami","arguments":{"label":"B"}}
+  ]
+}

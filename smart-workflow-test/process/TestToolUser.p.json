@@ -98,6 +98,7 @@
       "config" : {
         "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
         "userConfig" : {
+          "model" : "",
           "system" : "",
           "tools" : "whoami",
           "resultType" : "com.axonivy.utils.smart.workflow.test.Person.class",
