@@ -137,14 +137,13 @@ Variables:
         AppId: "your-oauth-client-id"
 ```
 
-The connector calls the DocuWare Aura inference API directly (`/api/v1/{orgId}/inference`). It accepts text inputs and supports synchronous text and [JSON-schema output](agent-setup.md#structured-output). The connector does not implement tools, streaming or queued replies (HTTP 202). See [Provider Capabilities](reference/capabilities.md).
+The connector supports synchronous text and [JSON-schema output](agent-setup.md#structured-output). Tool calls, streaming, and queued replies (HTTP 202) are unsupported.
 
-**Authorize, then run the agent in the same Ivy session.** Register `<your engine URL>/oauth2/callback` as a redirect URI for the OAuth application configured in `AppId`. The agent can reuse authorization but cannot start browser sign-in itself.
+> **Warning**
+>
+> DocuWare sign-in requires a native **REST Client Call** using `auraInferenceEndpoint` before the Ivy Agent runs. Both steps must run in the same Ivy session.
 
-1. Start the process in a browser. Put a native **REST Client Call** before the agent, using client `auraInferenceEndpoint`, method `POST` and a small JSON text inference request. If sign-in is needed, this step redirects to DocuWare and resumes after the callback.
-2. Continue to the **Ivy Agent** with provider `DocuWare`, model `Aura` and no tools. Map the text result to your process data.
-
-The [`TestAuraInference` process](../../smart-workflow-test/process/aura/TestAuraInference.p.json) shows both steps and maps the agent’s answer to `result`. To verify the flow, run `start` in a fresh browser session, complete the sign-in, and inspect `result` in the Designer debugger. Both steps call inference, so the example sends two requests. To try typed output, run `structuredOutput` in the same authorized session and inspect `person` for the first and last names `Ada` and `Lovelace`.
+Register `<your engine URL>/oauth2/callback` as a redirect URI in your DocuWare OAuth application. See the [two-step sign-in example](../../smart-workflow-test/process/aura/TestAuraInference.p.json).
 
 ### Ollama
 
