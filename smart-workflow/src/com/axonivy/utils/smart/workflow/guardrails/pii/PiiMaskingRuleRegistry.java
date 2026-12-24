@@ -17,8 +17,10 @@ public class PiiMaskingRuleRegistry {
       // or other digit sequences.
       // Known limitation: long numeric reference codes with a +/00 prefix can still false-positive.
       // Reliable phone detection requires NLP (e.g. libphonenumber).
+      // Separators are horizontal only: a number ending a line must not swallow the digits of the next one.
+      // Known limitation: a phone number split across lines is only partly masked or missed.
       MaskingRule.of("PHONE",
-          "(?<![A-Za-z0-9])(?:\\+|00)[1-9]\\d{0,2}[\\s.\\-]?(?:\\(?\\d{1,4}\\)?[\\s.\\-]?){1,4}\\d{2,4}"),
+          "(?<![A-Za-z0-9])(?:\\+|00)[1-9]\\d{0,2}[\\h.\\-]?(?:\\(?\\d{1,4}\\)?[\\h.\\-]?){1,4}\\d{2,4}"),
       // Known limitation: Luhn validation rejects most random sequences but any 13–19 digit value
       // that passes Luhn by coincidence (invoice numbers, serial numbers) will be masked.
       // Context-aware detection requires NLP.

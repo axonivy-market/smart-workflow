@@ -38,7 +38,7 @@ public class TestPiiMaskingGuardrail {
     assertThat(result.isAllowed()).isTrue();
     assertThat(result.getRewrittenMessage()).isPresent();
     assertThat(result.getRewrittenMessage().get()).doesNotContain("user@example.com");
-    assertThat(result.getRewrittenMessage().get()).contains("<EMAIL_");
+    assertThat(result.getRewrittenMessage().get()).contains("[EMAIL_");
   }
 
   @Test
@@ -47,7 +47,7 @@ public class TestPiiMaskingGuardrail {
     assertThat(result.isAllowed()).isTrue();
     assertThat(result.getRewrittenMessage()).isPresent();
     assertThat(result.getRewrittenMessage().get()).doesNotContain("4532015112830366");
-    assertThat(result.getRewrittenMessage().get()).contains("<CREDIT_DEBIT_CARD_NUMBER_");
+    assertThat(result.getRewrittenMessage().get()).contains("[CREDIT_DEBIT_CARD_NUMBER_");
   }
 
   @Test
@@ -61,7 +61,7 @@ public class TestPiiMaskingGuardrail {
     assertThat(outputResult.isAllowed()).isTrue();
     assertThat(outputResult.getRewrittenMessage()).isPresent();
     assertThat(outputResult.getRewrittenMessage().get()).contains("user@example.com");
-    assertThat(outputResult.getRewrittenMessage().get()).doesNotContain("<EMAIL_");
+    assertThat(outputResult.getRewrittenMessage().get()).doesNotContain("[EMAIL_");
   }
 
   @Test
@@ -103,7 +103,7 @@ public class TestPiiMaskingGuardrail {
     // Second invocation on same instance: input with PII must still be masked
     var inputResult = guardrail.evaluate("My email is user@example.com", "inv-9");
     assertThat(inputResult.getRewrittenMessage()).isPresent();
-    assertThat(inputResult.getRewrittenMessage().get()).contains("<EMAIL_");
+    assertThat(inputResult.getRewrittenMessage().get()).contains("[EMAIL_");
   }
 
   @Test
@@ -117,7 +117,7 @@ public class TestPiiMaskingGuardrail {
     // A third call with the same invocationId must start a fresh input phase
     var result = guardrail.evaluate("New message: 192.168.1.1", "inv-10");
     assertThat(result.getRewrittenMessage()).isPresent();
-    assertThat(result.getRewrittenMessage().get()).contains("<IP_ADDRESS_");
+    assertThat(result.getRewrittenMessage().get()).contains("[IP_ADDRESS_");
   }
 
   @Test
@@ -128,12 +128,35 @@ public class TestPiiMaskingGuardrail {
     assertThat(r1.getRewrittenMessage()).isPresent();
     assertThat(r2.getRewrittenMessage()).isPresent();
     String maskedEmail = r1.getRewrittenMessage().get();
-    assertThat(maskedEmail).contains("<EMAIL_");
+    assertThat(maskedEmail).contains("[EMAIL_");
 
     // Output for inv-A must restore its own email, not inv-B's phone
     var out1 = guardrail.evaluate("Contact " + maskedEmail, "inv-A");
     assertThat(out1.getRewrittenMessage()).isPresent();
     assertThat(out1.getRewrittenMessage().get()).contains("user@example.com");
     assertThat(out1.getRewrittenMessage().get()).doesNotContain("+1");
+  }
+
+  @Test
+  void restoresJsonAndXmlAnswers() {
+    var input = guardrail.evaluate(
+        "{\"mail\":\"x\\nuser@example.com\"} <phone>+41 44 668 18 18</phone>", "inv-11");
+    String masked = input.getRewrittenMessage().orElseThrow();
+    assertThat(masked).doesNotContain("user@example.com", "+41").contains("\\n[EMAIL_", "<phone>[PHONE_");
+
+    var output = guardrail.evaluate(masked, "inv-11");
+
+    assertThat(output.getRewrittenMessage())
+        .contains("{\"mail\":\"x\\nuser@example.com\"} <phone>+41 44 668 18 18</phone>");
+  }
+
+  @Test
+  void blockWhenTooDeeplyNestedToMask() {
+    String text = "<a>&" + "amp;".repeat(20) + "</a> user@example.com";
+
+    var result = guardrail.evaluate(text, "inv-12");
+
+    assertThat(result.isAllowed()).isFalse();
+    assertThat(result.getCause()).containsInstanceOf(IllegalStateException.class);
   }
 }
