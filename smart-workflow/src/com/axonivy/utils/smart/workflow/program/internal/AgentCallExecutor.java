@@ -163,12 +163,12 @@ public class AgentCallExecutor {
 
   private void configureModel(AiServices<? extends DynamicAgent<?>> agentBuilder, boolean structured,
       List<String> toolFilter) {
-    var provider = ChatModelFactory.getProviderOrDefault(selected(Conf.PROVIDER, "provider"));
+    var provider = ChatModelFactory.getProviderOrDefault(context.config().get(Conf.PROVIDER));
     var model = execute(Conf.MODEL, String.class).orElse(StringUtils.EMPTY);
     var agentName = context.element().name();
     var temperature = ModelOptionUtils.toTemperature(execute(Conf.TEMPERATURE, String.class).orElse(null));
     var maxOutputTokens = execute(Conf.MAX_OUTPUT_TOKENS, Integer.class).orElse(null);
-    var reasoningEffort = ModelOptionUtils.toReasoningEffort(selected(Conf.REASONING_EFFORT, "reasoning effort"));
+    var reasoningEffort = ModelOptionUtils.toReasoningEffort(context.config().get(Conf.REASONING_EFFORT));
 
     var modelOptions = ModelOptions.builder()
         .modelName(model)
@@ -184,18 +184,6 @@ public class AgentCallExecutor {
     var providerParams = provider.invocationParameters(chatModel, modelOptions);
     AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), modelName, providerParams), agentName))
         .forEach(agentBuilder::registerListener);
-  }
-
-  private String selected(String configKey, String label) {
-    List<String> selection = context.config().getList(configKey);
-    if (selection.isEmpty()) {
-      return null;
-    }
-    if (selection.size() > 1) {
-      Ivy.log().warn("Only one " + label + " is allowed. Will use " + selection.getFirst()
-          + ", and ignore other from: " + selection);
-    }
-    return selection.getFirst();
   }
 
   private void configureToolProvider(AiServices<? extends DynamicAgent<?>> agentBuilder, List<String> toolFilter,
