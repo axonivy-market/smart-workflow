@@ -1,5 +1,6 @@
 package com.axonivy.utils.smart.workflow.guardrails.input;
 
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
 import com.axonivy.utils.smart.workflow.guardrails.entity.GuardrailResult;
 import com.axonivy.utils.smart.workflow.guardrails.entity.SmartWorkflowInputGuardrail;
 import com.axonivy.utils.smart.workflow.guardrails.pii.PiiDetector;
@@ -168,6 +169,7 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     try {
       return runClassifier(message, classifierProvider, classifierModel);
     } catch (Exception e) {
+      AgentExecutionRegistry.rethrowIfStopped(e);
       if (customConfigured) {
         Ivy.log().warn("AI guardrail classifier: configured provider/model '" + classifierProvider
             + "/" + classifierModel + "' is unavailable, retrying with defaults. Cause: " + e.getMessage());
@@ -182,6 +184,7 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     try {
       return runClassifier(message, null, null);
     } catch (Exception e) {
+      AgentExecutionRegistry.rethrowIfStopped(e);
       Ivy.log().error("AI guardrail classifier: fallback to default provider/model also failed. "
           + "Blocking as precaution. Cause: " + e.getMessage());
       return GuardrailResult.block(SAFETY_CHECK_FAILED_MESSAGE);
@@ -201,7 +204,9 @@ public class AiPromptInjectionInputGuardrail implements SmartWorkflowInputGuardr
     AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), resolvedModelName, providerParams), null))
         .forEach(builder::registerListener);
     var classifier = builder.build();
+    AgentExecutionRegistry.checkCurrentNotStopped();
     var verdict = classifier.classify(message);
+    AgentExecutionRegistry.checkCurrentNotStopped();
     var normalized = verdict.trim().toUpperCase();
     if (normalized.startsWith("YES")) {
       return GuardrailResult.block(FAILURE_MESSAGE);

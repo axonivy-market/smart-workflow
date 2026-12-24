@@ -24,7 +24,7 @@ Variables:
 | `true` | All agent calls in the application are stopped |
 | `false` | Agents run normally |
 
-The switch can also be flipped from process code. `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` writes the same variable, so it takes effect application-wide on the next agent call:
+Process code can use `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` to write the same variable. Calling `stopAll()` also cancels in-flight agent calls in the current application on this engine node.
 
 ```java
 public interface CircuitBreakerSignal {
@@ -55,14 +55,16 @@ The `SelfContainedAgent` process in the `smart-workflow-demo` project implements
 
 ## Observability
 
-The circuit breaker takes part in guardrail observability like any other guardrail, recorded under the guardrail name `CircuitBreakerGuardrail` with the stop reason as its failure message. Use it to confirm afterwards which calls were stopped and when — see [Guardrail records](observability.md#guardrail-records).
+Stops at guardrail checks appear under `CircuitBreakerGuardrail` in [Guardrail records](observability.md#guardrail-records). Cancelling an in-flight agent call can raise `smartworkflow:stop` before the next guardrail check, without creating a guardrail record.
 
 ## Scope and limits
 
 Know these boundaries before you rely on the circuit breaker:
 
-- A LLM call already in flight cannot be cancelled. The breaker takes effect at the guardrail boundaries around the LLM call. A request that already reached the provider finishes its exchange — including a long tool loop or a large response — and is stopped when its output is evaluated. Tokens for that call are still spent.
-- It applies to the whole application. Every agent is affected while the switch is on.
+- **Application-wide switch:** Every agent in the application is affected while `AI.CircuitBreaker.Enabled` is `true`. Calling `CircuitBreakerSignal.stopAll()` cancels in-flight calls on the current engine node immediately; a direct variable change in the Engine Cockpit (or calls on other cluster nodes) takes effect at the next guardrail check.
+- **Provider billing:** Cancelling an in-flight call stops waiting for the response right away, but the model provider may continue generating and still charge tokens for that request.
+- **Side effects and running tools:** Tools already running when a stop occurs may finish, and their effects cannot be undone.
+- **Nested agents:** If a child agent invoked as a tool is stopped and its subprocess does not catch `smartworkflow:stop`, the error propagates and stops the parent agent immediately. While the application-wide circuit breaker is on, the parent agent is stopped regardless.
 
 ## Demo
 

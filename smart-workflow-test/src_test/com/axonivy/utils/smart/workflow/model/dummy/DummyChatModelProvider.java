@@ -18,6 +18,7 @@ import dev.langchain4j.model.chat.response.ChatResponse;
 public class DummyChatModelProvider implements ChatModelProvider {
 
   public static String NAME = "dummy";
+  private static volatile Runnable onSetup = () -> {};
 
   @Override
   public String name() {
@@ -39,6 +40,7 @@ public class DummyChatModelProvider implements ChatModelProvider {
 
   @Override
   public ChatModel setup(ModelOptions options) {
+    onSetup.run();
     return new DummyChatModel(options, options.listeners());
   }
 
@@ -46,6 +48,10 @@ public class DummyChatModelProvider implements ChatModelProvider {
     String GENIOUS = "Genious";
     String SUPERMAN = "Superman";
     String CLASSIC = "Classic";
+  }
+
+  public static void defineSetup(Runnable action) {
+    onSetup = action;
   }
 
   public static void defineChat(Function<ChatRequest, ChatResponse> chat) {

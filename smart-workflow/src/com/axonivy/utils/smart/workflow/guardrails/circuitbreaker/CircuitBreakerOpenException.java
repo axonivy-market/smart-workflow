@@ -1,6 +1,8 @@
 package com.axonivy.utils.smart.workflow.guardrails.circuitbreaker;
 
-public class CircuitBreakerOpenException extends RuntimeException {
+import dev.langchain4j.exception.NonRetriableException;
+
+public class CircuitBreakerOpenException extends NonRetriableException {
 
   private static final long serialVersionUID = 1L;
 
