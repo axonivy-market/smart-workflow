@@ -24,7 +24,7 @@ Variables:
 | `true` | All agent calls in the application are stopped |
 | `false` | Agents run normally |
 
-Process code can use `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` to write the same variable. Use `stopAll()` to also cancel active LLM requests in the current application on this engine node. A direct variable edit in the Engine Cockpit takes effect at the next guardrail check.
+Process code can use `com.axonivy.utils.smart.workflow.guardrails.circuitbreaker.CircuitBreakerSignal` to write the same variable. Calling `stopAll()` also cancels in-flight agent calls in the current application on this engine node.
 
 ```java
 public interface CircuitBreakerSignal {
@@ -55,18 +55,16 @@ The `SelfContainedAgent` process in the `smart-workflow-demo` project implements
 
 ## Observability
 
-Stops at guardrail checks appear under `CircuitBreakerGuardrail` in [Guardrail records](observability.md#guardrail-records). Cancelling an active execution or HTTP request can raise `smartworkflow:stop` before the next guardrail check, without creating a guardrail record.
+Stops at guardrail checks appear under `CircuitBreakerGuardrail` in [Guardrail records](observability.md#guardrail-records). Cancelling an in-flight agent call can raise `smartworkflow:stop` before the next guardrail check, without creating a guardrail record.
 
 ## Scope and limits
 
 Know these boundaries before you rely on the circuit breaker:
 
-- **Stopping one run** raises `smartworkflow:stop` for that invocation only. The application switch stays unchanged. If the workflow reaches another agent, it can proceed without `resumeAll()`.
-- **Stopping the application** blocks new calls and cancels active runs on the current engine node. Resuming allows new calls. A stopped run stays stopped, even during an SDK retry delay.
-- **Result mapping** starts only if no stop has been accepted. Once mapping begins, a stop by run ID returns `false`. Tools already running may finish and their effects cannot be undone.
-- **Ivy timeouts and shutdown** cancel the active request and retain Ivy's error handling. They leave the application switch unchanged.
-- **Provider requests** through the built-in clients can be cancelled before headers arrive or while reading a response. The provider may continue generating and billing. Custom clients manage their own cancellation.
-- **REST configuration** requires the Apache HttpClient 5 cancellation feature on `langChain`. Agent requests fail explicitly if the feature is missing.
+- **Application-wide switch:** Every agent in the application is affected while `AI.CircuitBreaker.Enabled` is `true`. Calling `CircuitBreakerSignal.stopAll()` cancels in-flight calls on the current engine node immediately; a direct variable change in the Engine Cockpit (or calls on other cluster nodes) takes effect at the next guardrail check.
+- **Provider billing:** Cancelling an in-flight call stops waiting for the response right away, but the model provider may continue generating and still charge tokens for that request.
+- **Side effects and running tools:** Tools already running when a stop occurs may finish, and their effects cannot be undone.
+- **Nested agents:** If a child agent invoked as a tool is stopped and its subprocess does not catch `smartworkflow:stop`, the error propagates and stops the parent agent immediately. While the application-wide circuit breaker is on, the parent agent is stopped regardless.
 
 ## Demo
 
