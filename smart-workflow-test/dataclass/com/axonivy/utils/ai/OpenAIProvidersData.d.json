@@ -1,0 +1,24 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
+  "simpleName" : "OpenAIProvidersData",
+  "namespace" : "com.axonivy.utils.ai",
+  "fields" : [ {
+    "name" : "facts",
+    "comment" : "Facts read from the document"
+  }, {
+    "name" : "rootCauses",
+    "comment" : "Root causes of the problem"
+  }, {
+    "name" : "risks",
+    "comment" : "Risks if nothing changes"
+  }, {
+    "name" : "proposal",
+    "comment" : "Proposed solutions"
+  }, {
+    "name" : "review",
+    "comment" : "Critical review of the proposed solutions"
+  }, {
+    "name" : "actionPlan",
+    "comment" : "Action plan for management"
+  } ]
+}

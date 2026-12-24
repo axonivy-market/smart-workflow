@@ -1,21 +1,27 @@
 {
-  "id": "chatcmpl-translation-001",
-  "object": "chat.completion",
-  "created": 1758263999,
+  "id": "resp_test14",
+  "object": "response",
+  "created_at": 1758263999,
+  "status": "completed",
   "model": "gpt-4.1-2025-04-14",
-  "choices": [
+  "output": [
     {
-      "index": 0,
-      "message": {
-        "role": "assistant",
-        "content": "Hello world"
-      },
-      "finish_reason": "stop"
+      "id": "msg_test14",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "annotations": [],
+          "text": "Hello world"
+        }
+      ]
     }
   ],
   "usage": {
-    "prompt_tokens": 80,
-    "completion_tokens": 10,
+    "input_tokens": 80,
+    "output_tokens": 10,
     "total_tokens": 90
   }
 }

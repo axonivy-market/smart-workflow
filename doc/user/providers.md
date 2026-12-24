@@ -54,8 +54,8 @@ Variables:
         #[password]
         APIKey: ${decrypt:}
         BaseUrl: ""
-        # [enum: gpt-4o, gpt-4.1, gpt-4.1-mini, gpt-4.1-nano, gpt-5]
-        DefaultModel: "gpt-4.1-mini"
+        # [enum: gpt-6.3-astra, gpt-6.2-sol, ..., gpt-4o-mini]
+        DefaultModel: "gpt-6-luna"
         # [enum: text-embedding-3-small, text-embedding-3-large, text-embedding-ada-002]
         DefaultEmbeddingModel: ""
 ```
@@ -118,7 +118,7 @@ Variables:
         #[password]
         APIKey: ${decrypt:}
         BaseUrl: ""
-        # [enum: grok-4-1-fast, grok-4-1-mini, grok-4-1-large, grok-4-1-max, grok-4-1-mini-code, grok-4-1-large-code, grok-4-1-max-code]
+        # [enum: grok-4-1-fast, grok-4.3, grok-4.5, grok-4.6, grok-4.7, grok-4.20-reasoning, grok-4.20-non-reasoning]
         DefaultModel: "grok-4-1-fast"
 ```
 
@@ -153,7 +153,7 @@ Every `AgenticProcessCall` element has a **Model** group with two fields. By def
 
 **`Provider`** selects which model provider this agent calls. Leave it empty to use `AI.DefaultProvider`; set it when one agent needs something the others do not, such as a self-hosted model for a step handling sensitive data. Selecting a provider here overrides the default for that agent only. If the provider cannot be found — most often because its connector project is not installed — the agent call fails with `Unknown model provider <name>`.
 
-**`Model`** selects which of that provider's models to use. Leave it empty for the provider's `DefaultModel`. This is a script field, so the value must be quoted: `"gpt-4o"` — a bare `gpt-4o` will not compile. Being a script field also means the model can be computed at runtime, for example `in.selectedModel`.
+**`Model`** selects which of that provider's models to use. Leave it empty for the provider's `DefaultModel`. This is a script field, so the value must be quoted: `"gpt-6-luna"` — a bare `gpt-6-luna` will not compile. Being a script field also means the model can be computed at runtime, for example `in.selectedModel`.
 
 ## Mixing providers in one process
 
@@ -161,7 +161,7 @@ Since the choice is per element, a single process can route each step to whateve
 
 | Step | Provider / Model | Why |
 | --- | --- | --- |
-| Extract invoice fields | `OpenAI` / `"gpt-4o"` | Structured extraction of several typed fields. Accuracy matters most here — an error corrupts everything downstream, and this is the step that meets unusual date formats and missing values. |
+| Extract invoice fields | `OpenAI` / `"gpt-6.2-sol"` | Structured extraction of several typed fields. Accuracy matters most here — an error corrupts everything downstream, and this is the step that meets unusual date formats and missing values. |
 | Classify urgency | `Anthropic` / `"claude-haiku-4-5"` | One number in, one of three words out. Any modern model does this correctly, so pay for the cheapest and fastest. |
 | Check supplier risk | `Ollama` / `"llama3.2"` | Supplier names are sensitive business intelligence that must not leave the network. A self-hosted model keeps the data on-premise. |
 
@@ -169,7 +169,7 @@ The point is that you are not locked into one vendor per application: spend capa
 
 ## Common mistakes
 
-- An unquoted model name. `Model` is a script field; a bare `gpt-4o` does not compile.
+- An unquoted model name. `Model` is a script field; a bare `gpt-6-luna` does not compile.
 - Choosing a provider before checking its capabilities. Gemini cannot do structured output, xAI and Ollama cannot read PDFs, and only OpenAI and Ollama can embed. Nothing warns you until the provider rejects the request.
 - Committing a real API key. Ship `${decrypt:}` and set the value in the Engine Cockpit.
 

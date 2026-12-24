@@ -29,7 +29,7 @@ class TestOpenAiServiceConnector {
     fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chat"));
     MockOpenAI.defineChat(request -> {
       if (request.toPrettyString().contains("ready?")) {
-        return responder.send("completions-response.json");
+        return responder.send("response.json");
       }
       return Response.serverError().build();
     });
@@ -50,7 +50,7 @@ class TestOpenAiServiceConnector {
         .as("transport logs are easy to access and assert in tests")
         .contains("url: http://")
         .contains("/api/aiMock/")
-        .contains("/chat/completions");
+        .contains("/responses");
   }
 
   private String httpRequestLog() {

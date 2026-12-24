@@ -42,7 +42,7 @@ class TestAgenticProcessCallElement {
   private Response toolsFilter(JsonNode request, ResourceResponder responder) {
     var tools = (ArrayNode) request.get("tools");
     var toolNames = new ArrayList<String>();
-    tools.forEach(tool -> toolNames.add(tool.get("function").get("name").asString()));
+    tools.forEach(tool -> toolNames.add(tool.get("name").asString()));
     if (toolNames.size() == 1 && "whoami".equals(toolNames.get(0))) {
       return responder.send("response.json");
     }

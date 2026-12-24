@@ -1,0 +1,27 @@
+Providers:
+  OpenAI:
+    IncidentReport: |
+      Incident Report INC-2026-041: Supplier onboarding backlog
+      Reported by: Procurement Operations, 12 November 2026
+      Status: Open
+
+      Summary
+      Since mid-October, new supplier onboarding requests wait 9 business days on average for approval. The agreed service level is 3 business days.
+      146 requests are open; 38 of them are older than 15 business days.
+
+      Timeline
+      - 14 October: Compliance moves to a new sanctions screening service. Screening results now arrive by e-mail instead of directly in the onboarding case.
+      - 21 October: Two of five procurement officers go on planned leave until 30 November.
+      - 28 October: A regional sales campaign brings 60% more onboarding requests than usual.
+      - 4 November: Three suppliers threaten to cancel their contracts because they cannot send invoices before onboarding is complete.
+
+      Observations
+      - Officers copy screening results from e-mail into the case by hand, which takes about 20 minutes per request.
+      - 22% of the requests come back for missing documents, mostly bank confirmations and tax certificates.
+      - Requests below 10,000 EUR annual volume go through the same approval chain as strategic suppliers.
+      - The onboarding form does not check whether the mandatory documents are attached before it is submitted.
+
+      Constraints
+      - No budget for additional staff before Q2 2027.
+      - Sanctions screening must stay with the compliance team.
+      - Any change to the approval chain needs the sign-off of the Head of Procurement.

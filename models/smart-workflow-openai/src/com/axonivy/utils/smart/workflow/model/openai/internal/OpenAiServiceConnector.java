@@ -1,32 +1,23 @@
 package com.axonivy.utils.smart.workflow.model.openai.internal;
 
-import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.DEFAULT_TEMPERATURE;
+import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.resolveTemperature;
 
-import java.util.Arrays;
 import java.util.Map;
-import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 
 import com.axonivy.utils.smart.workflow.client.SmartHttpClientBuilderFactory;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
+import com.axonivy.utils.smart.workflow.model.spi.ReasoningEffort;
 
 import ch.ivyteam.ivy.environment.Ivy;
-import dev.langchain4j.model.chat.Capability;
-import dev.langchain4j.model.chat.request.ChatRequestParameters;
-import dev.langchain4j.model.openai.OpenAiChatModel;
-import dev.langchain4j.model.openai.OpenAiChatModel.OpenAiChatModelBuilder;
-import dev.langchain4j.model.openai.OpenAiChatModelName;
+import dev.langchain4j.model.openai.OpenAiResponsesChatModel;
 
 public class OpenAiServiceConnector {
 
-  // Temporary model name and temperature for GPT-5. Will remove once LangChain4j
-  // fully support GPT-5
-  private static final String GPT_5 = "gpt-5";
-  private static final int DEFAULT_TEMPERATURE_GPT_5 = 1;
+  private static final String DEFAULT_MODEL = OpenAiModel.GPT_6_LUNA.modelName();
 
-  private static final String DEFAULT_MODEL = OpenAiChatModelName.GPT_4_1_MINI.toString();
+  private static final OpenAiReasoningEffortResolver REASONING_EFFORT = new OpenAiReasoningEffortResolver();
 
   public interface OpenAiConf {
     String PREFIX = "AI.Providers.OpenAI.";
@@ -36,55 +27,40 @@ public class OpenAiServiceConnector {
     String DEFAULT_EMBEDDING_MODEL = PREFIX + "DefaultEmbeddingModel";
   }
 
-  public static OpenAiChatModelBuilder buildOpenAiModel() {
-    return initBuilder(resolveModelName(DEFAULT_MODEL), null, null);
+  public static OpenAiResponsesChatModel.Builder buildOpenAiModel() {
+    return initBuilder(resolveModelName(DEFAULT_MODEL), null, null, null);
   }
 
-  public static OpenAiChatModelBuilder buildJsonOpenAiModel() {
-    return initBuilder(resolveModelName(DEFAULT_MODEL), null, null)
-        .supportedCapabilities(Capability.RESPONSE_FORMAT_JSON_SCHEMA)
-        .strictJsonSchema(true);
+  public static OpenAiResponsesChatModel.Builder buildJsonOpenAiModel() {
+    return buildOpenAiModel().strictJsonSchema(true);
   }
 
-  public static OpenAiChatModelBuilder buildOpenAiModel(ModelOptions options) {
-    return initBuilder(resolveModelName(options.modelName()), options.temperature(), options.maxOutputTokens());
+  public static OpenAiResponsesChatModel.Builder buildOpenAiModel(ModelOptions options) {
+    return initBuilder(resolveModelName(options.modelName()), options.temperature(), options.maxOutputTokens(),
+        options.reasoningEffort());
   }
 
-  public static OpenAiChatModelBuilder buildJsonOpenAiModel(ModelOptions options) {
-    return initBuilder(resolveModelName(options.modelName()), options.temperature(), options.maxOutputTokens())
-        .supportedCapabilities(Capability.RESPONSE_FORMAT_JSON_SCHEMA)
-        .strictJsonSchema(true);
+  public static OpenAiResponsesChatModel.Builder buildJsonOpenAiModel(ModelOptions options) {
+    return buildOpenAiModel(options).strictJsonSchema(true);
   }
 
-  private static OpenAiChatModelBuilder initBuilder(String modelName, Double temperature, Integer maxOutputTokens) {
-    OpenAiChatModelBuilder model = initBuilder();
-
-    var request = ChatRequestParameters.builder()
-        .modelName(modelName);
-    temperature(modelName, temperature)
-        .ifPresent(request::temperature);
-    Optional.ofNullable(maxOutputTokens)
-        .ifPresent(request::maxOutputTokens);
-
-    model.defaultRequestParameters(request.build());
-
+  private static OpenAiResponsesChatModel.Builder initBuilder(String modelName, Double temperature,
+      Integer maxOutputTokens, ReasoningEffort reasoningEffort) {
+    var model = initBuilder()
+        .modelName(modelName)
+        .maxOutputTokens(maxOutputTokens);
+    var effort = REASONING_EFFORT.resolve(modelName, reasoningEffort);
+    effort.ifPresent(model::reasoningEffort);
+    boolean reasons = !REASONING_EFFORT.isKnownNonReasoningModel(modelName);
+    // models do not support a temperature while they reason
+    if (!reasons || effort.filter(ReasoningEffort.NONE.getText()::equals).isPresent()) {
+      model.temperature(resolveTemperature(temperature));
+    }
     return model;
   }
 
-  private static Optional<Double> temperature(String modelName, Double temperature) {
-    if (modelName.startsWith("o")) {
-      // Only set temperature if not using the "o" series
-      return Optional.empty();
-    }
-    if (Strings.CI.startsWith(modelName, GPT_5)) {
-      return Optional.of(Double.valueOf(DEFAULT_TEMPERATURE_GPT_5));
-    }
-
-    return Optional.of(temperature == null ? DEFAULT_TEMPERATURE : temperature);
-  }
-
-  private static OpenAiChatModelBuilder initBuilder() {
-    OpenAiChatModelBuilder builder = OpenAiChatModel.builder()
+  private static OpenAiResponsesChatModel.Builder initBuilder() {
+    var builder = OpenAiResponsesChatModel.builder()
         .httpClientBuilder(new SmartHttpClientBuilderFactory().create())
         .logRequests(true)
         .logResponses(true);
@@ -110,10 +86,7 @@ public class OpenAiServiceConnector {
   }
 
   private static void validateModel(String modelName) {
-    boolean isKnown = Arrays.stream(OpenAiChatModelName.values()).map(Enum::toString)
-        .anyMatch(name -> name.equals(modelName));
-
-    if (!isKnown) {
+    if (OpenAiModel.find(modelName).isEmpty()) {
       String baseUrl = Ivy.var().get(OpenAiConf.BASE_URL);
       if (StringUtils.isNotBlank(baseUrl)) {
         Ivy.log().info("Model '" + modelName

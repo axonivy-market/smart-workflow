@@ -1,11 +1,14 @@
 package com.axonivy.utils.smart.workflow.model.openai;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiModel;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
@@ -14,13 +17,20 @@ import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
-import dev.langchain4j.model.openai.OpenAiChatModelName;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
+import dev.langchain4j.model.openai.OpenAiResponsesChatRequestParameters;
 
 public class OpenAiModelProvider implements ChatModelProvider {
 
   public static final String NAME = "OpenAI";
   private static final String FALLBACK_EMBEDDING_MODEL = "text-embedding-3-small";
+  private static final List<String> MODELS = Stream.of(OpenAiModel.values())
+      .map(OpenAiModel::modelName)
+      .toList();
+
+  public interface InvocationParams {
+    String REASONING_EFFORT = "reasoning_effort";
+  }
 
   @Override
   public String name() {
@@ -29,19 +39,24 @@ public class OpenAiModelProvider implements ChatModelProvider {
 
   @Override
   public ChatModel setup(ModelOptions options) {
-    var builder = OpenAiServiceConnector.buildOpenAiModel(options);
-    if (options.structuredOutput()) {
-      builder.responseFormat("json_schema");
+    return OpenAiServiceConnector.buildOpenAiModel(options)
+        .listeners(options.listeners())
+        .build();
+  }
+
+  @Override
+  public Map<String, Object> invocationParameters(ChatModel model, ModelOptions options) {
+    var params = new LinkedHashMap<String, Object>();
+    if (model.defaultRequestParameters() instanceof OpenAiResponsesChatRequestParameters openAi
+        && openAi.reasoningEffort() != null) {
+      params.put(InvocationParams.REASONING_EFFORT, openAi.reasoningEffort());
     }
-    builder.listeners(options.listeners());
-    return builder.build();
+    return params;
   }
 
   @Override
   public List<String> models() {
-    return Stream.of(OpenAiChatModelName.values())
-        .map(OpenAiChatModelName::toString)
-        .toList();
+    return MODELS;
   }
 
   @Override

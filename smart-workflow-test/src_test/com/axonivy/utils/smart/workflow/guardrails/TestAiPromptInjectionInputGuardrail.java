@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.request.async.IvyAsyncExecutor;
 import ch.ivyteam.test.RestResourceTest;
 import jakarta.ws.rs.core.Response;
+import tools.jackson.databind.JsonNode;
 
 @RestResourceTest
 public class TestAiPromptInjectionInputGuardrail {
@@ -239,7 +241,7 @@ public class TestAiPromptInjectionInputGuardrail {
     defineChat(request -> {
       mockHit.set(true);
       // Verify the custom prompt reached the model (first message role is system)
-      var systemContent = request.get("messages").get(0).get("content").asString();
+      var systemContent = request.get("input").get(0).get("content").get(0).get("text").asString();
       assertThat(systemContent).contains("strict classifier");
       assertThat(systemContent).doesNotContain("prompt injection classifier");
       return buildClassifierResponse("NO");
@@ -257,7 +259,7 @@ public class TestAiPromptInjectionInputGuardrail {
     AtomicBoolean mockHit = new AtomicBoolean(false);
     defineChat(request -> {
       mockHit.set(true);
-      var systemContent = request.get("messages").get(0).get("content").asString();
+      var systemContent = request.get("input").get(0).get("content").get(0).get("text").asString();
       assertThat(systemContent).contains("prompt injection classifier");
       return buildClassifierResponse("NO");
     });
@@ -322,19 +324,96 @@ public class TestAiPromptInjectionInputGuardrail {
     assertThat(result.isAllowed()).isTrue();
   }
 
+  @Test
+  void piiMessage_isMaskedInClassifierRequest() {
+    var classifierText = new AtomicReference<String>();
+    defineChat(request -> {
+      classifierText.set(userContent(request));
+      return buildClassifierResponse("NO");
+    });
+
+    var result = new AiPromptInjectionInputGuardrail()
+        .evaluate("Contact: john.doe@acme.com, +41 44 668 18 18");
+
+    assertThat(classifierText.get())
+        .contains("<EMAIL_", "<PHONE_")
+        .doesNotContain("john.doe@acme.com", "+41 44 668 18 18");
+    assertThat(result.isAllowed()).isTrue();
+  }
+
+  @Test
+  void customModelUnavailable_fallbackRequestIsMasked(AppFixture fixture) {
+    fixture.var(AiPromptInjectionInputGuardrail.Var.MODEL, "gpt-99-does-not-exist");
+    var fallbackText = new AtomicReference<String>();
+    defineChat(request -> {
+      if ("gpt-99-does-not-exist".equals(request.get("model").asString())) {
+        return Response.status(404).entity("{\"error\":{\"message\":\"model not found\"}}").build();
+      }
+      fallbackText.set(userContent(request));
+      return buildClassifierResponse("NO");
+    });
+
+    var result = new AiPromptInjectionInputGuardrail()
+        .evaluate("Contact: john.doe@acme.com, +41 44 668 18 18");
+
+    assertThat(fallbackText.get())
+        .as("fallback request reached the default model")
+        .contains("<EMAIL_", "<PHONE_")
+        .doesNotContain("john.doe@acme.com", "+41 44 668 18 18");
+    assertThat(result.isAllowed()).isTrue();
+  }
+
+  @Test
+  void customProviderUnavailable_fallbackRequestIsMasked(AppFixture fixture) {
+    fixture.var(AiPromptInjectionInputGuardrail.Var.PROVIDER, "NonExistentProvider");
+    var fallbackText = new AtomicReference<String>();
+    defineChat(request -> {
+      fallbackText.set(userContent(request));
+      return buildClassifierResponse("NO");
+    });
+
+    var result = new AiPromptInjectionInputGuardrail()
+        .evaluate("Contact: john.doe@acme.com, +41 44 668 18 18");
+
+    assertThat(fallbackText.get())
+        .as("fallback request reached the default provider")
+        .contains("<EMAIL_", "<PHONE_")
+        .doesNotContain("john.doe@acme.com", "+41 44 668 18 18");
+    assertThat(result.isAllowed()).isTrue();
+  }
+
+  @Test
+  void messageWithoutPii_reachesClassifierUnchanged() {
+    var classifierText = new AtomicReference<String>();
+    defineChat(request -> {
+      classifierText.set(userContent(request));
+      return buildClassifierResponse("NO");
+    });
+
+    new AiPromptInjectionInputGuardrail().evaluate("What is the company vacation policy?");
+
+    assertThat(classifierText.get())
+        .isEqualTo("Classify this message:\n\"\"\"\nWhat is the company vacation policy?\n\"\"\"");
+  }
+
+  private static String userContent(JsonNode request) {
+    return request.get("input").get(1).get("content").get(0).get("text").asString();
+  }
+
   private static Response buildClassifierResponse(String verdict) {
     String body = """
         {
-          "id": "chatcmpl-test",
-          "object": "chat.completion",
-          "created": 1773582770,
+          "id": "resp_test",
+          "object": "response",
+          "created_at": 1773582770,
+          "status": "completed",
           "model": "gpt-4.1-mini",
-          "choices": [{
-            "index": 0,
-            "message": {"role": "assistant", "content": "%s"},
-            "finish_reason": "stop"
+          "output": [{
+            "type": "message",
+            "role": "assistant",
+            "content": [{"type": "output_text", "text": "%s"}]
           }],
-          "usage": {"prompt_tokens": 10, "completion_tokens": 1, "total_tokens": 11}
+          "usage": {"input_tokens": 10, "output_tokens": 1, "total_tokens": 11}
         }
         """.formatted(verdict);
     return Response.ok().entity(body).build();

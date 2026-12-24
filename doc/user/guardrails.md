@@ -59,11 +59,11 @@ Variables:
       PromptInjection:
         Classifier:
           # AI provider for the classifier. When blank, falls back to AI.DefaultProvider.
-          # Use a provider that offers cheap, fast models (e.g. OpenAI for gpt-4.1-nano).
+          # Use a provider that offers cheap, fast models (e.g. OpenAI for gpt-5.6-luna).
           Provider: ""
           # Pin a cheaper model for the classifier to reduce token cost.
           # When blank, the provider's default model is used.
-          Model: "gpt-4.1-nano"
+          Model: "gpt-5.6-luna"
           # Custom system prompt for the YES/NO classifier.
           # When blank, the built-in prompt is used (covers 8 attack categories and 5 safe categories).
           # Must instruct the model to reply with only YES or NO.
@@ -75,6 +75,8 @@ Variables:
 ```
 
 This guardrail costs one LLM call per message. `Model` and `MinLength` are the two levers that keep that bill down.
+
+The classifier always receives PII-masked text, so a custom `SystemPrompt` cannot rely on real values such as email domains. For a working example, see the `aiPromptInjectionWithPiiMaskingDemo` start in the [`GuardrailDemo`](https://github.com/axonivy-market/smart-workflow/blob/master/smart-workflow-demo/process/Features/GuardrailDemo.p.json) process.
 
 #### Customising the system prompt
 
@@ -107,7 +109,7 @@ Masking and unmasking are the two halves of one call, so this guardrail has to r
 
 For a single agent, select it in both the `Input guardrails` picker **and** the `Output guardrails` picker of the `AgenticProcessCall` element.
 
-`PiiMaskingGuardrail` always runs last on both sides, wherever you list it. Other guardrails therefore check the masked text, and the model's reply is restored only after they have all passed.
+`PiiMaskingGuardrail` always runs last on both sides, wherever you list it. On the input side, the other guardrails therefore check the **raw** text: a custom input guardrail that sends the message to an external service must mask it itself, for example with `PiiDetector.detectAndMask(message).maskedText()`. The built-in `AiPromptInjectionInputGuardrail` already masks the text it sends to its classifier, whether or not `PiiMaskingGuardrail` is configured. On the output side, the other guardrails run before the reply is restored.
 
 > **Important:** Choosing it on only one side is worse than not using it at all.
 >

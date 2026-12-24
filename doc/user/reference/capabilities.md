@@ -21,11 +21,11 @@ Taken from each provider's `DefaultModel` enum in `variables.yaml`. A name outsi
 
 | Provider | Models |
 | --- | --- |
-| **OpenAI** | `gpt-4o`, `gpt-4.1`, `gpt-4.1-mini`, `gpt-4.1-nano`, `gpt-5` |
+| **OpenAI** | `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-luna`, `gpt-6-sol`, `gpt-6-astra`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, `gpt-5.2`. Deprecated: `gpt-5.1` until 1 April 2027; `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini` until 14 January 2027 |
 | **Azure OpenAI** | Any deployment in your resource; capability follows the deployment's underlying model, not its name |
 | **Gemini** | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-exp`, `gemini-1.5-pro`, `gemini-1.5-flash` |
 | **Anthropic** | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0` |
-| **xAI** | `grok-4-1-fast`, `grok-4-1-mini`, `grok-4-1-large`, `grok-4-1-max`, and the `-code` variants |
+| **xAI** | `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6`, `grok-4.7`, `grok-4.20-reasoning`, `grok-4.20-non-reasoning` |
 | **Ollama** | Any model pulled in your instance (`llama3.2`, `gemma3:27b`, `qwen3:30b`, `llava`, …) |
 
 Embedding models: OpenAI offers `text-embedding-3-small`, `text-embedding-3-large` and `text-embedding-ada-002`; on Ollama, pull a dedicated embedding model such as `nomic-embed-text` or `mxbai-embed-large`.
@@ -66,6 +66,27 @@ Two of these differ in ways that change how you design a process:
 **Ollama** — the schema is dropped as soon as an agent has tools, because the two cannot go in the same request. It is dropped **silently**, so an agent configured with both gets its tools and unconstrained text. Split the work across two agents if you need both.
 
 **Anthropic** — the capability is applied for every model in the list above, including the 4.0 generation. Smart Workflow imposes no version gate; newer models are simply more reliable at producing schema-valid output.
+
+## Reasoning effort
+
+What each provider receives for the `Reasoning effort` of an agent. See [Agent Setup](../agent-setup.md#model) for how to set it. If it is empty, nothing is sent and the model's own default applies.
+
+| Provider | Setting | `None` | `Low` | `Medium` | `High` |
+| --- | --- | --- | --- | --- | --- |
+| **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
+| **xAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
+| **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
+| **Ollama** | `think` | `false` | `true` | `true` | `true` |
+
+- **Models that cannot stop reasoning** — such as `gpt-6.2-sol`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
+- **Models that do not take the setting** ignore it. A warning is logged.
+- Except for Ollama, **unknown models** get it like the latest known models, with `None` sent as `Low`. A warning is logged.
+
+Reasoning changes other settings of the same request:
+
+**OpenAI** — `Temperature` is sent to models without reasoning, and to reasoning models only with reasoning effort `None`. Without a reasoning effort, a reasoning model uses its own default: `medium` for `gpt-6-luna`. Smart Workflow uses the Responses API, so agents with tools work with every reasoning effort.
+
+**Ollama** — you can pull any model, so `think` is sent for every model. A model that cannot think fails with `does not support thinking`. Leave the setting empty for it. `gpt-oss` always thinks and ignores the setting, because Ollama accepts only the levels `low`, `medium` and `high` for it.
 
 ## Embedding
 

@@ -50,7 +50,7 @@ public class MockOpenAI {
   }
 
   @POST
-  @Path("{test}/chat/completions")
+  @Path("{test}/responses")
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
   public Response chat(JsonNode request, @PathParam("test") String test) {

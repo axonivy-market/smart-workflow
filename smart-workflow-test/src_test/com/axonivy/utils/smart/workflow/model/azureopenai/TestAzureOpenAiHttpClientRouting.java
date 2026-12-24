@@ -75,7 +75,7 @@ public class TestAzureOpenAiHttpClientRouting {
 
   private static HttpResponse send(String body) throws Exception {
     var client = new SmartAzureHttpClient(Ivy.rest().client("mockClient"));
-    URL url = URI.create(OpenAiTestClient.localMockApiUrl("azureTest") + "/chat/completions").toURL();
+    URL url = URI.create(OpenAiTestClient.localMockApiUrl("azureTest") + "/responses").toURL();
     var request = new HttpRequest(HttpMethod.POST, url)
         .setHeader(HttpHeaderName.CONTENT_TYPE, "application/json")
         // Ivy's REST API rejects POSTs without this CSRF header; real Azure endpoints
