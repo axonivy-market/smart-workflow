@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.DocuWareConf;
+import com.axonivy.utils.smart.workflow.model.aura.internal.DocuWareServiceConnector.DocuWareConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;

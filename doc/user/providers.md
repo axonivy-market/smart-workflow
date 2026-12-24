@@ -137,7 +137,7 @@ Variables:
         AppId: "your-oauth-client-id"
 ```
 
-The connector supports synchronous text and [JSON-schema output](agent-setup.md#structured-output). Tool calls, streaming, and queued replies (HTTP 202) are unsupported.
+The connector supports synchronous text, tool calls, and [structured output](agent-setup.md#structured-output). Streaming and queued replies (HTTP 202) are unsupported.
 
 > **Warning**
 >

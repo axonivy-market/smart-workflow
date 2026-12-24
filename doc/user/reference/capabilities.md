@@ -60,7 +60,7 @@ How each provider constrains the response to a schema. See [Agent Setup](../agen
 | **Azure OpenAI** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` + `strictJsonSchema` |
 | **Anthropic** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` |
 | **xAI** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` + `strictJsonSchema` |
-| **DocuWare** | ✓ | Aura `response_format` with `type: json_schema` |
+| **DocuWare** | ✓ | Aura JSON schema without tools. With tools, LangChain4j requests JSON in the prompt. |
 | **Ollama** | ✓ *(not with tools)* | Schema applied only when the agent has no tools |
 | **Gemini** | — | Unsupported; logs an error and continues |
 

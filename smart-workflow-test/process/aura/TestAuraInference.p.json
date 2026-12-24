@@ -106,5 +106,85 @@
       "visual" : {
         "at" : { "x" : 352, "y" : 160 }
       }
+    }, {
+      "id" : "f12",
+      "type" : "RequestStart",
+      "name" : "whoami",
+      "config" : {
+        "signature" : "whoami"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 256 }
+      },
+      "connect" : [
+        { "id" : "f13", "to" : "f14" }
+      ]
+    }, {
+      "id" : "f14",
+      "type" : "ProgramInterface",
+      "name" : "Ask who I am",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "tools" : "whoami",
+          "resultMapping" : "in.result",
+          "query" : "Tell me who I am"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 256 }
+      },
+      "connect" : [
+        { "id" : "f15", "to" : "f16" }
+      ]
+    }, {
+      "id" : "f16",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 352, "y" : 256 }
+      }
+    }, {
+      "id" : "f17",
+      "type" : "RequestStart",
+      "name" : "whoamiPerson",
+      "config" : {
+        "signature" : "whoamiPerson"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 352 }
+      },
+      "connect" : [
+        { "id" : "f18", "to" : "f19" }
+      ]
+    }, {
+      "id" : "f19",
+      "type" : "ProgramInterface",
+      "name" : "Identify current user",
+      "config" : {
+        "javaClass" : "com.axonivy.utils.smart.workflow.AgenticProcessCall",
+        "userConfig" : {
+          "model" : "\"Aura\"",
+          "provider" : "DocuWare",
+          "system" : "You must call the whoami tool before answering. Use only the names it returns. Leave missing names empty instead of guessing.",
+          "tools" : "whoami",
+          "resultType" : "com.axonivy.utils.smart.workflow.test.Person.class",
+          "resultMapping" : "in.person",
+          "query" : "Tell me who I am"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 224, "y" : 352 }
+      },
+      "connect" : [
+        { "id" : "f20", "to" : "f21" }
+      ]
+    }, {
+      "id" : "f21",
+      "type" : "TaskEnd",
+      "visual" : {
+        "at" : { "x" : 352, "y" : 352 }
+      }
     } ]
 }

@@ -7,14 +7,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.smart.workflow.model.ChatModelFactory;
-import com.axonivy.utils.smart.workflow.model.aura.internal.AuraChatModel;
-import com.axonivy.utils.smart.workflow.model.aura.internal.AuraServiceConnector.DocuWareConf;
+import com.axonivy.utils.smart.workflow.model.aura.internal.DocuWareServiceConnector.DocuWareConf;
 import com.axonivy.utils.smart.workflow.model.spi.ChatModelProvider;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
 import dev.langchain4j.model.chat.Capability;
+import dev.langchain4j.model.openai.OpenAiChatModel;
 
 @IvyTest
 class TestAuraLoader {
@@ -37,8 +37,8 @@ class TestAuraLoader {
   }
 
   @Test
-  void usesAuraChatModel() {
-    assertThat(provider.setup(ModelOptions.builder().build())).isInstanceOf(AuraChatModel.class);
+  void usesOpenAiChatModel() {
+    assertThat(provider.setup(ModelOptions.builder().build())).isInstanceOf(OpenAiChatModel.class);
   }
 
   @Test
@@ -70,10 +70,9 @@ class TestAuraLoader {
   }
 
   @Test
-  void toolsAreRejected() {
-    assertThatThrownBy(() -> provider.setup(ModelOptions.builder().hasTools(true).build()))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("tool calls are not implemented");
+  void usesPromptBasedStructuredOutputWithTools() {
+    var model = provider.setup(ModelOptions.builder().structuredOutput(true).hasTools(true).build());
+    assertThat(model.supportedCapabilities()).doesNotContain(Capability.RESPONSE_FORMAT_JSON_SCHEMA);
   }
 
   @Test
