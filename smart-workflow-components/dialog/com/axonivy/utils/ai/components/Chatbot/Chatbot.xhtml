@@ -26,6 +26,13 @@
     shortDescription="Instructions appended to the chatbot's system message, e.g. the steps to follow and the tools to use for them." />
   <cc:attribute name="extractTo" type="java.lang.Object"
     shortDescription="Class of the object the AI extracts from an uploaded document: the name of a class, e.g. com.acme.Invoice, or a java.lang.Class. Setting it adds the upload button to the chat. Users can upload PDF, PNG, JPG and JPEG files." />
+  <cc:attribute name="extractInstructions" type="java.lang.String"
+    shortDescription="Instructions for the AI that reads an uploaded document, e.g. what a field of the class means." />
+  <cc:attribute name="extractListener"
+    method-signature="void listener(com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent)"
+    shortDescription="Method that receives the extracted object after an uploaded document was read, e.g. a method of the dialog logic. It is not called when the extraction fails." />
+  <cc:attribute name="extractUpdate" type="java.lang.String"
+    shortDescription="Components to update after data was extracted from an uploaded document, e.g. the form that shows the extracted data: a client id with a leading colon, or a PrimeFaces selector such as @(.invoice)." />
 </cc:interface>
 
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields. -->
@@ -80,7 +87,16 @@
         <ui:repeat value="#{cc.attrs.managedBean.chatHistory}" var="msg">
           <ui:fragment rendered="#{msg.user}">
             <div class="chatbot-message chatbot-message-user flex flex-column align-items-end align-self-end gap-1">
-              <div class="chatbot-bubble"><h:outputText value="#{msg.content}" /></div>
+              <ui:fragment rendered="#{empty msg.file}">
+                <div class="chatbot-bubble"><h:outputText value="#{msg.content}" /></div>
+              </ui:fragment>
+              <ui:fragment rendered="#{not empty msg.file}">
+                <div class="chatbot-bubble chatbot-file flex align-items-center gap-2 white-space-normal">
+                  <i class="#{msg.file.icon} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
+                  <span class="chatbot-file-name min-w-0"><h:outputText value="#{msg.file.name}" /></span>
+                  <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{msg.file.typeLabel}</span>
+                </div>
+              </ui:fragment>
               <time class="chatbot-time text-sm text-color-secondary" datetime="#{msg.timestamp}"></time>
             </div>
           </ui:fragment>
@@ -88,7 +104,23 @@
             <div class="chatbot-message chatbot-message-ai flex align-items-start gap-2">
               <span class="chatbot-avatar chatbot-message-avatar" aria-hidden="true"><i class="ti ti-sparkles" /></span>
               <div class="flex flex-column flex-1 gap-1 min-w-0">
-                <div class="chatbot-answer text-color"><h:outputText value="#{msg.content.trim()}" /></div>
+                <ui:fragment rendered="#{not msg.fileReport}">
+                  <div class="chatbot-answer text-color"><h:outputText value="#{msg.content.trim()}" /></div>
+                </ui:fragment>
+                <ui:fragment rendered="#{msg.fileReport}">
+                  <div class="chatbot-answer chatbot-file-report text-color flex flex-column gap-2" data-copy-text="#{msg.content}">
+                    <span>#{ivy.cms.co(cmsPath.concat('ReadFilesMessage'), [msg.readFiles.size()])}</span>
+                    <div class="flex flex-column gap-1">
+                      <ui:repeat value="#{msg.readFiles}" var="file">
+                        <div class="chatbot-file-card flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
+                          <i class="#{file.icon} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
+                          <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
+                          <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
+                        </div>
+                      </ui:repeat>
+                    </div>
+                  </div>
+                </ui:fragment>
                 <div class="chatbot-answer-meta flex align-items-center gap-1 text-sm text-color-secondary">
                   <time class="chatbot-time" datetime="#{msg.timestamp}"></time>
                   <button type="button" class="chatbot-copy chatbot-icon-button border-round"
@@ -157,6 +189,9 @@
               <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"
                 title="#{attachment.name}"><h:outputText value="#{attachment.name}" /></span>
               <span class="chatbot-file-meta text-sm text-color-secondary white-space-nowrap">#{attachment.typeLabel} · #{attachment.displaySize}</span>
+              <button type="button" class="chatbot-send-file chatbot-text-button chatbot-icon-button flex-none align-items-center py-1 px-2 border-round text-primary font-semibold"
+                title="#{ivy.cms.co(cmsPath.concat('ReadFileTitle'))}"
+                onclick="AiChatbot.sendFile('#{cc.clientId}', '#{attachment.id}');">#{ivy.cms.co(cmsPath.concat('ReadFile'))}</button>
               <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
                 title="#{ivy.cms.co(cmsPath.concat('RemoveFile'))}"
                 aria-label="#{ivy.cms.co(cmsPath.concat('RemoveFile'))}"
@@ -198,10 +233,10 @@
     </div>
 
     <p:remoteCommand name="#{commands}_getAnswer"
-      action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt)}" process="@this"
-      update="thread question" global="false"
+      action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt, cc.attrs.extractTo, cc.attrs.extractInstructions, cc.attrs.extractListener)}"
+      process="@this" update="thread question attachments" global="false"
       onerror="AiChatbot.requestFailed('#{cc.clientId}');"
-      oncomplete="AiChatbot.afterAnswer('#{cc.clientId}');" />
+      oncomplete="AiChatbot.afterAnswer('#{cc.clientId}', args);" />
 
     <ui:fragment rendered="#{uploadEnabled}">
       <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
@@ -214,9 +249,16 @@
           oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
       </div>
 
+      <p:remoteCommand name="#{commands}_sendFile"
+        action="#{cc.attrs.managedBean.sendFile(param.fileId)}" process="@this" update="thread attachments" global="false"
+        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
+        oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
       <p:remoteCommand name="#{commands}_removeFile"
         action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
         onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />
+      <!-- shows what the extract listener changed; a request of its own, so that chat answers never reset the host's fields -->
+      <p:remoteCommand name="#{commands}_showExtracted" rendered="#{not empty cc.attrs.extractUpdate}"
+        process="@this" update="#{cc.attrs.extractUpdate}" global="false" />
     </ui:fragment>
 
     <!-- runs on every render of the component, including ajax updates and dynamic dialogs.

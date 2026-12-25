@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.apache.commons.io.FileUtils;
@@ -54,9 +55,15 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   public void remove(String id) {
-    if (files.removeIf(file -> file.getId().equals(id))) {
-      clearNotices();
-    }
+    take(id);
+  }
+
+  public Optional<ChatbotFile> take(String id) {
+    Optional<ChatbotFile> file = files.stream()
+        .filter(attached -> attached.getId().equals(id))
+        .findFirst();
+    file.ifPresent(this::detach);
+    return file;
   }
 
   public void clear() {
@@ -67,6 +74,11 @@ public final class ChatbotAttachments implements Serializable {
   public static String rejectedNotice(String fileName) {
     return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(MAX_FILES),
         ChatbotFileType.supportedTypes(), String.valueOf(MAX_FILE_SIZE_MB), String.valueOf(MAX_TOTAL_SIZE_MB));
+  }
+
+  private void detach(ChatbotFile file) {
+    files.remove(file);
+    clearNotices();
   }
 
   private long totalSize() {

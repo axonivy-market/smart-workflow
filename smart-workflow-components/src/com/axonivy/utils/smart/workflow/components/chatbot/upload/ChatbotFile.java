@@ -13,7 +13,7 @@ public final class ChatbotFile implements Serializable {
   private final String name;
   private final ChatbotFileType type;
   private final long size;
-  private final byte[] content;
+  private byte[] content;
 
   public ChatbotFile(String name, ChatbotFileType type, byte[] content) {
     this.name = name;
@@ -28,6 +28,10 @@ public final class ChatbotFile implements Serializable {
 
   public String getName() {
     return name;
+  }
+
+  public ChatbotFileType getType() {
+    return type;
   }
 
   public String getTypeLabel() {
@@ -48,5 +52,9 @@ public final class ChatbotFile implements Serializable {
 
   public byte[] getContent() {
     return content;
+  }
+
+  public void release() {
+    content = null;
   }
 }
