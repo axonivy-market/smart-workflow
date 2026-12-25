@@ -21,8 +21,8 @@ permissions:
 
 jobs:
   build:
-    uses: axonivy-market/github-workflows/.github/workflows/release.yml@v14
+    uses: axonivy-market/github-workflows/.github/workflows/release.yml@test/sbom
+    secrets: inherit
     with:
       mvnArgs: -DignoreSnapshots=true -DreleaseVersion=${{ inputs.releaseVersion }} -Divy.engine.download.url=https://dev.axonivy.com/permalink/${{ inputs.ivyVersion }}/axonivy-engine.zip
-      ivyVersion: ${{ inputs.ivyVersion || 'nightly-14' }}
       javaVersion: 25
