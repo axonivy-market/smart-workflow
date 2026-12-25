@@ -1,0 +1,300 @@
+package com.axonivy.utils.smart.workflow.demo.webtest;
+
+import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.always;
+import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.whenRequestContains;
+import static com.codeborne.selenide.CollectionCondition.size;
+import static com.codeborne.selenide.CollectionCondition.texts;
+import static com.codeborne.selenide.Condition.disabled;
+import static com.codeborne.selenide.Condition.enabled;
+import static com.codeborne.selenide.Condition.exactValue;
+import static com.codeborne.selenide.Condition.exist;
+import static com.codeborne.selenide.Condition.text;
+import static com.codeborne.selenide.Condition.value;
+import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.$$;
+import static com.codeborne.selenide.Selenide.executeJavaScript;
+import static com.codeborne.selenide.Selenide.open;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import com.axonivy.ivy.webtest.IvyWebTest;
+import com.axonivy.ivy.webtest.engine.EngineUrl;
+import com.axonivy.ivy.webtest.engine.WebAppFixture;
+import com.axonivy.utils.smart.workflow.demo.webtest.fixture.MockAiFixture;
+import com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.Failure;
+import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage;
+import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
+import com.codeborne.selenide.ElementsCollection;
+import com.codeborne.selenide.SelenideElement;
+
+/**
+ * Uploads documents in the chat of the File Extraction Demo (Chatbot): the chatbot extracts a PurchaseDocument from
+ * each file, an invoice or the details of one of its items, and the dialog fills its form from it.
+ */
+@IvyWebTest(browser = "chrome")
+class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
+
+  private static final String UPLOAD_PROCESS = "/smart-workflow-demo/19C4072A47E6F420/extractInChat.ivp";
+  private static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(30);
+
+  private static final Path SAMPLES = Path.of("..", "smart-workflow-demo", "cms", "Features", "FileExtractionDemo");
+  private static final File INVOICE_PDF = sample("InvoicePdf.pdf");
+  private static final File INVOICE_PNG = sample("InvoiceImage.png");
+  private static final File FEATURE_PNG = sample("FeatureDevelopmentImage.png");
+
+  /** a field of PurchaseDocument: only the requests of the extraction agent ask for it */
+  private static final String EXTRACTION = "itemDetails";
+  /** the request of an extraction names the format of its document */
+  private static final String PDF_REQUEST = "application/pdf";
+
+  private static final String ITEM = "Hosting Setup";
+  private static final String INVOICE = invoice("INV-101", "Acme Corp");
+
+  private WebAppFixture fixture;
+  private ChatbotPage chatbot;
+
+  @BeforeEach
+  void setup(WebAppFixture fixture) {
+    this.fixture = fixture;
+    login(fixture);
+    useMockAi(fixture);
+  }
+
+  @AfterEach
+  void reset() {
+    resetMockAi(fixture);
+  }
+
+  @Test
+  void showsTheIntro_untilTheFirstMessage_withoutNewChat() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+
+    chatbot.intro().shouldBe(visible).shouldHave(text("Let's read your invoices"), text("Attach an invoice."));
+    $("[id$=':downloadDemoDocuments']").shouldBe(visible);
+    chatbot.newChat().shouldNot(exist);
+
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.intro().shouldNot(exist);
+  }
+
+  @Test
+  void readsUploadedInvoice_fillsForm() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+
+    chatbot.upload(INVOICE_PDF);
+    chatbot.attachments().shouldHave(size(1));
+    chatbot.attachments().first().shouldHave(text("InvoicePdf.pdf"), text("PDF"));
+    chatbot.fileMessages().shouldHave(size(0));
+    invoiceNumber().shouldHave(exactValue(""));
+
+    chatbot.read("InvoicePdf.pdf");
+
+    chatbot.fileMessages().shouldHave(size(1));
+    chatbot.fileMessages().first().shouldHave(text("InvoicePdf.pdf"), text("PDF"));
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().first().shouldHave(text("Processed 1 file(s)"));
+    chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
+    chatbot.error().shouldNot(exist);
+    chatbot.attachments().shouldHave(size(0));
+
+    invoiceNumber().shouldHave(value("INV-101"));
+    $("[id$=':customerName']").shouldHave(value("Acme Corp"));
+    $("[id$=':invoiceDate_input']").shouldHave(value("2024-09-01"));
+    $("[id$=':totalAmount']").shouldHave(text("119.00 USD"));
+    $("[id$=':taxAmount']").shouldHave(text("19.00 USD"));
+    items().shouldHave(size(1)).first().shouldHave(text(ITEM), text("No details yet"));
+  }
+
+  @Test
+  void readsItemDocument_linksItsDetailsToTheInvoiceItem() {
+    mockAi(
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
+        whenRequestContains(EXTRACTION).thenAnswer(itemDetails(ITEM, "Servers set up and configured.")));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    items().first().shouldHave(text("No details yet"));
+
+    chatbot.upload(FEATURE_PNG);
+    chatbot.read("FeatureDevelopmentImage.png");
+
+    chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
+    items().first().shouldNotHave(text("No details yet"));
+    items().first().$("a.invoice-item").shouldHave(text(ITEM)).click();
+    $(".item-details-dialog").shouldBe(visible)
+        .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
+    invoiceNumber().shouldHave(value("INV-101"));
+  }
+
+  @Test
+  void readsOnlyTheChosenFile() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+
+    chatbot.upload(INVOICE_PNG, INVOICE_PDF);
+    chatbot.read("InvoiceImage.png");
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.fileCards().shouldHave(texts("InvoiceImage.png"));
+    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"));
+
+    chatbot.remove("InvoicePdf.pdf");
+    chatbot.attachments().shouldHave(size(0));
+    chatbot.answers().shouldHave(size(1));
+  }
+
+  @Test
+  void refusesUnsupportedFile(@TempDir Path temp) throws IOException {
+    File notes = Files.writeString(temp.resolve("notes.txt"), "not an invoice").toFile();
+    openChatbot();
+
+    chatbot.upload(notes, INVOICE_PDF);
+
+    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"));
+    chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("notes.txt"), text("PDF, PNG, JPG, JPEG"));
+  }
+
+  @Test
+  void refusesTooLargeFile_withoutSendingIt(@TempDir Path temp) throws IOException {
+    File large = temp.resolve("large.pdf").toFile();
+    try (var file = new RandomAccessFile(large, "rw")) {
+      file.setLength(6L * 1024 * 1024);
+    }
+    openChatbot();
+
+    chatbot.upload(large, INVOICE_PDF);
+
+    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"));
+    chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("large.pdf"), text("5 MB"));
+
+    chatbot.upload(large);
+
+    chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("large.pdf"));
+    chatbot.attachments().shouldHave(size(1));
+  }
+
+  @Test
+  void failedExtraction_sendsNoData_canBeRetried() {
+    mockAi(always().thenFail(Failure.SERVER_ERROR));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+
+    chatbot.error().shouldBe(visible, ANSWER_TIMEOUT).shouldHave(text("couldn't read InvoicePdf.pdf"));
+    chatbot.answers().shouldHave(size(0));
+    chatbot.fileMessages().shouldHave(size(1));
+    invoiceNumber().shouldHave(exactValue(""));
+
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    chatbot.retry().click();
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.error().shouldNot(exist);
+    chatbot.fileMessages().shouldHave(size(1));
+    invoiceNumber().shouldHave(value("INV-101"));
+  }
+
+  @Test
+  void documentOfAnotherKind_leavesTheFormAsItIs() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer("{}"));
+    openChatbot();
+    invoiceNumber().setValue("typed by hand");
+
+    chatbot.upload(INVOICE_PNG);
+    chatbot.read("InvoiceImage.png");
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    invoiceNumber().shouldHave(value("typed by hand"));
+    items().shouldHave(size(1)).first().shouldHave(text("No items"));
+  }
+
+  /**
+   * An upload is sent past the queue of the other requests of the page, so the chat must not send anything else
+   * while it is on its way. The test reports the start and the end of an upload the way the upload itself does.
+   */
+  @Test
+  void whileFilesUpload_nothingElseCanBeSent() {
+    openChatbot();
+    chatbot.upload(INVOICE_PNG, INVOICE_PDF);
+    chatbot.attachments().shouldHave(size(2));
+    chatbot.question().setValue("Hello");
+    chatbot.send().shouldBe(enabled);
+    String chatbotId = $(".chatbot").getAttribute("id");
+
+    executeJavaScript("AiChatbot.uploadStarted(arguments[0]);", chatbotId);
+
+    chatbot.send().shouldBe(disabled);
+    chatbot.attach().shouldBe(disabled);
+    chatbot.attachments().first().$$("button").filterBy(enabled).shouldHave(size(0));
+    chatbot.question().pressEnter();
+    chatbot.userMessages().shouldHave(size(0));
+
+    executeJavaScript("AiChatbot.afterUpload(arguments[0]);", chatbotId);
+
+    chatbot.send().shouldBe(enabled);
+    chatbot.attach().shouldBe(enabled);
+  }
+
+  @Test
+  void chatAnswer_keepsWhatTheUserTypedIntoTheForm() {
+    var question = "What can you do?";
+    mockAi(whenRequestContains(question).thenAnswer("I read invoices."));
+    openChatbot();
+    invoiceNumber().setValue("typed by hand");
+
+    chatbot.ask(question);
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    invoiceNumber().shouldHave(value("typed by hand"));
+  }
+
+  private void openChatbot() {
+    open(EngineUrl.createProcessUrl(UPLOAD_PROCESS));
+    chatbot = new ChatbotPage();
+    chatbot.question().shouldBe(visible);
+    chatbot.attach().shouldBe(visible);
+  }
+
+  private static SelenideElement invoiceNumber() {
+    return $("[id$=':invoiceNumber']");
+  }
+
+  /** the rows of the items table of the invoice */
+  private static ElementsCollection items() {
+    return $$("[id$=':items_data'] tr");
+  }
+
+  private static File sample(String name) {
+    return SAMPLES.resolve(name).toAbsolutePath().toFile();
+  }
+
+  private static String invoice(String number, String customer) {
+    return """
+        {"invoice": {"invoiceNumber": "%s", "customerName": "%s", "invoiceDate": "2024-09-01",
+         "dueDate": "2024-09-30", "currency": "USD", "totalAmount": 119.0, "taxAmount": 19.0,
+         "items": [{"description": "%s", "quantity": 1, "unitPrice": 100.0, "total": 100.0, "currency": "USD"}]}}"""
+        .formatted(number, customer, ITEM);
+  }
+
+  private static String itemDetails(String itemName, String summary) {
+    return """
+        {"itemDetails": {"itemName": "%s", "summary": "%s", "duration": "2 days"}}"""
+        .formatted(itemName, summary);
+  }
+}

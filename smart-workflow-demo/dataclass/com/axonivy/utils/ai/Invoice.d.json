@@ -22,5 +22,12 @@
     "name" : "totalAmount",
     "type" : "java.lang.Double",
     "comment" : "The total amount of the invoice"
+  }, {
+    "name" : "taxAmount",
+    "type" : "java.lang.Double",
+    "comment" : "The total tax of the invoice, e.g. its VAT"
+  }, {
+    "name" : "currency",
+    "comment" : "The currency of the total amount, as its ISO 4217 code, e.g. EUR"
   } ]
 }
