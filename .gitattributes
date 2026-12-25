@@ -2,3 +2,8 @@
 * text=auto
 # keep .sh script exectuable in WSL
 *.sh text eol=lf
+# never convert line endings in documents and images
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary

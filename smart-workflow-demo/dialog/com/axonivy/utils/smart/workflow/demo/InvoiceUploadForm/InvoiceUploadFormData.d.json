@@ -1,0 +1,34 @@
+{
+  "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
+  "simpleName" : "InvoiceUploadFormData",
+  "namespace" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm",
+  "fields" : [ {
+    "name" : "invoice",
+    "type" : "com.axonivy.utils.ai.Invoice",
+    "comment" : "The invoice in the form: the one that was read last",
+    "modifiers" : [ ]
+  }, {
+    "name" : "itemDetails",
+    "type" : "List<com.axonivy.utils.ai.ItemDetails>",
+    "comment" : "Every description of an invoice item that was read in the chat",
+    "modifiers" : [ ]
+  }, {
+    "name" : "selectedItemDetails",
+    "type" : "com.axonivy.utils.ai.ItemDetails",
+    "comment" : "The item details shown in the dialog",
+    "modifiers" : [ ]
+  }, {
+    "name" : "justFilledInvoice",
+    "type" : "Boolean",
+    "comment" : "The last read filled the invoice: its fields are highlighted",
+    "modifiers" : [ ]
+  }, {
+    "name" : "justFilledItem",
+    "comment" : "The item whose details the last read found: its row is highlighted",
+    "modifiers" : [ ]
+  }, {
+    "name" : "knownItems",
+    "comment" : "The items of the invoices read so far: the chatbot's instructions list them, so that the AI names the details of an item exactly like the invoice does",
+    "modifiers" : [ ]
+  } ]
+}
