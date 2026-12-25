@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.demo.webtest;
 
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.always;
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.whenRequestContains;
+import static com.codeborne.selenide.CollectionCondition.allMatch;
 import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.CollectionCondition.texts;
 import static com.codeborne.selenide.Condition.disabled;
@@ -50,12 +51,14 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static final Path SAMPLES = Path.of("..", "smart-workflow-demo", "cms", "Features", "FileExtractionDemo");
   private static final File INVOICE_PDF = sample("InvoicePdf.pdf");
   private static final File INVOICE_PNG = sample("InvoiceImage.png");
+  private static final File HOSTING_PDF = sample("HostingSetupPdf.pdf");
   private static final File FEATURE_PNG = sample("FeatureDevelopmentImage.png");
 
   /** a field of PurchaseDocument: only the requests of the extraction agent ask for it */
   private static final String EXTRACTION = "itemDetails";
   /** the request of an extraction names the format of its document */
   private static final String PDF_REQUEST = "application/pdf";
+  private static final String PNG_REQUEST = "image/png";
 
   private static final String ITEM = "Hosting Setup";
   private static final String INVOICE = invoice("INV-101", "Acme Corp");
@@ -121,6 +124,55 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
+  void readsAllFiles_showsThemInOneMessage_andAnswersOnce() {
+    mockAi(
+        whenRequestContains(PNG_REQUEST).thenAnswer(invoice("INV-PNG", "Image Corp")),
+        whenRequestContains(PDF_REQUEST).thenAnswer(invoice("INV-PDF", "Paper Corp")));
+    openChatbot();
+
+    chatbot.upload(INVOICE_PNG, INVOICE_PDF);
+    chatbot.attachments().shouldHave(size(2));
+    chatbot.readAllFiles().shouldBe(visible).shouldHave(text("Read all (2)")).click();
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().first().shouldHave(text("Processed 2 file(s)"));
+    chatbot.fileCards().shouldHave(texts("InvoiceImage.png", "InvoicePdf.pdf"));
+    chatbot.userMessages().shouldHave(size(1));
+    chatbot.fileMessages().shouldHave(texts("InvoiceImage.png", "InvoicePdf.pdf"))
+        .shouldHave(allMatch("is read", file -> file.getAttribute("class").contains("chatbot-file-read")));
+    chatbot.attachments().shouldHave(size(0));
+    chatbot.error().shouldNot(exist);
+
+    // the form shows the invoice that was read last
+    invoiceNumber().shouldHave(value("INV-PDF"));
+    $("[id$=':customerName']").shouldHave(value("Paper Corp"));
+  }
+
+  @Test
+  void manyFiles_areCollapsed_untilTheUserOpensTheList() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+
+    chatbot.upload(INVOICE_PNG, INVOICE_PDF, HOSTING_PDF);
+
+    chatbot.attachmentToggle().shouldBe(visible).shouldHave(text("3 files attached"));
+    chatbot.attachments().shouldHave(size(3)).filterBy(visible).shouldHave(size(0));
+    chatbot.readAllFiles().shouldNotBe(visible);
+
+    chatbot.attachmentToggle().click();
+
+    chatbot.attachments().filterBy(visible).shouldHave(size(3));
+    chatbot.readAllFiles().shouldBe(visible).shouldHave(text("Read all (3)")).click();
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().first().shouldHave(text("Processed 3 file(s)"));
+    chatbot.fileCards().shouldHave(size(3)).filterBy(visible).shouldHave(size(2));
+    chatbot.moreFiles().shouldHave(text("Show 1 more")).click();
+    chatbot.fileCards().filterBy(visible).shouldHave(size(3));
+    chatbot.moreFiles().shouldHave(text("Show less"));
+  }
+
+  @Test
   void readsItemDocument_linksItsDetailsToTheInvoiceItem() {
     mockAi(
         whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
@@ -140,6 +192,27 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     $(".item-details-dialog").shouldBe(visible)
         .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
     invoiceNumber().shouldHave(value("INV-101"));
+  }
+
+  /**
+   * The extract instructions name the items of the invoices read so far. An item document read before its invoice
+   * is read again once the invoice named its item.
+   */
+  @Test
+  void readsAll_itemDocumentBeforeItsInvoice_readsItAgain() {
+    mockAi(
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
+        whenRequestContains(ITEM + "; ").thenAnswer(itemDetails(ITEM, "Servers set up and configured.")),
+        whenRequestContains(EXTRACTION).thenAnswer("{}"));
+    openChatbot();
+
+    chatbot.upload(FEATURE_PNG, INVOICE_PDF);
+    chatbot.readAllFiles().click();
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().first().shouldHave(text("Processed 2 file(s)"));
+    invoiceNumber().shouldHave(value("INV-101"));
+    items().first().$("a.invoice-item").shouldHave(text(ITEM));
   }
 
   @Test
@@ -211,6 +284,25 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
+  void readsAll_failedFile_isReported_andStaysAttached() {
+    mockAi(
+        whenRequestContains(PNG_REQUEST).thenFail(Failure.SERVER_ERROR),
+        whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+
+    chatbot.upload(INVOICE_PNG, INVOICE_PDF);
+    chatbot.readAllFiles().click();
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().first().shouldHave(text("Processed 1 file(s)"), text("I had trouble with these"));
+    chatbot.error().shouldNot(exist);
+    $$(".chatbot-file-card-failed").shouldHave(texts("InvoiceImage.png"));
+    $(".chatbot-files .chatbot-file-failed").shouldHave(text("InvoiceImage.png"));
+    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoiceImage.png"));
+    invoiceNumber().shouldHave(value("INV-101"));
+  }
+
+  @Test
   void documentOfAnotherKind_leavesTheFormAsItIs() {
     mockAi(whenRequestContains(EXTRACTION).thenAnswer("{}"));
     openChatbot();
@@ -241,6 +333,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.send().shouldBe(disabled);
     chatbot.attach().shouldBe(disabled);
+    chatbot.readAllFiles().shouldBe(disabled);
     chatbot.attachments().first().$$("button").filterBy(enabled).shouldHave(size(0));
     chatbot.question().pressEnter();
     chatbot.userMessages().shouldHave(size(0));
@@ -249,6 +342,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.send().shouldBe(enabled);
     chatbot.attach().shouldBe(enabled);
+    chatbot.readAllFiles().shouldBe(enabled);
   }
 
   @Test

@@ -89,14 +89,17 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 ### What the user does
 
-1. The user selects the paperclip button and chooses one or several files. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
+1. The user selects the paperclip button and chooses one or several files. The files are uploaded and listed above the message box. Nothing is sent to the AI yet. From three files on, the list is collapsed to a line such as "3 files attached", which opens it.
 2. The user decides what the AI reads:
    - **Read** next to a file sends that one file.
+   - **Read all** sends all listed files. It shows up with two files, and with three or more once the list is open. Each file is read on its own and gives one object.
    - The **x** next to a file removes it.
-3. The file that is sent appears in the chat as a message of the user.
-4. When the AI is done, the chat answers "Processed 1 file(s)", with a card for the file.
+3. The files that are sent appear in the chat as a message of the user. With **Read all**, that message lists all of them and shows which one is being read, which wait, and which are done.
+4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. Files that could not be read are listed separately. A long list shows two cards and a button for the rest.
 
-The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent.
+Your listener receives the object of each file as soon as that file was read, so a form can fill up while the other files are still being read.
+
+The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded and which could not be read, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent.
 
 ### Supported files
 
@@ -135,6 +138,7 @@ To accept documents of several kinds, give the class one field per kind and let 
 | `getObject()` | The extracted object, an instance of the class set in `extractTo`. |
 | `getObject(Class)` | The same object, cast to the class. |
 | `getFileName()` | The name of the uploaded file. |
+| `isReadAgain()` | `true` when the file was read before in the same **Read all**. See [Instructions that depend on earlier files](#instructions-that-depend-on-earlier-files). |
 
 In a dialog with a logic process, add a method start with one parameter of the type `com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent` and map the object to your dialog data:
 
@@ -150,7 +154,7 @@ public void fillInvoice(DocumentExtractedEvent event) {
 }
 ```
 
-The listener is called once per file that was read.
+The listener is called once per file that was read. With **Read all** and three files it is called three times, in the order of the files.
 
 ### Show the object
 
@@ -160,6 +164,27 @@ The chatbot only updates itself. To show what your listener changed, name the co
 - a client id with a leading colon, for example `:form:invoice`.
 
 The update runs after each successful extraction, in a request of its own. Chat answers never trigger it, so they do not reset what a user typed into your fields.
+
+### Instructions that depend on earlier files
+
+`extractInstructions` is evaluated again for every file, so it can use what your listener received from earlier files. The demo lists the items of the invoices read so far, so that the AI writes the name of an item exactly as the invoice does:
+
+```xml
+extractInstructions="... write as itemName the description of the invoice item the document is about,
+  exactly as in this list of invoice items: #{data.knownItems}"
+```
+
+With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once.
+
+Your listener receives the object of the new read with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
+
+```
+if (!param.event.isReadAgain()) {
+  out.invoice = invoice;
+}
+```
+
+A file is read again at most once, and only when the instructions differ. Instructions that never change, such as a fixed text, never cause a second read.
 
 ### When an extraction fails
 
@@ -171,14 +196,16 @@ Your listener only receives objects of successful extractions.
 - a [guardrail](guardrails.md) blocks the request or the result,
 - the [circuit breaker](circuit-breaker.md) has stopped the AI.
 
-The chat shows an error with a **Retry** button, and the file stays in the chat until it was read. Guardrails and the circuit breaker work as for chat messages, with one difference: a question that an input guardrail blocks goes back into the message box to be rephrased, while a blocked file stays in the chat with **Retry**.
+For a file sent with **Read**, the chat shows an error with a **Retry** button, and the file stays in the chat until it was read. Guardrails and the circuit breaker work as for chat messages, with one difference: a question that an input guardrail blocks goes back into the message box to be rephrased, while a blocked file stays in the chat with **Retry**.
+
+With **Read all**, a failure does not stop the other files. The answer lists the file under the ones that could not be read, its card tells why, and the file goes back to the attached files, so the user can send it again.
 
 **The user cannot retry** when the mistake is in the dialog and a retry would end the same way:
 
 - `extractTo` is missing or names a class that cannot be found. The AI is not called.
 - your listener throws an exception. The AI is not called again for it.
 
-The error then has no button and asks the user to contact an administrator. Both cases are written to the log as errors.
+The error then has no button and asks the user to contact an administrator. With **Read all**, such a file is listed as not read and is not attached again. Both cases are written to the log as errors.
 
 A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: your listener receives the empty object and decides what to do with it. The demo ignores an invoice without a number or items.
 

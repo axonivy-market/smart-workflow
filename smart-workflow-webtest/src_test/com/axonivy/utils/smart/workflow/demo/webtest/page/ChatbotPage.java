@@ -21,13 +21,16 @@ public class ChatbotPage {
     String FILE_MESSAGES = ".chatbot-message-user .chatbot-file";
     String AI_ANSWERS = ".chatbot-message-ai .chatbot-answer";
     String FILE_CARDS = ".chatbot-message-ai .chatbot-file-card";
+    String MORE_FILES = ".chatbot-message-ai .chatbot-more-files";
     String ERROR = ".chatbot-error";
     String RETRY = ".chatbot-error [id$=':retry']";
     String ATTACH = ".chatbot .chatbot-attach";
     String UPLOAD = ".chatbot .chatbot-upload input[type='file']";
     String ATTACHMENTS = ".chatbot-attachment";
+    String ATTACHMENT_TOGGLE = ".chatbot .chatbot-attachment-toggle";
     String SEND_FILE = ".chatbot-send-file";
     String REMOVE_FILE = ".chatbot-remove-file";
+    String SEND_ALL_FILES = ".chatbot .chatbot-send-all-files";
     String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
   }
 
@@ -57,7 +60,7 @@ public class ChatbotPage {
     return $$(Css.USER_MESSAGES);
   }
 
-  /** the files the user sent */
+  /** the files the user sent: one per message of a single file, one per file of a "read all" */
   public ElementsCollection fileMessages() {
     return $$(Css.FILE_MESSAGES);
   }
@@ -66,9 +69,13 @@ public class ChatbotPage {
     return $$(Css.AI_ANSWERS);
   }
 
-  /** the files that an answer reports as read */
+  /** the files that an answer reports as read or failed */
   public ElementsCollection fileCards() {
     return $$(Css.FILE_CARDS);
+  }
+
+  public SelenideElement moreFiles() {
+    return $(Css.MORE_FILES);
   }
 
   public SelenideElement error() {
@@ -86,6 +93,15 @@ public class ChatbotPage {
   /** the uploaded files that wait to be read */
   public ElementsCollection attachments() {
     return $$(Css.ATTACHMENTS);
+  }
+
+  /** opens and closes the list of attached files, from three files on */
+  public SelenideElement attachmentToggle() {
+    return $(Css.ATTACHMENT_TOGGLE);
+  }
+
+  public SelenideElement readAllFiles() {
+    return $(Css.SEND_ALL_FILES);
   }
 
   public ElementsCollection uploadNotices() {
