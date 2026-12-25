@@ -8,8 +8,8 @@ Dialogs:
               AssistantName: Asistente de IA
               HeaderSubtitle: Haga una pregunta y obtenga una respuesta útil
               NewChat: Nuevo chat
-              EmptyTitle: ¿En qué puedo ayudarle?
-              EmptyText: Haga una pregunta sobre su trabajo y haré lo posible por responderla.
+              IntroTitle: ¿En qué puedo ayudarle?
+              IntroText: Haga una pregunta sobre su trabajo y haré lo posible por responderla.
               InputPlaceholder: Haga una pregunta...
               KeyEnter: Intro
               KeyShift: Mayús

@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.Keys;
 
 import com.axonivy.ivy.webtest.IvyWebTest;
 import com.axonivy.ivy.webtest.engine.EngineUrl;
@@ -18,6 +19,7 @@ import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule
 import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage;
 import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
 import static com.codeborne.selenide.CollectionCondition.size;
+import static com.codeborne.selenide.Condition.cssClass;
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
@@ -151,6 +153,25 @@ class AxonIvySupportChatbotWebIT implements LoginFixture, MockAiFixture {
     chatbot.error().shouldNot(exist);
     chatbot.userMessages().shouldHave(size(1));
     chatbot.userMessages().first().shouldHave(text(question));
+  }
+
+  @Test
+  void messageBox_isOneLine_untilTheTextNeedsMore() {
+    mockAi(always().thenAnswer("Noted."));
+    openChatbot();
+    chatbot.box().shouldNotHave(cssClass("chatbot-box-expanded"));
+
+    chatbot.question().setValue("Hello");
+    chatbot.box().shouldNotHave(cssClass("chatbot-box-expanded"));
+
+    chatbot.question().sendKeys(Keys.chord(Keys.SHIFT, Keys.ENTER), "second line");
+    chatbot.box().shouldHave(cssClass("chatbot-box-expanded"));
+
+    chatbot.send().click();
+
+    chatbot.userMessages().shouldHave(size(1)).first().shouldHave(text("Hello"), text("second line"));
+    chatbot.box().shouldNotHave(cssClass("chatbot-box-expanded"));
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
   }
 
   private void var(String name, String value) {
