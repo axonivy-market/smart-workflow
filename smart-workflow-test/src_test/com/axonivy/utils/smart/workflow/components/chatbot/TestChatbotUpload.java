@@ -288,7 +288,11 @@ class TestChatbotUpload {
     var report = bean.getChatHistory().getLast();
     assertThat(report.isFileReport()).isTrue();
     assertThat(report.getFailedFiles()).isEmpty();
-    assertThat(report.getReadFiles()).extracting(ReadFile::getName).containsExactly("invoice.pdf");
+    assertThat(report.getReadFiles()).singleElement().satisfies(read -> {
+      assertThat(read.getName()).isEqualTo("invoice.pdf");
+      assertThat(read.getExtractedData()).contains("\"invoiceNumber\"").contains("INV-101");
+      assertThat(read.getContent()).as("kept for the download").isEqualTo(PDF);
+    });
 
     assertThat(ai.requests()).hasSize(1);
     assertThat(ai.lastSystemMessage()).contains(INSTRUCTIONS);
@@ -557,6 +561,7 @@ class TestChatbotUpload {
     assertThat(report.getFailedFiles()).singleElement().satisfies(failed -> {
       assertThat(failed.getName()).isEqualTo("second.png");
       assertThat(failed.getReason()).contains("couldn't read second.png");
+      assertThat(failed.isDownloadable()).isTrue();
     });
     assertThat(report.getContent())
         .startsWith("Processed 2 file(s)\n• first.pdf\n• third.jpg\n\n")
@@ -618,9 +623,9 @@ class TestChatbotUpload {
             tuple("invoice.pdf", "INV-1", false),
             tuple("item.pdf", "ITEM-2", true));
     assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .as("each file once")
-        .extracting(ReadFile::getName)
-        .containsExactly("item.pdf", "invoice.pdf");
+        .as("each file once, with the data of its last read")
+        .extracting(ReadFile::getName, read -> read.getExtractedData().contains("ITEM-2"))
+        .containsExactly(tuple("item.pdf", true), tuple("invoice.pdf", false));
   }
 
   @Test
@@ -648,6 +653,36 @@ class TestChatbotUpload {
     assertThat(ai.requests()).hasSize(1);
     assertThat(listener.events).extracting(DocumentExtractedEvent::getFileName).containsExactly("second.png");
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("first.pdf");
+  }
+
+  /* file details */
+
+  @Test
+  void openFile_showsAReadFile_offersItsDownload() throws Exception {
+    ChatbotChat.answering(invoiceJson("INV-1"));
+    send("invoice.pdf", PDF);
+    extract();
+    var read = bean.getChatHistory().getLast().getReadFiles().getFirst();
+
+    bean.openFile(read.getId());
+
+    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, true);
+    assertThat(bean.getOpenFile()).isSameAs(read);
+    var download = bean.downloadOpenFile();
+    assertThat(download.getName()).isEqualTo("invoice.pdf");
+    assertThat(download.getContentType()).isEqualTo("application/pdf");
+    try (var stream = download.getStream().get()) {
+      assertThat(stream.readAllBytes()).isEqualTo(PDF);
+    }
+  }
+
+  @Test
+  void openFile_unknownFile_isRejected() {
+    bean.openFile("unknown");
+
+    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, false);
+    assertThat(bean.getOpenFile()).isNull();
+    assertThat(bean.downloadOpenFile()).isNull();
   }
 
   /* chat and files */
@@ -686,10 +721,11 @@ class TestChatbotUpload {
   }
 
   @Test
-  void newConversation_dropsFilesAndNotices() {
+  void newConversation_dropsFilesNoticesAndTheOpenFile() {
     var ai = ChatbotChat.answering(invoiceJson("INV-1"));
     send("invoice.pdf", PDF);
     extract();
+    bean.openFile(bean.getChatHistory().getLast().getReadFiles().getFirst().getId());
     upload(file("first.pdf", PDF), file("second.png", PNG), file("notes.txt", TEXT));
     bean.sendAllFiles();
 
@@ -699,6 +735,7 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).isEmpty();
     assertThat(bean.getUploadNotices()).isEmpty();
     assertThat(bean.getChatHistory()).isEmpty();
+    assertThat(bean.getOpenFile()).isNull();
     assertThat(ai.requests()).hasSize(1);
   }
 

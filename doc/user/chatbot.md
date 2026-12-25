@@ -95,7 +95,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
    - **Read all** sends all listed files. It shows up with two files, and with three or more once the list is open. Each file is read on its own and gives one object.
    - The **x** next to a file removes it.
 3. The files that are sent appear in the chat as a message of the user. With **Read all**, that message lists all of them and shows which one is being read, which wait, and which are done.
-4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. Files that could not be read are listed separately. A long list shows two cards and a button for the rest.
+4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. Files that could not be read are listed separately. A card opens the details of its file: its name and size, a download of the file, and the extracted data, or the reason why the file could not be read. A long list shows two cards and a button for the rest.
 
 Your listener receives the object of each file as soon as that file was read, so a form can fill up while the other files are still being read.
 
@@ -176,7 +176,7 @@ extractInstructions="... write as itemName the description of the invoice item t
   exactly as in this list of invoice items: #{data.knownItems}"
 ```
 
-With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once.
+With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once, with the data of the last read.
 
 Your listener receives the object of the new read with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
 
@@ -213,7 +213,7 @@ A model can also return an object without any value, for example for a holiday p
 
 ### What happens to the files
 
-Uploaded files are kept in memory, as part of the server-side state of the page. The chat keeps a file for as long as the user can still do something with it: while it is attached, and while a failed read can be retried. A removed file is dropped at once, and **New chat** drops all files. Everything else is dropped together with the state of the page, at the latest when the user's session ends. The chatbot does not store files in the case or in a document store; do that from your listener if you need it.
+Uploaded files are kept in memory, as part of the server-side state of the page. The chat keeps a file for as long as the user can still do something with it: while it is attached, while a failed read can be retried, and, once an answer lists it, for the download in its details. A removed file is dropped at once, and **New chat** drops all files. Everything else is dropped together with the state of the page, at the latest when the user's session ends. The chatbot does not store files in the case or in a document store; do that from your listener if you need it.
 
 ### Example
 

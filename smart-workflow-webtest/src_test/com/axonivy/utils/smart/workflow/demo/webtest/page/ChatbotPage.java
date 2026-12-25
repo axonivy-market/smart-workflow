@@ -30,6 +30,8 @@ public class ChatbotPage {
     String AI_ANSWERS = ".chatbot-message-ai .chatbot-answer";
     String FILE_CARDS = ".chatbot-message-ai .chatbot-file-card";
     String MORE_FILES = ".chatbot-message-ai .chatbot-more-files";
+    String FILE_DETAILS = ".chatbot .chatbot-file-details";
+    String CLOSE_FILE_DETAILS = ".chatbot .chatbot-file-details-close";
     String ERROR = ".chatbot-error";
     String RETRY = ".chatbot-error [id$=':retry']";
     String ATTACH = ".chatbot .chatbot-attach";
@@ -128,6 +130,10 @@ public class ChatbotPage {
     return $(Css.MORE_FILES);
   }
 
+  public SelenideElement fileDetails() {
+    return $(Css.FILE_DETAILS);
+  }
+
   public SelenideElement error() {
     return $(Css.ERROR);
   }
@@ -198,6 +204,15 @@ public class ChatbotPage {
 
   public void remove(String fileName) {
     attachment(fileName).$(Css.REMOVE_FILE).click();
+  }
+
+  /** shows the details of a file that an answer reports */
+  public void openFile(String fileName) {
+    fileCards().findBy(text(fileName)).click();
+  }
+
+  public void closeFile() {
+    $(Css.CLOSE_FILE_DETAILS).click();
   }
 
   private SelenideElement attachment(String fileName) {
