@@ -5,6 +5,7 @@ import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule
 import static com.codeborne.selenide.CollectionCondition.allMatch;
 import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.CollectionCondition.texts;
+import static com.codeborne.selenide.Condition.cssClass;
 import static com.codeborne.selenide.Condition.disabled;
 import static com.codeborne.selenide.Condition.enabled;
 import static com.codeborne.selenide.Condition.exactValue;
@@ -16,6 +17,9 @@ import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
+import static com.codeborne.selenide.Selenide.sleep;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
@@ -34,6 +38,7 @@ import com.axonivy.ivy.webtest.engine.WebAppFixture;
 import com.axonivy.utils.smart.workflow.demo.webtest.fixture.MockAiFixture;
 import com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.Failure;
 import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage;
+import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage.DraggedFile;
 import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
@@ -63,6 +68,10 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static final String ITEM = "Hosting Setup";
   private static final String INVOICE = invoice("INV-101", "Acme Corp");
 
+  /** the sample invoices as a user drags them from the computer */
+  private static final DraggedFile DRAGGED_PDF = DraggedFile.of(INVOICE_PDF, PDF_REQUEST);
+  private static final DraggedFile DRAGGED_PNG = DraggedFile.of(INVOICE_PNG, PNG_REQUEST);
+
   private WebAppFixture fixture;
   private ChatbotPage chatbot;
 
@@ -83,7 +92,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
     openChatbot();
 
-    chatbot.intro().shouldBe(visible).shouldHave(text("Let's read your invoices"), text("Attach an invoice."));
+    chatbot.intro().shouldBe(visible).shouldHave(text("Let's read your invoices"), text("Drop or attach an invoice."));
     $("[id$=':downloadDemoDocuments']").shouldBe(visible);
     chatbot.newChat().shouldNot(exist);
 
@@ -343,6 +352,87 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.send().shouldBe(enabled);
     chatbot.attach().shouldBe(enabled);
     chatbot.readAllFiles().shouldBe(enabled);
+  }
+
+  @Test
+  void dropsFiles_onTheChat_attachesThemWithoutSendingThem() {
+    openChatbot();
+    chatbot.dropTarget().shouldNotBe(visible);
+
+    assertTrue(ChatbotPage.drag($(".chatbot-thread"), "dragenter", DRAGGED_PDF, DRAGGED_PNG));
+    chatbot.dropTarget().shouldBe(visible)
+        .shouldHave(text("Drop files to attach"), text("PDF, PNG, JPG, JPEG · up to 5 MB each"));
+    assertTrue(ChatbotPage.drag(chatbot.dropTarget(), "dragover", DRAGGED_PDF, DRAGGED_PNG));
+    assertTrue(ChatbotPage.drag(chatbot.dropTarget(), "drop", DRAGGED_PDF, DRAGGED_PNG),
+        "the chat takes the drop, so the browser does not open the files");
+
+    chatbot.dropTarget().shouldNotBe(visible);
+    chatbot.attachments().shouldHave(size(2));
+    chatbot.attachments().get(0).shouldHave(text("InvoicePdf.pdf"), text("PDF"));
+    chatbot.attachments().get(1).shouldHave(text("InvoiceImage.png"), text("PNG"));
+    chatbot.fileMessages().shouldHave(size(0));
+  }
+
+  @Test
+  void dragOfText_leavesTheChatAsItIs() {
+    openChatbot();
+
+    assertFalse(ChatbotPage.drag($(".chatbot-thread"), "dragenter"), "text is dragged as usual");
+
+    $(".chatbot").shouldNotHave(cssClass("chatbot-dragging"));
+    chatbot.dropTarget().shouldNotBe(visible);
+  }
+
+  @Test
+  void dragLeavingTheChat_hidesTheDropTarget() {
+    openChatbot();
+    ChatbotPage.drag($(".chatbot-thread"), "dragenter", DRAGGED_PDF);
+    chatbot.dropTarget().shouldBe(visible);
+
+    ChatbotPage.drag(chatbot.dropTarget(), "dragleave", DRAGGED_PDF);
+
+    chatbot.dropTarget().shouldNotBe(visible);
+    chatbot.attachments().shouldHave(size(0));
+  }
+
+  @Test
+  void droppedFileThatIsTooLarge_isNotSent() {
+    openChatbot();
+
+    chatbot.dropFiles(new DraggedFile(INVOICE_PDF, PDF_REQUEST, 6L * 1024 * 1024), DRAGGED_PNG);
+
+    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoiceImage.png"));
+    chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"), text("5 MB"));
+  }
+
+  @Test
+  void whileTheChatIsBusy_droppedFilesAreNotTaken() {
+    openChatbot();
+    String chatbotId = $(".chatbot").getAttribute("id");
+    executeJavaScript("AiChatbot.uploadStarted(arguments[0]);", chatbotId);
+
+    ChatbotPage.drag($(".chatbot-thread"), "dragenter", DRAGGED_PDF);
+    chatbot.dropTarget().shouldBe(visible).shouldHave(text("The chat is busy"));
+    assertTrue(ChatbotPage.drag(chatbot.dropTarget(), "drop", DRAGGED_PDF),
+        "the browser does not open the file either");
+    executeJavaScript("AiChatbot.afterUpload(arguments[0]);", chatbotId);
+
+    chatbot.dropTarget().shouldNotBe(visible);
+    sleep(1000); // an upload would have listed the file by now
+    chatbot.attachments().shouldHave(size(0));
+  }
+
+  @Test
+  void fileDroppedNextToTheChat_isNotOpenedByTheBrowser() {
+    openChatbot();
+    var form = $(".invoice-data");
+
+    assertTrue(ChatbotPage.drag(form, "dragover", DRAGGED_PDF), "the page refuses the drag next to the chat");
+    assertTrue(ChatbotPage.drag(form, "drop", DRAGGED_PDF), "so the browser does not open the file");
+    assertFalse(ChatbotPage.drag(form, "dragover"), "a drag of text is left alone");
+
+    chatbot.dropTarget().shouldNotBe(visible);
+    chatbot.attachments().shouldHave(size(0));
   }
 
   @Test

@@ -18,7 +18,7 @@ Dialogs:
                 DueDate: Fecha de vencimiento
                 Duration: Duración
                 IntroStepDetails: Lea los documentos de las partidas y haga clic en una partida para ver sus detalles.
-                IntroStepDrop: Adjunte una factura.
+                IntroStepDrop: Arrastre o adjunte una factura.
                 IntroStepRead: Haga clic en Leer para rellenar el formulario.
                 IntroTitle: Leamos sus facturas
                 InvoiceDate: Fecha de factura

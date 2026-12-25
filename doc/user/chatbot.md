@@ -64,7 +64,7 @@ For more than a text, such as steps or a button, put the content into the `intro
   extractTo="com.acme.Invoice" extractListener="#{logic.fillInvoice}">
   <f:facet name="intro">
     <ol>
-      <li>Attach an invoice.</li>
+      <li>Drop or attach an invoice.</li>
       <li>Click Read to fill in the form.</li>
     </ol>
   </f:facet>
@@ -89,7 +89,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 ### What the user does
 
-1. The user selects the paperclip button and chooses one or several files. The files are uploaded and listed above the message box. Nothing is sent to the AI yet. From three files on, the list is collapsed to a line such as "3 files attached", which opens it.
+1. The user selects the paperclip button and chooses one or several files, or drags them from the computer onto the chat. While files are dragged over it, the chat shows where to drop them and which files it takes. The files are uploaded and listed above the message box. Nothing is sent to the AI yet. From three files on, the list is collapsed to a line such as "3 files attached", which opens it.
 2. The user decides what the AI reads:
    - **Read** next to a file sends that one file.
    - **Read all** sends all listed files. It shows up with two files, and with three or more once the list is open. Each file is read on its own and gives one object.
@@ -99,7 +99,9 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 Your listener receives the object of each file as soon as that file was read, so a form can fill up while the other files are still being read.
 
-The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded and which could not be read, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent.
+The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded and which could not be read, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent, and dropped files are not taken.
+
+A file dropped next to the chat is ignored, so the browser does not open it in place of the page and the conversation is kept. Drop areas of your own dialog keep working: the chatbot only takes drops that nothing else on the page handles.
 
 ### Supported files
 
