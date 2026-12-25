@@ -26,3 +26,8 @@ Dialogs:
               OutputGuardrailMessage: The answer didn't pass a safety check, so it isn't shown. Try asking in a different way.
               CircuitBreakerMessage: The AI assistant is switched off right now. Please try again later or contact your administrator.
               EmptyAnswerMessage: The AI didn't return an answer. Your question is kept, so you can try again.
+              AttachFiles: Attach files
+              RemoveFile: Remove file
+              UploadRejectedMessage: The file {0} wasn't attached. You can attach up to {1} files of type {2}, each up to {3} MB and {4} MB in total.
+              UploadFailedMessage: The request to the server failed. Please try again.
+              UploadContentMismatchMessage: The file {0} wasn't attached, because its content doesn't match its file type.

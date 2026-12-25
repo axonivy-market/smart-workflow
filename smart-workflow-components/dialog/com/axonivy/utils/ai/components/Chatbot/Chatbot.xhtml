@@ -15,7 +15,7 @@
     shortDescription="Text shown under the heading before the first message. The facet 'intro' replaces it with any content, e.g. steps or a button." />
   <cc:facet name="intro" shortDescription="Content shown under the intro heading instead of introText, e.g. steps or a button." />
   <cc:attribute name="allowNewChat" type="java.lang.Boolean" default="true"
-    shortDescription="Shows the New chat button, which clears the conversation." />
+    shortDescription="Shows the New chat button, which clears the conversation and the attached files." />
   <cc:attribute name="minHeight" type="java.lang.String" default="22rem"
     shortDescription="CSS min-height. The chatbot fills its parent's height; this applies when the parent has none." />
   <cc:attribute name="maxHeight" type="java.lang.String" default=""
@@ -24,18 +24,22 @@
     shortDescription="Names of the tools the AI may call: callable processes tagged 'tool' in any project of the application, or Java tools. Empty means no tools." />
   <cc:attribute name="customSystemPrompt" type="java.lang.String"
     shortDescription="Instructions appended to the chatbot's system message, e.g. the steps to follow and the tools to use for them." />
+  <cc:attribute name="extractTo" type="java.lang.Object"
+    shortDescription="Class of the object the AI extracts from an uploaded document: the name of a class, e.g. com.acme.Invoice, or a java.lang.Class. Setting it adds the upload button to the chat. Users can upload PDF, PNG, JPG and JPEG files." />
 </cc:interface>
 
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields. -->
 <cc:implementation>
   <ui:param name="cmsPath" value="/Dialogs/com/axonivy/utils/ai/components/Chatbot/" />
-  <ui:param name="answerCommand" value="#{cc.clientId.replaceAll('[^a-zA-Z0-9_]', '_')}_getAnswer" />
+  <!-- prefix of the remote commands, which are global JavaScript functions: unique per chatbot of a page -->
+  <ui:param name="commands" value="#{cc.clientId.replaceAll('[^a-zA-Z0-9_]', '_')}" />
+  <ui:param name="uploadEnabled" value="#{not empty cc.attrs.extractTo}" />
   <h:outputStylesheet library="css" name="chatbot.css" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
 
   <div id="#{cc.clientId}" class="chatbot flex flex-column overflow-hidden"
     style="min-height: #{cc.attrs.minHeight}; max-height: #{cc.attrs.maxHeight};"
-    data-answer-command="#{answerCommand}">
+    data-commands="#{commands}">
 
     <div class="chatbot-header flex align-items-center gap-2 border-bottom-1 surface-border">
       <span class="chatbot-avatar" aria-hidden="true"><i class="ti ti-sparkles" /></span>
@@ -45,7 +49,7 @@
       </div>
       <p:commandLink id="new-chat" rendered="#{cc.attrs.allowNewChat}"
         styleClass="chatbot-header-action chatbot-icon-button flex align-items-center gap-2 border-round"
-        action="#{cc.attrs.managedBean.newConversation}" process="@this" update="thread" global="false"
+        action="#{cc.attrs.managedBean.newConversation}" process="@this" update="thread attachments" global="false"
         title="#{ivy.cms.co(cmsPath.concat('NewChat'))}"
         pt:aria-label="#{ivy.cms.co(cmsPath.concat('NewChat'))}"
         onclick="return !AiChatbot.isBusy('#{cc.clientId}');"
@@ -105,6 +109,7 @@
               rendered="#{cc.attrs.managedBean.error.retryAllowed}"
               value="#{ivy.cms.co(cmsPath.concat('Retry'))}"
               action="#{cc.attrs.managedBean.retry}" process="@this" update="thread" global="false"
+              onclick="return !AiChatbot.isBusy('#{cc.clientId}');"
               oncomplete="AiChatbot.afterRetry('#{cc.clientId}');" />
           </div>
         </ui:fragment>
@@ -126,6 +131,41 @@
     </div>
 
     <div class="chatbot-composer">
+      <!-- filled by chatbot.js: requests for files that failed -->
+      <div class="chatbot-client-notices flex flex-column gap-1 mb-2"></div>
+      <ui:fragment rendered="#{uploadEnabled}">
+        <template class="chatbot-upload-failed">
+          <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
+            <i class="ti ti-alert-triangle chatbot-upload-notice-icon flex-none text-lg text-orange-500" aria-hidden="true" />
+            <span class="flex-1 min-w-0 line-height-3">#{ivy.cms.co(cmsPath.concat('UploadFailedMessage'))}</span>
+          </div>
+        </template>
+      </ui:fragment>
+
+      <!-- the attachments: uploaded files that wait to be sent; always rendered, so every request can update it -->
+      <h:panelGroup id="attachments" layout="block" styleClass="chatbot-attachments flex flex-column gap-1 mb-2">
+        <ui:fragment rendered="#{uploadEnabled}">
+          <ui:repeat value="#{cc.attrs.managedBean.uploadNotices}" var="notice">
+            <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
+              <i class="ti ti-alert-triangle chatbot-upload-notice-icon flex-none text-lg text-orange-500" aria-hidden="true" />
+              <span class="flex-1 min-w-0 line-height-3"><h:outputText value="#{notice}" /></span>
+            </div>
+          </ui:repeat>
+          <ui:repeat value="#{cc.attrs.managedBean.attachments}" var="attachment">
+            <div class="chatbot-attachment flex align-items-center gap-2 py-1 pr-1 pl-2 border-1 surface-border border-round surface-card">
+              <i class="#{attachment.icon} chatbot-file-icon flex-none text-xl text-primary" aria-hidden="true" />
+              <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                title="#{attachment.name}"><h:outputText value="#{attachment.name}" /></span>
+              <span class="chatbot-file-meta text-sm text-color-secondary white-space-nowrap">#{attachment.typeLabel} · #{attachment.displaySize}</span>
+              <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
+                title="#{ivy.cms.co(cmsPath.concat('RemoveFile'))}"
+                aria-label="#{ivy.cms.co(cmsPath.concat('RemoveFile'))}"
+                onclick="AiChatbot.removeFile('#{cc.clientId}', '#{attachment.id}');"><i class="ti ti-x" aria-hidden="true" /></button>
+            </div>
+          </ui:repeat>
+        </ui:fragment>
+      </h:panelGroup>
+
       <div class="chatbot-box">
         <p:inputTextarea id="question" value="#{cc.attrs.managedBean.userMessage}"
           rows="1" autoResize="false" maxlength="#{cc.attrs.managedBean.maxMessageLength}" styleClass="chatbot-input w-full"
@@ -133,6 +173,12 @@
           pt:aria-label="#{ivy.cms.co(cmsPath.concat('InputPlaceholder'))}"
           onkeydown="AiChatbot.handleKeyDown(event, '#{cc.clientId}');" oninput="AiChatbot.handleInput(event, '#{cc.clientId}');" />
         <div class="chatbot-box-tools">
+          <ui:fragment rendered="#{uploadEnabled}">
+            <button type="button" class="chatbot-attach chatbot-icon-button p-1 border-round text-xl"
+              title="#{ivy.cms.co(cmsPath.concat('AttachFiles'))}"
+              aria-label="#{ivy.cms.co(cmsPath.concat('AttachFiles'))}"
+              onclick="AiChatbot.pickFiles('#{cc.clientId}');"><i class="ti ti-paperclip" aria-hidden="true" /></button>
+          </ui:fragment>
           <span class="chatbot-hint flex-1 text-sm text-color-secondary">
             <kbd class="chatbot-key">#{ivy.cms.co(cmsPath.concat('KeyEnter'))}</kbd>
             #{ivy.cms.co(cmsPath.concat('HintSend'))} ·
@@ -151,11 +197,27 @@
       <div class="chatbot-disclaimer text-center text-sm text-color-secondary">#{ivy.cms.co(cmsPath.concat('Disclaimer'))}</div>
     </div>
 
-    <p:remoteCommand name="#{answerCommand}"
+    <p:remoteCommand name="#{commands}_getAnswer"
       action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt)}" process="@this"
       update="thread question" global="false"
       onerror="AiChatbot.requestFailed('#{cc.clientId}');"
       oncomplete="AiChatbot.afterAnswer('#{cc.clientId}');" />
+
+    <ui:fragment rendered="#{uploadEnabled}">
+      <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
+      <div class="chatbot-upload" hidden="hidden">
+        <p:fileUpload id="upload" mode="simple" skinSimple="true" auto="true" multiple="true" displayFilename="false"
+          accept=".pdf,.png,.jpg,.jpeg" listener="#{cc.attrs.managedBean.uploadFiles}"
+          update="attachments" global="false"
+          onstart="AiChatbot.uploadStarted('#{cc.clientId}');"
+          onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
+          oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
+      </div>
+
+      <p:remoteCommand name="#{commands}_removeFile"
+        action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
+        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />
+    </ui:fragment>
 
     <!-- runs on every render of the component, including ajax updates and dynamic dialogs.
          When chatbot.js is not loaded yet, the id is queued and chatbot.js initializes it on load. -->

@@ -26,3 +26,8 @@ Dialogs:
               OutputGuardrailMessage: Die Antwort hat eine Sicherheitsprüfung nicht bestanden und wird nicht angezeigt. Versuchen Sie, Ihre Frage anders zu stellen.
               CircuitBreakerMessage: Der KI-Assistent ist derzeit ausgeschaltet. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.
               EmptyAnswerMessage: Die KI hat keine Antwort geliefert. Ihre Frage bleibt erhalten, Sie können es erneut versuchen.
+              AttachFiles: Dateien anhängen
+              RemoveFile: Datei entfernen
+              UploadRejectedMessage: Die Datei {0} wurde nicht angehängt. Sie können höchstens {1} Dateien vom Typ {2} anhängen, jede bis zu {3} MB und zusammen bis zu {4} MB.
+              UploadFailedMessage: Die Anfrage an den Server ist fehlgeschlagen. Bitte versuchen Sie es erneut.
+              UploadContentMismatchMessage: Die Datei {0} wurde nicht angehängt, weil ihr Inhalt nicht zu ihrem Dateityp passt.
