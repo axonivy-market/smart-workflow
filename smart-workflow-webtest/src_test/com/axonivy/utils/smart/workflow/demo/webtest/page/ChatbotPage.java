@@ -3,8 +3,16 @@ package com.axonivy.utils.smart.workflow.demo.webtest.page;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static com.codeborne.selenide.Selenide.executeJavaScript;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
@@ -32,6 +40,48 @@ public class ChatbotPage {
     String REMOVE_FILE = ".chatbot-remove-file";
     String SEND_ALL_FILES = ".chatbot .chatbot-send-all-files";
     String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
+    String DROP_TARGET = ".chatbot .chatbot-drop";
+  }
+
+  /**
+   * Fires one drag event the way the browser does while files from the computer are dragged; no files means a drag
+   * of text. Each file is created in the page with the content of its source file, padded with zeros to its size.
+   */
+  private static final String DRAG = """
+      var data = new DataTransfer();
+      if (arguments[2].length === 0) {
+        data.setData('text/plain', 'dragged text');
+      }
+      arguments[2].forEach(function(file) {
+        var head = Uint8Array.from(atob(file.content), function(c) { return c.charCodeAt(0); });
+        var bytes = new Uint8Array(Math.max(head.length, file.size));
+        bytes.set(head);
+        data.items.add(new File([bytes], file.name, { type: file.type }));
+      });
+      var event = new DragEvent(arguments[1], { bubbles: true, cancelable: true, dataTransfer: data });
+      arguments[0].dispatchEvent(event);
+      return event.defaultPrevented;
+      """;
+
+  /**
+   * A file as a user drags it from the computer.
+   *
+   * @param size the size of the dragged file; larger than the source, it is padded with zeros
+   */
+  public record DraggedFile(File source, String type, long size) {
+
+    public static DraggedFile of(File source, String type) {
+      return new DraggedFile(source, type, source.length());
+    }
+
+    Map<String, Object> toScript() {
+      try {
+        String content = Base64.getEncoder().encodeToString(Files.readAllBytes(source.toPath()));
+        return Map.of("name", source.getName(), "type", type, "size", size, "content", content);
+      } catch (IOException ex) {
+        throw new UncheckedIOException(ex);
+      }
+    }
   }
 
   public SelenideElement question() {
@@ -106,6 +156,30 @@ public class ChatbotPage {
 
   public ElementsCollection uploadNotices() {
     return $$(Css.UPLOAD_NOTICES);
+  }
+
+  /** covers the chatbot while files are dragged over it */
+  public SelenideElement dropTarget() {
+    return $(Css.DROP_TARGET);
+  }
+
+  /**
+   * Selenium cannot drag files from outside the browser, so the drag events are fired as the browser fires them.
+   *
+   * @param type the drag event: dragenter, dragover, dragleave or drop
+   * @param files the dragged files; none for a drag of text
+   * @return whether the page took the event. For a drop that the page did not take, the browser opens the file.
+   */
+  public static boolean drag(SelenideElement target, String type, DraggedFile... files) {
+    List<Map<String, Object>> dragged = Arrays.stream(files).map(DraggedFile::toScript).toList();
+    return executeJavaScript(DRAG, target.toWebElement(), type, dragged);
+  }
+
+  /** drags the files onto the chatbot and drops them, as a user does */
+  public void dropFiles(DraggedFile... files) {
+    drag($(".chatbot .chatbot-thread"), "dragenter", files);
+    drag(dropTarget(), "dragover", files);
+    drag(dropTarget(), "drop", files);
   }
 
   public void ask(String text) {

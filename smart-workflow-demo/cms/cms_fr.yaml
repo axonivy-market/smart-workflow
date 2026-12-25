@@ -18,7 +18,7 @@ Dialogs:
                 DueDate: Date d'échéance
                 Duration: Durée
                 IntroStepDetails: Lisez les documents des articles, puis cliquez sur un article pour voir ses détails.
-                IntroStepDrop: Joignez une facture.
+                IntroStepDrop: Déposez ou joignez une facture.
                 IntroStepRead: Cliquez sur Lire pour remplir le formulaire.
                 IntroTitle: Lisons vos factures
                 InvoiceDate: Date de facture

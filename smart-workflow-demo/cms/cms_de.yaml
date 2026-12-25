@@ -18,7 +18,7 @@ Dialogs:
                 DueDate: Fälligkeitsdatum
                 Duration: Dauer
                 IntroStepDetails: Lesen Sie die Positionsdokumente, dann klicken Sie auf eine Position für ihre Details.
-                IntroStepDrop: Hängen Sie eine Rechnung an.
+                IntroStepDrop: Legen Sie eine Rechnung ab oder hängen Sie sie an.
                 IntroStepRead: Klicken Sie auf Lesen, um das Formular auszufüllen.
                 IntroTitle: Lesen wir Ihre Rechnungen
                 InvoiceDate: Rechnungsdatum
