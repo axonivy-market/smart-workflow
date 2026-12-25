@@ -181,6 +181,8 @@
   background: var(--chatbot-surface);
   color: var(--chatbot-text);
   font: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 
 .chatbot-file-cards:not(.chatbot-file-cards-open) > .chatbot-file-card-more {
@@ -204,6 +206,17 @@
   transform: rotate(180deg);
 }
 
+.chatbot-file-card:hover,
+.chatbot-file-card:focus-visible {
+  border-color: var(--chatbot-primary);
+  background: var(--chatbot-primary-soft);
+}
+
+.chatbot-file-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .chatbot-file-card .chatbot-file-icon {
   color: var(--chatbot-primary);
 }
@@ -216,6 +229,38 @@
 
 .chatbot-file-card-failed .chatbot-file-icon {
   color: var(--chatbot-danger);
+}
+
+.chatbot-file-card-failed:hover,
+.chatbot-file-card-failed:focus-visible {
+  border-color: var(--chatbot-danger);
+  background: var(--chatbot-danger-soft);
+}
+
+/* below the drop target, so files can still be dropped */
+.chatbot-file-details {
+  display: none;
+  border-radius: inherit;
+  background: var(--chatbot-surface);
+}
+
+.chatbot-file-open .chatbot-file-details {
+  display: flex;
+  animation: chatbot-fade-in 0.15s ease-out;
+}
+
+.chatbot-file-details-body {
+  padding: 1rem var(--chatbot-gutter);
+}
+
+.chatbot-file-details-data {
+  overflow: auto;
+  font-family: ui-monospace, Consolas, monospace;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--chatbot-text);
+  background: var(--chatbot-hover);
 }
 
 .chatbot-copy {
@@ -582,10 +627,12 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
     animation: none;
   }
 
-  .chatbot-files .chatbot-file {
+  .chatbot-files .chatbot-file,
+  .chatbot-file-card {
     transition: none;
   }
 
+  .chatbot-file-open .chatbot-file-details,
   .chatbot-message-pop,
   .chatbot-message-pop .chatbot-time {
     animation: none;

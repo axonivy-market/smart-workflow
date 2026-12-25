@@ -133,6 +133,30 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
+  void fileDetails_showTheExtractedData_untilClosed() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.fileDetails().shouldNotBe(visible);
+
+    chatbot.openFile("InvoicePdf.pdf");
+
+    chatbot.fileDetails().shouldBe(visible)
+        .shouldHave(text("File details"), text("InvoicePdf.pdf"), text("Extracted Data"), text("INV-101"));
+    $("[id$=':download-file']").shouldBe(visible);
+
+    chatbot.closeFile();
+    chatbot.fileDetails().shouldNotBe(visible);
+
+    chatbot.openFile("InvoicePdf.pdf");
+    chatbot.fileDetails().shouldBe(visible);
+    $(".chatbot-file-details-close").pressEscape();
+    chatbot.fileDetails().shouldNotBe(visible);
+  }
+
+  @Test
   void readsAllFiles_showsThemInOneMessage_andAnswersOnce() {
     mockAi(
         whenRequestContains(PNG_REQUEST).thenAnswer(invoice("INV-PNG", "Image Corp")),
@@ -309,6 +333,10 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     $(".chatbot-files .chatbot-file-failed").shouldHave(text("InvoiceImage.png"));
     chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoiceImage.png"));
     invoiceNumber().shouldHave(value("INV-101"));
+
+    chatbot.openFile("InvoiceImage.png");
+    chatbot.fileDetails().shouldBe(visible)
+        .shouldHave(text("Why I couldn't read it"), text("couldn't read InvoiceImage.png"));
   }
 
   @Test
