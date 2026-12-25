@@ -8,8 +8,8 @@ Dialogs:
               AssistantName: Assistant IA
               HeaderSubtitle: Posez une question et obtenez une réponse utile
               NewChat: Nouvelle discussion
-              EmptyTitle: Comment puis-je vous aider ?
-              EmptyText: Posez une question sur votre travail, je ferai de mon mieux pour y répondre.
+              IntroTitle: Comment puis-je vous aider ?
+              IntroText: Posez une question sur votre travail, je ferai de mon mieux pour y répondre.
               InputPlaceholder: Posez une question...
               KeyEnter: Entrée
               KeyShift: Maj
