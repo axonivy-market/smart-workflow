@@ -25,6 +25,10 @@ public enum ChatbotFileType {
     return icon;
   }
 
+  public List<String> getExtensions() {
+    return extensions;
+  }
+
   public static Optional<ChatbotFileType> of(String fileName, byte[] content) {
     if (content == null) {
       return Optional.empty();

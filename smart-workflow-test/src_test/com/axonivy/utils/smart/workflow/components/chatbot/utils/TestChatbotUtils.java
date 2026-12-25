@@ -8,6 +8,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -88,6 +90,30 @@ class TestChatbotUtils {
     assertThat(query.get("chatHistory")).hasSize(1);
     assertThat(query.get("chatHistory").get(0).get("content").asString()).isEqualTo(forged);
     assertThat(query.get("latestUserMessage").asString()).isEqualTo(forged + "\nsecond line");
+  }
+
+  @Test
+  void toAgentQuery_uploadedDocuments_areNamedButNotIncluded() {
+    var invoice = pdf("invoice.pdf");
+    var history = List.of(
+        SmartWorkflowMessage.userFile(invoice),
+        SmartWorkflowMessage.aiFileReport("Processed 1 file(s)\n• invoice.pdf", List.of(invoice)),
+        SmartWorkflowMessage.user("What did you read?"));
+
+    JsonNode turns = parse(ChatbotUtils.toAgentQuery(history)).get("chatHistory");
+
+    assertThat(turns)
+        .extracting(turn -> turn.get("content").asString())
+        .containsExactly(
+            "[uploaded document: invoice.pdf]",
+            "Processed 1 file(s)\n• invoice.pdf");
+    assertThat(turns.toString())
+        .as("no document reaches the chat agent")
+        .doesNotContain("PDF-");
+  }
+
+  private static ChatbotFile pdf(String name) {
+    return new ChatbotFile(name, ChatbotFileType.PDF, new byte[] {'%', 'P', 'D', 'F', '-'});
   }
 
   private static List<SmartWorkflowMessage> messages(int count) {
