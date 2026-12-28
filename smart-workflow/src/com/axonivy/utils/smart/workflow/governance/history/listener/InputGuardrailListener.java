@@ -28,7 +28,7 @@ public class InputGuardrailListener implements InputGuardrailExecutedListener {
         .map(GuardrailInspectionText::text)
         .orElse(null);
 
-    String message = rawMessage != null ? PiiDetector.detectAndMask(rawMessage).maskedText() : null;
+    String message = maskForHistory(rawMessage);
     String failureMessage = event.result().failures().stream()
         .map(Failure::message)
         .filter(m -> m != null && !m.isBlank())
@@ -36,5 +36,13 @@ public class InputGuardrailListener implements InputGuardrailExecutedListener {
     long durationMs = event.duration().toMillis();
     recorder.recordGuardrail(guardrailName, "INPUT", result, message,
         failureMessage.isEmpty() ? null : failureMessage, durationMs);
+  }
+
+  private static String maskForHistory(String rawMessage) {
+    try {
+      return rawMessage != null ? PiiDetector.detectAndMask(rawMessage).maskedText() : null;
+    } catch (IllegalStateException ex) {
+      return null;
+    }
   }
 }

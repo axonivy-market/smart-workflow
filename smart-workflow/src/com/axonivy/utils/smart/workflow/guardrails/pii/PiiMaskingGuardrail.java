@@ -37,7 +37,12 @@ public class PiiMaskingGuardrail implements SmartWorkflowInputGuardrail, SmartWo
   }
 
   private GuardrailResult evaluateInput(String message, String invocationId) {
-    MaskingResult result = PiiDetector.detectAndMask(message);
+    MaskingResult result;
+    try {
+      result = PiiDetector.detectAndMask(message);
+    } catch (IllegalStateException ex) {
+      return GuardrailResult.block("Personal data could not be masked: the message is nested too deeply", ex);
+    }
     inputMappings.put(invocationId, result.hasPii() ? result.placeholderToOriginal() : Map.of());
     if (!result.hasPii()) {
       return GuardrailResult.allow();
