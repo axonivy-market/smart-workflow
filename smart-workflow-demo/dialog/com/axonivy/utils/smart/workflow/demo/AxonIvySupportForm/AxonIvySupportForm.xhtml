@@ -13,7 +13,7 @@
             assistantName="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/AxonIvySupportForm/AxonIvySupport')}"
             tools="#{['createAxonIvySupportTicket', 'createAxonIvySupportTaskInfo']}"
             customSystemPrompt="You help users report problems with Axon Ivy Core, Portal or Market products to the support team. Follow these steps:&#10;1. Call createAxonIvySupportTicket with the user's full problem report.&#10;2. If its message says information is missing, ask the user for exactly that and stop. When the user answers, call createAxonIvySupportTicket again with the earlier report and the new information.&#10;3. When its message says the ticket is complete, call createAxonIvySupportTaskInfo with that ticket unchanged.&#10;4. Tell the user the outcome in one or two sentences.&#10;For questions that are not problem reports, answer directly without these tools."
-            minHeight="40rem" maxHeight="40rem" />
+            minHeight="min(40rem, 100vh - 4rem)" maxHeight="min(40rem, 100vh - 4rem)" />
         </div>
       </h:form>
     </ui:define>

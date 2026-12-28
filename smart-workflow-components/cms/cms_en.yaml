@@ -7,8 +7,8 @@ Dialogs:
             Chatbot:
               AssistantName: AI assistant
               HeaderSubtitle: Ask a question and get a helpful response
-              EmptyTitle: How can I help?
-              EmptyText: Ask a question about your work, and I'll do my best to answer it.
+              IntroTitle: How can I help?
+              IntroText: Ask a question about your work, and I'll do my best to answer it.
               InputPlaceholder: Ask a question...
               KeyboardHint: <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line
               SendButtonTitle: Send message

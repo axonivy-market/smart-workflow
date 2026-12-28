@@ -7,8 +7,8 @@ Dialogs:
             Chatbot:
               AssistantName: Assistant IA
               HeaderSubtitle: Posez une question et obtenez une réponse utile
-              EmptyTitle: Comment puis-je vous aider ?
-              EmptyText: Posez une question sur votre travail, je ferai de mon mieux pour y répondre.
+              IntroTitle: Comment puis-je vous aider ?
+              IntroText: Posez une question sur votre travail, je ferai de mon mieux pour y répondre.
               InputPlaceholder: Posez une question...
               KeyboardHint: <kbd>Entrée</kbd> pour envoyer · <kbd>Maj</kbd>+<kbd>Entrée</kbd> pour une nouvelle ligne
               SendButtonTitle: Envoyer le message

@@ -1,7 +1,13 @@
 var AiChatbot = (function() {
-  var TYPEWRITER_CHAR_MS = 12;
-  var TYPEWRITER_MAX_CHARS = 150;
+  var STREAM_WORD_MS = 28;
+  var STREAM_MAX_MS = 1200;
+  var STREAM_FADE_MS = 300;
+  var EXPAND_MS = 200;
   var COPIED_FEEDBACK_MS = 1500;
+
+  /* a word with the spaces and line breaks after it, or the spaces before the first word;
+     no character is left out, so the matches joined together are the original text */
+  var WORD_WITH_SPACES = /\S+\s*|\s+/g;
 
   var TIME_FORMAT = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
   var FULL_TIME_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -55,7 +61,13 @@ var AiChatbot = (function() {
       return;
     }
     clearInput(chat);
+    popLatestUserMessage(chat);
     waitForAnswer(chat);
+  }
+
+  /* only the newest: every update renders the whole thread again */
+  function popLatestUserMessage(chat) {
+    $(chat.root).find('.chatbot-message-user').last().addClass('chatbot-message-pop');
   }
 
   function waitForAnswer(chat) {
@@ -113,8 +125,31 @@ var AiChatbot = (function() {
   }
 
   function autoGrow(input) {
+    var box = input.closest('.chatbot-box');
+    var heightBefore = box.offsetHeight;
+    var wasExpanded = box.classList.contains('chatbot-box-expanded');
     input.style.height = 'auto';
+    var expanded = input.value.length > 0
+      && (wasExpanded || input.value.includes('\n') || input.scrollHeight > singleLineHeight(input));
+    box.classList.toggle('chatbot-box-expanded', expanded);
+    // without flex-1 the input fills the first line, and the hint and the send button wrap below it
+    input.classList.toggle('flex-1', !expanded);
     input.style.height = input.scrollHeight + 'px';
+    if (expanded !== wasExpanded) {
+      animateHeight(box, heightBefore);
+    }
+  }
+
+  function animateHeight(element, from) {
+    var to = element.offsetHeight;
+    if (from === to || reducedMotion() || !element.animate) { return; }
+    element.animate([{ height: from + 'px' }, { height: to + 'px' }],
+      { duration: EXPAND_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+  }
+
+  function singleLineHeight(input) {
+    var style = getComputedStyle(input);
+    return parseFloat(style.lineHeight) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 1;
   }
 
   function clearInput(chat) {
@@ -126,6 +161,10 @@ var AiChatbot = (function() {
     var enabled = !chat.input.disabled && chat.input.value.trim().length > 0;
     chat.send.disabled = !enabled;
     chat.send.classList.toggle('ui-state-disabled', !enabled);
+  }
+
+  function reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   /* message thread */
@@ -156,7 +195,7 @@ var AiChatbot = (function() {
 
   function typeOutNewAnswer(chat) {
     var answer = findNewAnswer(chat);
-    if (answer && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (answer && !reducedMotion()) {
       typeOut(answer);
     }
   }
@@ -170,29 +209,32 @@ var AiChatbot = (function() {
   }
 
   function typeOut(message) {
-    var content = message.querySelector('.chatbot-answer');
-    var text = content.textContent;
+    var $content = $(message).find('.chatbot-answer');
+    var text = $content.text();
+    var words = text.match(WORD_WITH_SPACES) || [];
+    if (words.length === 0) { return; }
 
-    var typed = document.createTextNode('');
-    var cursor = document.createElement('span');
-    cursor.className = 'chatbot-streaming-cursor';
-    content.replaceChildren(typed, cursor);
+    var wordMs = Math.min(STREAM_WORD_MS, STREAM_MAX_MS / words.length);
+    $content.css('min-height', $content.outerHeight()).addClass('chatbot-streaming').empty();
 
-    // only the start is typed out, so long answers do not keep the user waiting;
-    // Array.from splits by code point, so emoji are never cut in half
-    var head = Array.from(text).slice(0, TYPEWRITER_MAX_CHARS);
-    var index = 0;
-    function typeNext() {
-      if (index < head.length) {
-        typed.textContent += head[index];
-        index++;
-        setTimeout(typeNext, TYPEWRITER_CHAR_MS);
+    var start = performance.now();
+    var shown = 0;
+    function step(now) {
+      var due = Math.min(words.length, Math.floor((now - start) / wordMs) + 1);
+      $content.append(words.slice(shown, due).map(function(word) {
+        return $('<span class="chatbot-word">').text(word);
+      }));
+      shown = due;
+      if (shown < words.length) {
+        requestAnimationFrame(step);
       } else {
-        typed.textContent = text;
-        cursor.remove();
+        setTimeout(finish, STREAM_FADE_MS);
       }
     }
-    typeNext();
+    function finish() {
+      $content.text(text).css('min-height', '').removeClass('chatbot-streaming');
+    }
+    requestAnimationFrame(step);
   }
 
   function copyAnswer(button) {

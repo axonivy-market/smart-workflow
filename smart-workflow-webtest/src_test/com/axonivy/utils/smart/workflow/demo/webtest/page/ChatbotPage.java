@@ -11,6 +11,8 @@ public class ChatbotPage {
   interface Css {
     String QUESTION = ".chatbot textarea[id$=':question']";
     String SEND = ".chatbot [id$=':send']";
+    String BOX = ".chatbot .chatbot-box";
+    String INTRO = ".chatbot .chatbot-intro";
     String USER_MESSAGES = ".chatbot-message-user .chatbot-bubble";
     String AI_ANSWERS = ".chatbot-message-ai .chatbot-answer";
     String ERROR = ".chatbot-error";
@@ -23,6 +25,16 @@ public class ChatbotPage {
 
   public SelenideElement send() {
     return $(Css.SEND);
+  }
+
+  /** the message box: the question and the buttons around it */
+  public SelenideElement box() {
+    return $(Css.BOX);
+  }
+
+  /** shown before the first message */
+  public SelenideElement intro() {
+    return $(Css.INTRO);
   }
 
   public ElementsCollection userMessages() {
