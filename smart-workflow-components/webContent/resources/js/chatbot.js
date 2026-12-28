@@ -78,10 +78,13 @@ var AiChatbot = (function() {
     runCommand(chat, 'getAnswer');
   }
 
-  function afterAnswer(chat) {
+  function afterAnswer(chat, args) {
     setAnswering(chat, false);
     autoGrow(chat.input);
     refreshThread(chat);
+    if (args?.extracted === true) {
+      runCommand(chat, 'showExtracted');
+    }
     typeOutNewAnswer(chat);
     chat.input.focus();
   }
@@ -210,8 +213,28 @@ var AiChatbot = (function() {
     scrollToBottom(chat);
   }
 
+  function sendFile(chat, fileId) {
+    if (isBusy(chat)) { return; }
+    clearClientNotices(chat);
+    // busy from the click on, so that no second file is sent while this one is on its way
+    chat.requestError.hidden = true;
+    setAnswering(chat, true);
+    runCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
+  }
+
   function reducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function afterSendFile(chat, args) {
+    // not accepted: the file is no longer attached, or the request failed and args is undefined
+    if (args?.accepted !== true) {
+      setAnswering(chat, false);
+      refreshThread(chat);
+      return;
+    }
+    popLatestUserMessage(chat);
+    waitForAnswer(chat);
   }
 
   function removeFile(chat, fileId) {
@@ -220,7 +243,7 @@ var AiChatbot = (function() {
     runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
   }
 
-  /* an upload, or a request to remove a file, did not reach the server */
+  /* an upload, or a request to send or remove a file, did not reach the server */
   function fileRequestFailed(chat) {
     chat.clientNotices.replaceChildren(chat.uploadFailed.content.cloneNode(true));
   }
@@ -267,7 +290,9 @@ var AiChatbot = (function() {
     if (chat.root.querySelector('.chatbot-error')) { return null; }
     var messages = chat.root.querySelectorAll('.chatbot-message:not(.chatbot-thinking)');
     var last = messages[messages.length - 1];
-    return last?.classList.contains('chatbot-message-ai') ? last : null;
+    // typing out would replace the file cards
+    var typeable = last?.classList.contains('chatbot-message-ai') && !last.querySelector('.chatbot-file-report');
+    return typeable ? last : null;
   }
 
   function typeOut(message) {
@@ -312,7 +337,8 @@ var AiChatbot = (function() {
     var content = button.closest('.chatbot-message').querySelector('.chatbot-answer');
     var icon = button.querySelector('.ti');
     if (!navigator.clipboard) { return; }
-    navigator.clipboard.writeText(content.textContent).then(function() {
+    var text = content.getAttribute('data-copy-text') ?? content.textContent;
+    navigator.clipboard.writeText(text).then(function() {
       icon.classList.replace('ti-copy', 'ti-check');
       setTimeout(function() { icon.classList.replace('ti-check', 'ti-copy'); }, COPIED_FEEDBACK_MS);
     }).catch(function() {});
@@ -322,6 +348,7 @@ var AiChatbot = (function() {
     afterAnswer: withChat(afterAnswer),
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
+    afterSendFile: withChat(afterSendFile),
     afterUpload: withChat(afterUpload),
     copyAnswer: copyAnswer,
     fileRequestFailed: withChat(fileRequestFailed),
@@ -333,6 +360,7 @@ var AiChatbot = (function() {
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
     retryRequest: withChat(retryRequest),
+    sendFile: withChat(sendFile),
     uploadStarted: withChat(uploadStarted)
   };
 }());

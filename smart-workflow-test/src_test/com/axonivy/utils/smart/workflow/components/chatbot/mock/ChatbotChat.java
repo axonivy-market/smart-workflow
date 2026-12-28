@@ -11,21 +11,24 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Answers every chat completion with a fixed assistant text and records the received requests.
+ * Answers chat completions with fixed assistant texts and records the received requests.
  */
 public class ChatbotChat {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  private final String answer;
+  private final List<String> answers;
   private final List<JsonNode> requests = new ArrayList<>();
 
-  private ChatbotChat(String answer) {
-    this.answer = answer;
+  private ChatbotChat(List<String> answers) {
+    this.answers = answers;
   }
 
-  public static ChatbotChat answering(String answer) {
-    var chat = new ChatbotChat(answer);
+  /**
+   * @param answers the answers to the requests, in their order; the last one answers all further requests
+   */
+  public static ChatbotChat answering(String... answers) {
+    var chat = new ChatbotChat(List.of(answers));
     MockOpenAI.defineChat(chat::respond);
     return chat;
   }
@@ -38,17 +41,30 @@ public class ChatbotChat {
    * @return the content of the last user message the AI received
    */
   public String lastUserMessage() {
+    return lastUserContent().get(0).get("text").asString();
+  }
+
+  public JsonNode lastUserContent() {
+    return lastMessage("user");
+  }
+
+  public String lastSystemMessage() {
+    return lastMessage("system").get(0).get("text").asString();
+  }
+
+  private JsonNode lastMessage(String role) {
     var input = requests.getLast().get("input");
     for (int i = input.size() - 1; i >= 0; i--) {
-      if ("user".equals(input.get(i).path("role").asString())) {
-        return input.get(i).get("content").get(0).get("text").asString();
+      if (role.equals(input.get(i).path("role").asString())) {
+        return input.get(i).get("content");
       }
     }
-    throw new IllegalStateException("No user message in request: " + requests.getLast());
+    throw new IllegalStateException("No " + role + " message in request: " + requests.getLast());
   }
 
   private Response respond(JsonNode request) {
     requests.add(request);
+    String answer = answers.get(Math.min(requests.size(), answers.size()) - 1);
     return Response.ok(response(answer).toString()).build();
   }
 

@@ -72,4 +72,15 @@ class TestChatbotFile {
     assertThat(file.getIcon()).isEqualTo(ChatbotFileType.JPEG.getIcon());
     assertThat(new ChatbotFile("other.pdf", ChatbotFileType.PDF, PDF).getId()).isNotEqualTo(file.getId());
   }
+
+  @Test
+  void release_dropsContent_keepsWhatTheChatShows() {
+    var file = new ChatbotFile("invoice.pdf", ChatbotFileType.PDF, PDF);
+
+    file.release();
+
+    assertThat(file.getContent()).isNull();
+    assertThat(file.getName()).isEqualTo("invoice.pdf");
+    assertThat(file.getSize()).isEqualTo(PDF.length);
+  }
 }
