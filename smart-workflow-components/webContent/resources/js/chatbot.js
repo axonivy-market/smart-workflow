@@ -33,12 +33,16 @@ var AiChatbot = (function() {
     };
   }
 
+  /* mixins, which call back to findParts and isBusy */
+  var chatbot = Object.assign({ findParts: findParts, isBusy: isBusy }, AiChatbotFileDrop);
+
   /* called by Chatbot.xhtml on every render; safe to call repeatedly */
   function init(chat) {
     setHeight(chat);
     autoGrow(chat.input);
     updateSendButton(chat);
     refreshThread(chat);
+    chatbot.enableFileDrop(chat);
   }
 
   function setHeight(chat) {

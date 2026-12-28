@@ -143,6 +143,13 @@ class TestChatbotUpload {
   }
 
   @Test
+  void dropHint_namesTheFormatsAndTheSizeLimitOfAFile() {
+    assertThat(bean.getDropHint())
+        .as("shown while files are dragged over the chat")
+        .isEqualTo("PDF, PNG, JPG, JPEG · up to 5 MB each");
+  }
+
+  @Test
   void upload_moreThanFitsInTotal_isRefusedWithNotice() {
     long filesThatFit = ChatbotAttachments.MAX_TOTAL_SIZE / ChatbotAttachments.MAX_FILE_SIZE;
     for (int i = 0; i < filesThatFit; i++) {

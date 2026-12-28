@@ -17,7 +17,7 @@ Dialogs:
                 DownloadDemoDocuments: Descargar documentos de demostración
                 DueDate: Fecha de vencimiento
                 Duration: Duración
-                IntroStepAttach: Adjunte una factura.
+                IntroStepAttach: Arrastre o adjunte una factura.
                 IntroStepDetails: Lea los documentos de las partidas y haga clic en una partida para ver sus detalles.
                 IntroStepRead: Haga clic en Leer para rellenar el formulario.
                 IntroTitle: Leamos sus facturas
