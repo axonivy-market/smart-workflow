@@ -38,13 +38,25 @@ public class ChatbotChat {
    * @return the content of the last user message the AI received
    */
   public String lastUserMessage() {
+    return lastUserContent().get(0).get("text").asString();
+  }
+
+  public JsonNode lastUserContent() {
+    return lastMessage("user");
+  }
+
+  public String lastSystemMessage() {
+    return lastMessage("system").get(0).get("text").asString();
+  }
+
+  private JsonNode lastMessage(String role) {
     var input = requests.getLast().get("input");
     for (int i = input.size() - 1; i >= 0; i--) {
-      if ("user".equals(input.get(i).path("role").asString())) {
-        return input.get(i).get("content").get(0).get("text").asString();
+      if (role.equals(input.get(i).path("role").asString())) {
+        return input.get(i).get("content");
       }
     }
-    throw new IllegalStateException("No user message in request: " + requests.getLast());
+    throw new IllegalStateException("No " + role + " message in request: " + requests.getLast());
   }
 
   private Response respond(JsonNode request) {
