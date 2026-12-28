@@ -101,7 +101,7 @@ class TestChatbotUtils {
     var history = List.of(
         SmartWorkflowMessage.userFile(invoice),
         SmartWorkflowMessage.aiFileReport("Processed 1 file(s)\n• invoice.pdf",
-            List.of(ReadFile.read(invoice)), List.of()),
+            List.of(ReadFile.read(invoice, "{\"invoiceNumber\":\"INV-1\"}")), List.of()),
         SmartWorkflowMessage.userFiles(new ChatbotReading(List.of(scan, pdf("notes.pdf")))),
         SmartWorkflowMessage.user("What did you read?"));
 
@@ -114,8 +114,9 @@ class TestChatbotUtils {
             "Processed 1 file(s)\n• invoice.pdf",
             "[uploaded documents: scan.pdf, notes.pdf]");
     assertThat(turns.toString())
-        .as("no document reaches the chat agent")
-        .doesNotContain("PDF-");
+        .as("neither the document nor its extracted data reach the chat agent")
+        .doesNotContain("PDF-")
+        .doesNotContain("INV-1");
   }
 
   private static ChatbotFile pdf(String name) {

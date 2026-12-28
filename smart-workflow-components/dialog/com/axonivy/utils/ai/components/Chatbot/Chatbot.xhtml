@@ -111,6 +111,14 @@
         </div>
       </div>
 
+      <ui:include src="FileDetails.xhtml">
+        <ui:param name="chat" value="#{cc.attrs.managedBean}" />
+        <ui:param name="chatId" value="#{cc.clientId}" />
+      </ui:include>
+      <p:remoteCommand name="#{cc.id}_openFile"
+        action="#{cc.attrs.managedBean.openFile(param.fileId)}" process="@this" update="file-details" global="false"
+        oncomplete="AiChatbot.afterOpenFile('#{cc.clientId}', args);" />
+
       <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
       <div class="chatbot-upload" hidden="hidden">
         <p:fileUpload id="upload" mode="simple" skinSimple="true" auto="true" multiple="true" displayFilename="false"
