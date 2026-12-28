@@ -18,7 +18,7 @@
 </cc:interface>
 
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields.
-     Its id starts the names of its remote commands, so it must be a valid JavaScript name and unique on the page. -->
+     The id must be a valid JavaScript name and unique on the page, because the remote commands are named after it. -->
 <cc:implementation>
   <h:outputStylesheet library="css" name="chatbot.css" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
