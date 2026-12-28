@@ -58,7 +58,6 @@
   border: 0;
   background: none;
   color: var(--chatbot-text-secondary);
-  text-decoration: none;
   cursor: pointer;
 }
 
@@ -87,21 +86,6 @@
 /* 3.1 header */
 .chatbot-header {
   padding: 0.625rem var(--chatbot-gutter);
-}
-
-.chatbot-header-action {
-  flex: none;
-  padding: 0.375rem 0.5rem;
-}
-
-.chatbot-busy .chatbot-header-action {
-  opacity: 0.5;
-  cursor: default;
-  pointer-events: none;
-}
-
-.chatbot-header-action-label {
-  display: none;
 }
 
 /* 3.2 thread */
@@ -287,10 +271,6 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
   .chatbot-scroll,
   .chatbot-composer {
     --chatbot-gutter: 1.25rem;
-  }
-
-  .chatbot-header-action-label {
-    display: inline;
   }
 
   .chatbot-message-user {

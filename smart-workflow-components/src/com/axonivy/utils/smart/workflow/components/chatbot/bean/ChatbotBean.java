@@ -48,7 +48,7 @@ public class ChatbotBean implements Serializable {
     String CMS = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/%s";
   }
 
-  private List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
+  private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
   private String userMessage;
   private SmartWorkflowErrorMessage error;
 
@@ -92,12 +92,6 @@ public class ChatbotBean implements Serializable {
     if (error != null && error.isRetryAllowed()) {
       error = null;
     }
-  }
-
-  public void newConversation() {
-    chatHistory = new ArrayList<>();
-    userMessage = "";
-    error = null;
   }
 
   public void answer() {
