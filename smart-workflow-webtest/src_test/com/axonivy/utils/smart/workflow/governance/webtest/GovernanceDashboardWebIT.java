@@ -90,10 +90,10 @@ class GovernanceDashboardWebIT implements LoginFixture, GovernanceDashboardFixtu
     setupGovernanceMockData();
     page = navigateToGovernanceDashboard();
 
-    page.modelDropdown().selectOptionByValue("gpt-3.5-turbo");
+    page.modelDropdown().selectOptionByValue("gpt-6.3-astra");
     page.emptyMessage().shouldBe(visible, Duration.ofSeconds(5));
 
-    page.modelDropdown().selectOptionByValue("gpt-4.1-mini-2025-04-14");
+    page.modelDropdown().selectOptionByValue("gpt-4.1-mini");
     assertTableState(3, 7);
 
     page = navigateToGovernanceDashboard();
