@@ -131,6 +131,8 @@ var AiChatbot = (function() {
         || input.value.includes('\n') || input.scrollHeight > singleLineHeight(input));
       changed = box.classList.contains('chatbot-box-expanded') !== expanded;
       box.classList.toggle('chatbot-box-expanded', expanded);
+      // without flex-1 the input fills the first line, and the hint and the send button wrap below it
+      input.classList.toggle('flex-1', !expanded);
       input.style.height = 'auto';
     }
     input.style.height = input.scrollHeight + 'px';

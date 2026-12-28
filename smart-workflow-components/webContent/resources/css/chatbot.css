@@ -210,41 +210,16 @@
 }
 
 .chatbot-box {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "input send";
-  align-items: center;
-  gap: 0.25rem 0.5rem;
   padding: 0.375rem 0.375rem 0.375rem 1rem;
   border: 1px solid var(--chatbot-border);
   border-radius: 1.5rem;
   background: var(--chatbot-surface);
-  overflow: hidden;
   transition: border-color 0.15s, box-shadow 0.15s, border-radius 0.2s;
 }
 
 .chatbot-box-expanded {
-  grid-template-areas:
-    "input input"
-    "hint send";
   padding: 0.5rem 0.5rem 0.5rem 0.75rem;
   border-radius: var(--chatbot-radius);
-}
-
-.chatbot-box-tools {
-  display: contents;
-}
-
-.chatbot-box .chatbot-input {
-  grid-area: input;
-}
-
-.chatbot-box .chatbot-hint {
-  grid-area: hint;
-}
-
-.chatbot-box .chatbot-send {
-  grid-area: send;
 }
 
 .chatbot-box:not(.chatbot-box-expanded) .chatbot-hint {
