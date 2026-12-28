@@ -111,6 +111,10 @@
         action="#{cc.attrs.managedBean.sendFile(param.fileId)}" process="@this" update="thread attachments" global="false"
         onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
         oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
+      <p:remoteCommand name="#{cc.id}_sendAllFiles"
+        action="#{cc.attrs.managedBean.sendAllFiles}" process="@this" update="thread attachments" global="false"
+        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
+        oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
       <p:remoteCommand name="#{cc.id}_removeFile"
         action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
         onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />

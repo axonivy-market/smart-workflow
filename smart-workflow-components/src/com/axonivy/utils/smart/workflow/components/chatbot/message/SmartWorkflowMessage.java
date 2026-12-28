@@ -6,27 +6,34 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 
 public final class SmartWorkflowMessage implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final String FILE_CONTENT = "[uploaded document: %s]";
+  private static final String FILES_CONTENT = "[uploaded documents: %s]";
 
   private final MessageRole role;
   private final String content;
   private final ChatbotFile file;
-  private final List<ChatbotFile> readFiles;
+  private final ChatbotReading reading;
+  private final List<ReadFile> readFiles;
+  private final List<ReadFile> failedFiles;
   private final Instant timestamp;
 
   private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file) {
-    this(role, content, file, List.of());
+    this(role, content, file, null, List.of(), List.of());
   }
 
-  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file, List<ChatbotFile> readFiles) {
+  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file, ChatbotReading reading,
+      List<ReadFile> readFiles, List<ReadFile> failedFiles) {
     this.role = role;
     this.content = content;
     this.file = file;
+    this.reading = reading;
     this.readFiles = List.copyOf(readFiles);
+    this.failedFiles = List.copyOf(failedFiles);
     this.timestamp = Instant.now().truncatedTo(ChronoUnit.SECONDS);
   }
 
@@ -38,20 +45,37 @@ public final class SmartWorkflowMessage implements Serializable {
     return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_CONTENT, file.getName()), file);
   }
 
+  public static SmartWorkflowMessage userFiles(ChatbotReading reading) {
+    String content = String.format(FILES_CONTENT, String.join(", ", reading.names()));
+    return new SmartWorkflowMessage(MessageRole.USER, content, null, reading, List.of(), List.of());
+  }
+
   public static SmartWorkflowMessage ai(String content) {
     return new SmartWorkflowMessage(MessageRole.AI, content, null);
   }
 
-  public static SmartWorkflowMessage aiFileReport(String content, List<ChatbotFile> readFiles) {
-    return new SmartWorkflowMessage(MessageRole.AI, content, null, readFiles);
+  public static SmartWorkflowMessage aiFileReport(String content, List<ReadFile> readFiles, List<ReadFile> failedFiles) {
+    return new SmartWorkflowMessage(MessageRole.AI, content, null, null, readFiles, failedFiles);
   }
 
-  public List<ChatbotFile> getReadFiles() {
+  public ChatbotReading getReading() {
+    return reading;
+  }
+
+  public boolean hasReading() {
+    return reading != null;
+  }
+
+  public List<ReadFile> getReadFiles() {
     return readFiles;
   }
 
+  public List<ReadFile> getFailedFiles() {
+    return failedFiles;
+  }
+
   public boolean isFileReport() {
-    return !readFiles.isEmpty();
+    return !readFiles.isEmpty() || !failedFiles.isEmpty();
   }
 
   public MessageRole getRole() {

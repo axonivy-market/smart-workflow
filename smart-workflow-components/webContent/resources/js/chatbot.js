@@ -85,6 +85,14 @@ var AiChatbot = (function() {
     if (args?.extracted === true) {
       runCommand(chat, 'showExtracted');
     }
+    // "read all": read the next file
+    if (args?.nextFilePending === true) {
+      waitForAnswer(chat);
+      return;
+    }
+    if (args?.readingFinished === true) {
+      setReadingFiles(chat, false);
+    }
     typeOutNewAnswer(chat);
     chat.input.focus();
   }
@@ -95,7 +103,7 @@ var AiChatbot = (function() {
 
   function retryRequest(chat) {
     // a failed send kept its text in the input, which enables Send; a failed answer left the input empty
-    if (chat.send.disabled) {
+    if (chat.send.disabled || chat.root.classList.contains('chatbot-reading-files')) {
       waitForAnswer(chat);
     } else {
       chat.send.click();
@@ -126,7 +134,7 @@ var AiChatbot = (function() {
     var classes = chat.root.classList;
     var busy = classes.contains('chatbot-answering') || classes.contains('chatbot-uploading');
     classes.toggle('chatbot-busy', busy);
-    chat.root.querySelectorAll('.chatbot-attach, .chatbot-attachments button, .chatbot-retry').forEach(function(button) {
+    chat.root.querySelectorAll('.chatbot-attach, .chatbot-attachments button:not(.chatbot-attachment-toggle), .chatbot-retry').forEach(function(button) {
       button.disabled = busy;
       button.classList.toggle('ui-state-disabled', busy && button.classList.contains('ui-button'));
     });
@@ -214,21 +222,36 @@ var AiChatbot = (function() {
   }
 
   function sendFile(chat, fileId) {
+    runSendCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function sendAllFiles(chat) {
     if (isBusy(chat)) { return; }
-    clearClientNotices(chat);
-    // busy from the click on, so that no second file is sent while this one is on its way
-    chat.requestError.hidden = true;
-    setAnswering(chat, true);
-    runCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
+    setReadingFiles(chat, true);
+    runSendCommand(chat, 'sendAllFiles');
+  }
+
+  function setReadingFiles(chat, reading) {
+    chat.root.classList.toggle('chatbot-reading-files', reading);
   }
 
   function reducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  function runSendCommand(chat, command, params) {
+    if (isBusy(chat)) { return; }
+    clearClientNotices(chat);
+    // busy from the click on, so that no second file is sent while this one is on its way
+    chat.requestError.hidden = true;
+    setAnswering(chat, true);
+    runCommand(chat, command, params);
+  }
+
   function afterSendFile(chat, args) {
     // not accepted: the file is no longer attached, or the request failed and args is undefined
     if (args?.accepted !== true) {
+      setReadingFiles(chat, false);
       setAnswering(chat, false);
       refreshThread(chat);
       return;
@@ -250,6 +273,16 @@ var AiChatbot = (function() {
 
   function clearClientNotices(chat) {
     chat.clientNotices.replaceChildren();
+  }
+
+  function toggleAttachments(button) {
+    var open = button.closest('.chatbot').classList.toggle('chatbot-attachments-open');
+    button.setAttribute('aria-expanded', String(open));
+  }
+
+  function toggleMoreFiles(button) {
+    var open = button.closest('.chatbot-file-cards').classList.toggle('chatbot-file-cards-open');
+    button.setAttribute('aria-expanded', String(open));
   }
 
   /* message thread */
@@ -359,7 +392,10 @@ var AiChatbot = (function() {
     pickFiles: withChat(pickFiles),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
+    toggleAttachments: toggleAttachments,
+    toggleMoreFiles: toggleMoreFiles,
     retryRequest: withChat(retryRequest),
+    sendAllFiles: withChat(sendAllFiles),
     sendFile: withChat(sendFile),
     uploadStarted: withChat(uploadStarted)
   };

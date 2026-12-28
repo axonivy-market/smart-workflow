@@ -4,8 +4,20 @@
   <ui:repeat value="#{chat.chatHistory}" var="msg">
     <ui:fragment rendered="#{msg.user}">
       <div class="chatbot-message chatbot-message-user flex flex-column align-items-end align-self-end gap-1">
-        <ui:fragment rendered="#{empty msg.file}">
+        <ui:fragment rendered="#{empty msg.file and not msg.hasReading()}">
           <div class="chatbot-bubble"><h:outputText value="#{msg.content}" /></div>
+        </ui:fragment>
+        <ui:fragment rendered="#{msg.hasReading()}">
+          <ul class="chatbot-bubble chatbot-files flex flex-column gap-1 m-0 list-none white-space-normal">
+            <ui:repeat value="#{msg.reading.items}" var="item">
+              <li class="chatbot-file chatbot-file-#{item.state} flex align-items-center gap-2"
+                title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/'.concat(item.statusCmsKey))}">
+                <i class="#{item.icon} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
+                <span class="chatbot-file-name flex-1 min-w-0"><h:outputText value="#{item.name}" /></span>
+                <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{item.typeLabel}</span>
+              </li>
+            </ui:repeat>
+          </ul>
         </ui:fragment>
         <ui:fragment rendered="#{not empty msg.file}">
           <div class="chatbot-bubble chatbot-file flex align-items-center gap-2 white-space-normal">
@@ -26,16 +38,47 @@
           </ui:fragment>
           <ui:fragment rendered="#{msg.fileReport}">
             <div class="chatbot-answer chatbot-file-report text-color flex flex-column gap-2" data-copy-text="#{msg.content}">
-              <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage', [msg.readFiles.size()])}</span>
-              <div class="flex flex-column gap-1">
-                <ui:repeat value="#{msg.readFiles}" var="file">
-                  <div class="chatbot-file-card flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
-                    <i class="#{file.icon} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
-                    <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
-                    <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
-                  </div>
-                </ui:repeat>
-              </div>
+              <ui:fragment rendered="#{not empty msg.readFiles}">
+                <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage', [msg.readFiles.size()])}</span>
+                <div class="chatbot-file-cards flex flex-column gap-1">
+                  <ui:repeat value="#{msg.readFiles}" var="file" varStatus="status">
+                    <div class="chatbot-file-card #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
+                      <i class="#{file.icon} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
+                      <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
+                      <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
+                    </div>
+                  </ui:repeat>
+                  <ui:fragment rendered="#{msg.readFiles.size() gt 2}">
+                    <button type="button" class="chatbot-more-files chatbot-text-button chatbot-icon-button align-self-start align-items-center gap-1 py-1 px-2 border-round text-sm text-primary font-semibold"
+                      aria-expanded="false" onclick="AiChatbot.toggleMoreFiles(this);">
+                      <span class="chatbot-more-files-show">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowMoreFiles', [msg.readFiles.size() - 2])}</span>
+                      <span class="chatbot-more-files-hide">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowFewerFiles')}</span>
+                      <i class="ti ti-chevron-down" aria-hidden="true" />
+                    </button>
+                  </ui:fragment>
+                </div>
+              </ui:fragment>
+              <ui:fragment rendered="#{not empty msg.failedFiles}">
+                <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesFailedMessage')}</span>
+                <div class="chatbot-file-cards flex flex-column gap-1">
+                  <ui:repeat value="#{msg.failedFiles}" var="file" varStatus="status">
+                    <div class="chatbot-file-card chatbot-file-card-failed #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round"
+                      title="#{file.reason}">
+                      <i class="ti ti-alert-circle chatbot-file-icon flex-none text-lg" aria-hidden="true" />
+                      <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
+                      <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
+                    </div>
+                  </ui:repeat>
+                  <ui:fragment rendered="#{msg.failedFiles.size() gt 2}">
+                    <button type="button" class="chatbot-more-files chatbot-text-button chatbot-icon-button align-self-start align-items-center gap-1 py-1 px-2 border-round text-sm text-primary font-semibold"
+                      aria-expanded="false" onclick="AiChatbot.toggleMoreFiles(this);">
+                      <span class="chatbot-more-files-show">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowMoreFiles', [msg.failedFiles.size() - 2])}</span>
+                      <span class="chatbot-more-files-hide">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowFewerFiles')}</span>
+                      <i class="ti ti-chevron-down" aria-hidden="true" />
+                    </button>
+                  </ui:fragment>
+                </div>
+              </ui:fragment>
             </div>
           </ui:fragment>
           <div class="chatbot-answer-meta flex align-items-center gap-1 text-sm text-color-secondary">

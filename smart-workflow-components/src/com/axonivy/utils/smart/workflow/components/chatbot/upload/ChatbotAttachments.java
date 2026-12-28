@@ -66,6 +66,17 @@ public final class ChatbotAttachments implements Serializable {
     return file;
   }
 
+  public List<ChatbotFile> takeAll() {
+    List<ChatbotFile> taken = List.copyOf(files);
+    files.clear();
+    clearNotices();
+    return taken;
+  }
+
+  public void restore(ChatbotFile file) {
+    files.add(file);
+  }
+
   public static String rejectedNotice(String fileName) {
     return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(MAX_FILES),
         ChatbotFileType.supportedTypes(), String.valueOf(MAX_FILE_SIZE_MB), String.valueOf(MAX_TOTAL_SIZE_MB));
