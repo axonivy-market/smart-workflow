@@ -1,0 +1,53 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
+  xmlns:p="primefaces">
+  <ui:repeat value="#{chat.chatHistory}" var="msg">
+    <ui:fragment rendered="#{msg.user}">
+      <div class="chatbot-message chatbot-message-user flex flex-column align-items-end align-self-end gap-1">
+        <div class="chatbot-bubble"><h:outputText value="#{msg.content}" /></div>
+        <time class="chatbot-time text-sm text-color-secondary" datetime="#{msg.timestamp}"></time>
+      </div>
+    </ui:fragment>
+    <ui:fragment rendered="#{not msg.user}">
+      <div class="chatbot-message chatbot-message-ai flex align-items-start gap-2">
+        <span class="chatbot-avatar chatbot-message-avatar" aria-hidden="true"><i class="ti ti-sparkles" /></span>
+        <div class="flex flex-column flex-1 gap-1 min-w-0">
+          <div class="chatbot-answer text-color"><h:outputText value="#{msg.content.trim()}" /></div>
+          <div class="chatbot-answer-meta flex align-items-center gap-1 text-sm text-color-secondary">
+            <time class="chatbot-time" datetime="#{msg.timestamp}"></time>
+            <button type="button" class="chatbot-copy chatbot-icon-button border-round"
+              title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/CopyAnswer')}"
+              aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/CopyAnswer')}"
+              onclick="AiChatbot.copyAnswer(this);"><i class="ti ti-copy" aria-hidden="true" /></button>
+          </div>
+        </div>
+      </div>
+    </ui:fragment>
+  </ui:repeat>
+
+  <ui:fragment rendered="#{not empty chat.error}">
+    <div class="chatbot-error flex align-items-center gap-2 border-round text-base" role="alert">
+      <i class="ti ti-alert-circle chatbot-error-icon" aria-hidden="true" />
+      <span class="flex-1 min-w-0 text-color line-height-3">#{chat.error.content}</span>
+      <p:commandButton id="retry" icon="ti ti-refresh" styleClass="chatbot-retry ui-button-outlined"
+        rendered="#{chat.error.retryAllowed}"
+        value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/Retry')}"
+        action="#{chat.retry}" process="@this" update="thread" global="false"
+        oncomplete="AiChatbot.afterRetry('#{chatId}');" />
+    </div>
+  </ui:fragment>
+
+  <div class="chatbot-message chatbot-thinking align-items-start gap-2" hidden="hidden">
+    <span class="chatbot-avatar chatbot-message-avatar" aria-hidden="true"><i class="ti ti-sparkles" /></span>
+    <span class="chatbot-dots flex align-items-center gap-1" role="status"
+      aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ThinkingText')}"><i /><i /><i /></span>
+  </div>
+
+  <div class="chatbot-request-error align-items-center gap-2 border-round text-base" role="alert" hidden="hidden">
+    <i class="ti ti-alert-circle chatbot-error-icon" aria-hidden="true" />
+    <span class="flex-1 min-w-0 text-color line-height-3">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RequestFailedMessage')}</span>
+    <p:commandButton id="retry-request" type="button" icon="ti ti-refresh" styleClass="chatbot-retry ui-button-outlined"
+      value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/Retry')}"
+      onclick="AiChatbot.retryRequest('#{chatId}');" />
+  </div>
+</ui:composition>

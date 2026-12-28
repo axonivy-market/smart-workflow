@@ -11,10 +11,7 @@ Dialogs:
               EmptyTitle: Comment puis-je vous aider ?
               EmptyText: Posez une question sur votre travail, je ferai de mon mieux pour y répondre.
               InputPlaceholder: Posez une question...
-              KeyEnter: Entrée
-              KeyShift: Maj
-              HintSend: pour envoyer
-              HintNewLine: pour une nouvelle ligne
+              KeyboardHint: <kbd>Entrée</kbd> pour envoyer · <kbd>Maj</kbd>+<kbd>Entrée</kbd> pour une nouvelle ligne
               SendButtonTitle: Envoyer le message
               ThinkingText: Réflexion en cours...
               CopyAnswer: Copier la réponse
