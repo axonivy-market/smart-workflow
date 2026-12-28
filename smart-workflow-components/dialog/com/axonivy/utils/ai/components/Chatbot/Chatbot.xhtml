@@ -6,6 +6,13 @@
     type="com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean" default="#{chatbotBean}" />
   <cc:attribute name="assistantName" type="java.lang.String"
     default="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AssistantName')}" />
+  <cc:attribute name="introTitle" type="java.lang.String"
+    default="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/IntroTitle')}"
+    shortDescription="Heading shown before the first message." />
+  <cc:attribute name="introText" type="java.lang.String"
+    default="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/IntroText')}"
+    shortDescription="Text shown under the heading before the first message. The facet 'intro' replaces it with any content, e.g. steps or a button." />
+  <cc:facet name="intro" shortDescription="Content shown under the intro heading instead of introText, e.g. steps or a button." />
   <cc:attribute name="minHeight" type="java.lang.String" default="22rem"
     shortDescription="CSS min-height. The chatbot fills its parent's height; this applies when the parent has none." />
   <cc:attribute name="maxHeight" type="java.lang.String" default=""
@@ -37,10 +44,17 @@
       <h:panelGroup id="thread" layout="block" styleClass="chatbot-thread flex flex-column gap-3 w-full mx-auto">
 
         <ui:fragment rendered="#{empty cc.attrs.managedBean.chatHistory}">
-          <div class="chatbot-empty flex flex-column flex-1 align-items-center justify-content-center gap-2 text-center p-3">
+          <div class="chatbot-intro flex flex-column flex-1 align-items-center justify-content-center gap-2 text-center p-3">
             <span class="chatbot-avatar chatbot-avatar-lg" aria-hidden="true"><i class="ti ti-sparkles" /></span>
-            <span class="text-xl font-semibold text-color mt-1">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/EmptyTitle')}</span>
-            <span class="chatbot-empty-text text-base text-color-secondary line-height-3">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/EmptyText')}</span>
+            <span class="text-xl font-semibold text-color mt-1">#{cc.attrs.introTitle}</span>
+            <ui:fragment rendered="#{empty cc.facets.intro}">
+              <span class="chatbot-intro-text text-base text-color-secondary line-height-3">#{cc.attrs.introText}</span>
+            </ui:fragment>
+            <ui:fragment rendered="#{not empty cc.facets.intro}">
+              <div class="chatbot-intro-content text-base text-color-secondary line-height-3">
+                <cc:renderFacet name="intro" />
+              </div>
+            </ui:fragment>
           </div>
         </ui:fragment>
 

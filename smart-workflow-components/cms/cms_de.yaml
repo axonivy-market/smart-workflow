@@ -7,8 +7,8 @@ Dialogs:
             Chatbot:
               AssistantName: KI-Assistent
               HeaderSubtitle: Stellen Sie eine Frage und erhalten Sie eine hilfreiche Antwort
-              EmptyTitle: Wie kann ich helfen?
-              EmptyText: Stellen Sie eine Frage zu Ihrer Arbeit, und ich versuche, sie zu beantworten.
+              IntroTitle: Wie kann ich helfen?
+              IntroText: Stellen Sie eine Frage zu Ihrer Arbeit, und ich versuche, sie zu beantworten.
               InputPlaceholder: Stellen Sie eine Frage...
               KeyboardHint: <kbd>Enter</kbd> zum Senden · <kbd>Umschalt</kbd>+<kbd>Enter</kbd> für eine neue Zeile
               SendButtonTitle: Nachricht senden
