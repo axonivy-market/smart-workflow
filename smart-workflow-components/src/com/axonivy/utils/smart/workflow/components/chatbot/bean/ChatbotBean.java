@@ -1,15 +1,21 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
+import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
+
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import org.primefaces.PrimeFaces;
+import org.primefaces.event.FilesUploadEvent;
+import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 
@@ -45,12 +51,13 @@ public class ChatbotBean implements Serializable {
 
   interface Pattern {
     String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
-    String CMS = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/%s";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
   private String userMessage;
   private SmartWorkflowErrorMessage error;
+
+  private final ChatbotAttachments attachments = new ChatbotAttachments();
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -82,6 +89,25 @@ public class ChatbotBean implements Serializable {
     chatHistory.add(SmartWorkflowMessage.user(question));
     userMessage = "";
     reportAccepted(true);
+  }
+
+  public List<ChatbotFile> getAttachments() {
+    return attachments.getFiles();
+  }
+
+  public List<String> getUploadNotices() {
+    return attachments.getNotices();
+  }
+
+  public void uploadFiles(FilesUploadEvent event) {
+    attachments.clearNotices();
+    for (UploadedFile file : event.getFiles().getFiles()) {
+      attachments.add(file.getFileName(), file.getSize(), file::getContent);
+    }
+  }
+
+  public void removeFile(String id) {
+    attachments.remove(id);
   }
 
   protected void reportAccepted(boolean accepted) {
@@ -147,9 +173,5 @@ public class ChatbotBean implements Serializable {
       return;
     }
     chatHistory.add(SmartWorkflowMessage.ai(answer));
-  }
-
-  private static String cmsText(String key) {
-    return Ivy.cms().co(String.format(Pattern.CMS, key));
   }
 }

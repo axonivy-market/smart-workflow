@@ -9,6 +9,13 @@ Dialogs:
                 AxonIvySupport: Axon Ivy Support
                 InputPlaceholder: Type your question... (Shift+Enter to send)
                 Send: Send
+              InvoiceUploadForm:
+                AssistantName: Invoice assistant
+                Close: Close
+                DownloadDemoDocuments: Download demo documents
+                IntroStepAttach: Attach an invoice.
+                IntroTitle: Let's read your invoices
+                Title: Invoice Upload
               shopping:
                 product:
                   ProductCreation:

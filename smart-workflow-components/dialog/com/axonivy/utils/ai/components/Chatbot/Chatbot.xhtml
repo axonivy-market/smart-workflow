@@ -21,11 +21,14 @@
     shortDescription="Names of the tools the AI may call: callable processes tagged 'tool' in any project of the application, or Java tools. Empty means no tools." />
   <cc:attribute name="customSystemPrompt" type="java.lang.String"
     shortDescription="Instructions appended to the chatbot's system message, e.g. the steps to follow and the tools to use for them." />
+  <cc:attribute name="extractTo" type="java.lang.Object"
+    shortDescription="Class of the object the AI extracts from an uploaded document: the name of a class, e.g. com.acme.Invoice, or a java.lang.Class. Setting it adds the upload button to the chat. Users can upload PDF, PNG, JPG and JPEG files." />
 </cc:interface>
 
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields.
      The id must be a valid JavaScript name and unique on the page, because the remote commands are named after it. -->
 <cc:implementation>
+  <ui:param name="uploadEnabled" value="#{not empty cc.attrs.extractTo}" />
   <h:outputStylesheet library="css" name="chatbot.css" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
 
@@ -66,9 +69,16 @@
     </div>
 
     <div class="chatbot-composer">
+      <ui:include src="Attachments.xhtml">
+        <ui:param name="chat" value="#{cc.attrs.managedBean}" />
+        <ui:param name="chatId" value="#{cc.clientId}" />
+        <ui:param name="uploadEnabled" value="#{uploadEnabled}" />
+      </ui:include>
+
       <ui:include src="MessageBox.xhtml">
         <ui:param name="chat" value="#{cc.attrs.managedBean}" />
         <ui:param name="chatId" value="#{cc.clientId}" />
+        <ui:param name="uploadEnabled" value="#{uploadEnabled}" />
       </ui:include>
       <div class="chatbot-disclaimer text-center text-sm text-color-secondary">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/Disclaimer')}</div>
     </div>
@@ -78,6 +88,22 @@
       update="thread question" global="false"
       onerror="AiChatbot.requestFailed('#{cc.clientId}');"
       oncomplete="AiChatbot.afterAnswer('#{cc.clientId}');" />
+
+    <ui:fragment rendered="#{uploadEnabled}">
+      <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
+      <div class="chatbot-upload" hidden="hidden">
+        <p:fileUpload id="upload" mode="simple" skinSimple="true" auto="true" multiple="true" displayFilename="false"
+          accept=".pdf,.png,.jpg,.jpeg" listener="#{cc.attrs.managedBean.uploadFiles}"
+          update="attachments" global="false"
+          onstart="AiChatbot.uploadStarted('#{cc.clientId}');"
+          onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
+          oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
+      </div>
+
+      <p:remoteCommand name="#{cc.id}_removeFile"
+        action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
+        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />
+    </ui:fragment>
 
     <!-- runs on every render of the component, including ajax updates and dynamic dialogs.
          When chatbot.js is not loaded yet, the id is queued and chatbot.js initializes it on load. -->

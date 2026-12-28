@@ -1,0 +1,37 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets">
+  <!-- filled by chatbot.js: requests for files that failed -->
+  <div class="chatbot-client-notices flex flex-column gap-1 mb-2"></div>
+  <ui:fragment rendered="#{uploadEnabled}">
+    <template class="chatbot-upload-failed">
+      <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
+        <i class="ti ti-alert-triangle chatbot-upload-notice-icon flex-none text-lg text-orange-500" aria-hidden="true" />
+        <span class="flex-1 min-w-0 line-height-3">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadFailedMessage')}</span>
+      </div>
+    </template>
+  </ui:fragment>
+
+  <!-- the attachments: uploaded files that wait to be sent; always rendered, so every request can update it -->
+  <h:panelGroup id="attachments" layout="block" styleClass="chatbot-attachments flex flex-column gap-1 mb-2">
+    <ui:fragment rendered="#{uploadEnabled}">
+      <ui:repeat value="#{chat.uploadNotices}" var="notice">
+        <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
+          <i class="ti ti-alert-triangle chatbot-upload-notice-icon flex-none text-lg text-orange-500" aria-hidden="true" />
+          <span class="flex-1 min-w-0 line-height-3"><h:outputText value="#{notice}" /></span>
+        </div>
+      </ui:repeat>
+      <ui:repeat value="#{chat.attachments}" var="attachment">
+        <div class="chatbot-attachment flex align-items-center gap-2 py-1 pr-1 pl-2 border-1 surface-border border-round surface-card">
+          <i class="#{attachment.icon} chatbot-file-icon flex-none text-xl text-primary" aria-hidden="true" />
+          <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"
+            title="#{attachment.name}"><h:outputText value="#{attachment.name}" /></span>
+          <span class="chatbot-file-meta text-sm text-color-secondary white-space-nowrap">#{attachment.typeLabel} · #{attachment.displaySize}</span>
+          <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
+            title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
+            aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
+            onclick="AiChatbot.removeFile('#{chatId}', '#{attachment.id}');"><i class="ti ti-x" aria-hidden="true" /></button>
+        </div>
+      </ui:repeat>
+    </ui:fragment>
+  </h:panelGroup>
+</ui:composition>

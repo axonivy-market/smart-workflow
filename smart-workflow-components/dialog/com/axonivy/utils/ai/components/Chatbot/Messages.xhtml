@@ -33,6 +33,7 @@
         rendered="#{chat.error.retryAllowed}"
         value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/Retry')}"
         action="#{chat.retry}" process="@this" update="thread" global="false"
+        onclick="return !AiChatbot.isBusy('#{chatId}');"
         oncomplete="AiChatbot.afterRetry('#{chatId}');" />
     </div>
   </ui:fragment>

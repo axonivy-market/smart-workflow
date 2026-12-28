@@ -1,7 +1,10 @@
 package com.axonivy.utils.smart.workflow.demo.webtest.page;
 
+import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+
+import java.io.File;
 
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
@@ -17,6 +20,11 @@ public class ChatbotPage {
     String AI_ANSWERS = ".chatbot-message-ai .chatbot-answer";
     String ERROR = ".chatbot-error";
     String RETRY = ".chatbot-error [id$=':retry']";
+    String ATTACH = ".chatbot .chatbot-attach";
+    String UPLOAD = ".chatbot .chatbot-upload input[type='file']";
+    String ATTACHMENTS = ".chatbot-attachment";
+    String REMOVE_FILE = ".chatbot-remove-file";
+    String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
   }
 
   public SelenideElement question() {
@@ -53,8 +61,34 @@ public class ChatbotPage {
     return $(Css.RETRY);
   }
 
+  public SelenideElement attach() {
+    return $(Css.ATTACH);
+  }
+
+  /** the uploaded files that wait to be read */
+  public ElementsCollection attachments() {
+    return $$(Css.ATTACHMENTS);
+  }
+
+  public ElementsCollection uploadNotices() {
+    return $$(Css.UPLOAD_NOTICES);
+  }
+
   public void ask(String text) {
     question().setValue(text);
     send().click();
+  }
+
+  /** chooses the files as a user does in the file dialog of the attach button; they are uploaded at once */
+  public void upload(File... files) {
+    $(Css.UPLOAD).uploadFile(files);
+  }
+
+  public void remove(String fileName) {
+    attachment(fileName).$(Css.REMOVE_FILE).click();
+  }
+
+  private SelenideElement attachment(String fileName) {
+    return attachments().findBy(text(fileName));
   }
 }

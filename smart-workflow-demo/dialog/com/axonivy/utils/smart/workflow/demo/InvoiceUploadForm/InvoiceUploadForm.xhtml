@@ -1,0 +1,36 @@
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:f="jakarta.faces.core"
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
+  xmlns:ic="http://ivyteam.ch/jsf/component" xmlns:p="primefaces"
+  xmlns:pe="primefaces.extensions">
+<h:body>
+  <ui:composition template="/layouts/frame-10-full-width.xhtml">
+    <ui:define name="title">#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/Title')}</ui:define>
+    <ui:define name="content">
+      <h:form id="form">
+        <div class="flex flex-column gap-3">
+          <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat"
+            assistantName="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/AssistantName')}"
+            extractTo="com.axonivy.utils.ai.Invoice"
+            introTitle="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/IntroTitle')}"
+            minHeight="24rem">
+            <f:facet name="intro">
+              <div class="flex flex-column align-items-center gap-3">
+                <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/IntroStepAttach')}</span>
+                <p:commandButton id="downloadDemoDocuments" icon="ti ti-download" styleClass="ui-button-outlined"
+                  value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/DownloadDemoDocuments')}" ajax="false" immediate="true">
+                  <p:fileDownload value="#{invoiceDemoDocumentsBean.downloadAll()}" />
+                </p:commandButton>
+              </div>
+            </f:facet>
+          </ic:com.axonivy.utils.ai.components.Chatbot>
+          <div class="flex justify-content-end">
+            <p:commandButton id="proceed" actionListener="#{logic.close}" icon="pi pi-check"
+              value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/Close')}" />
+          </div>
+        </div>
+      </h:form>
+    </ui:define>
+  </ui:composition>
+</h:body>
+
+</html>

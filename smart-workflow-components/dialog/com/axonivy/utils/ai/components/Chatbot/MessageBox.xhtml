@@ -7,6 +7,12 @@
       placeholder="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/InputPlaceholder')}"
       pt:aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/InputPlaceholder')}"
       onkeydown="AiChatbot.handleKeyDown(event, '#{chatId}');" oninput="AiChatbot.handleInput(event, '#{chatId}');" />
+    <ui:fragment rendered="#{uploadEnabled}">
+      <button type="button" class="chatbot-attach chatbot-icon-button p-1 border-round text-xl"
+        title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AttachFiles')}"
+        aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AttachFiles')}"
+        onclick="AiChatbot.pickFiles('#{chatId}');"><i class="ti ti-paperclip" aria-hidden="true" /></button>
+    </ui:fragment>
     <h:outputText value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/KeyboardHint')}" escape="false"
       styleClass="chatbot-hint flex-1 text-sm text-color-secondary" />
     <p:commandButton id="send" icon="ti ti-arrow-up" styleClass="chatbot-send ml-auto"

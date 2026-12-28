@@ -10,6 +10,7 @@
   --chatbot-danger: var(--red-500, #ff4032);
   --chatbot-primary-soft: color-mix(in srgb, var(--chatbot-primary) 14%, var(--chatbot-surface));
   --chatbot-danger-soft: color-mix(in srgb, var(--chatbot-danger) 10%, var(--chatbot-surface));
+  --chatbot-warning-soft: color-mix(in srgb, var(--orange-500, #f59e0b) 12%, var(--chatbot-surface));
   --chatbot-hover: color-mix(in srgb, var(--chatbot-text) 7%, transparent);
 
   --chatbot-font-size: 15px;
@@ -65,6 +66,12 @@
 .chatbot-icon-button:focus-visible {
   color: var(--chatbot-text);
   background: var(--chatbot-hover);
+}
+
+.chatbot-icon-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
 }
 
 .chatbot-hint > kbd {
@@ -222,6 +229,11 @@
   border-radius: var(--chatbot-radius);
 }
 
+.chatbot-box:not(.chatbot-box-expanded) .chatbot-attach {
+  order: -1;
+  margin-left: -0.5rem;
+}
+
 .chatbot-box:not(.chatbot-box-expanded) .chatbot-hint {
   display: none !important;
 }
@@ -235,6 +247,10 @@
   box-shadow: var(--focus-ring);
 }
 
+.chatbot-uploading .chatbot-attach .ti {
+  animation: chatbot-pulse 1s infinite ease-in-out;
+}
+
 .chatbot-hint {
   display: none;
 }
@@ -242,6 +258,15 @@
 .chatbot-disclaimer {
   display: none;
   margin-top: 0.375rem;
+}
+
+.chatbot-client-notices:empty,
+.chatbot-attachments:not(:has(*)) {
+  display: none !important;
+}
+
+.chatbot-upload-notice {
+  background: var(--chatbot-warning-soft);
 }
 
 
@@ -308,6 +333,8 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
 }
 
 @container chatbot (min-width: 50rem) {
+  .chatbot-client-notices,
+  .chatbot-attachments,
   .chatbot-box,
   .chatbot-disclaimer {
     max-width: var(--chatbot-measure);
@@ -328,6 +355,11 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
   to { opacity: 1; filter: none; }
 }
 
+@keyframes chatbot-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
 @keyframes chatbot-pop {
   0% { opacity: 0; transform: translateY(0.75rem) scale(0.8); }
   45% { opacity: 1; }
@@ -342,7 +374,8 @@ body .chatbot .chatbot-retry.ui-button.ui-button-outlined.ui-state-hover {
 @media (prefers-reduced-motion: reduce) {
   .chatbot-dots i,
   .chatbot-word,
-  .chatbot-box-expanded .chatbot-hint {
+  .chatbot-box-expanded .chatbot-hint,
+  .chatbot-uploading .chatbot-attach .ti {
     animation: none;
   }
 
