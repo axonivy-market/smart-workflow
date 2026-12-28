@@ -11,10 +11,7 @@ Dialogs:
               EmptyTitle: How can I help?
               EmptyText: Ask a question about your work, and I'll do my best to answer it.
               InputPlaceholder: Ask a question...
-              KeyEnter: Enter
-              KeyShift: Shift
-              HintSend: to send
-              HintNewLine: for a new line
+              KeyboardHint: <kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line
               SendButtonTitle: Send message
               ThinkingText: Thinking...
               CopyAnswer: Copy answer

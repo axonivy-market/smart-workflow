@@ -11,10 +11,7 @@ Dialogs:
               EmptyTitle: Wie kann ich helfen?
               EmptyText: Stellen Sie eine Frage zu Ihrer Arbeit, und ich versuche, sie zu beantworten.
               InputPlaceholder: Stellen Sie eine Frage...
-              KeyEnter: Enter
-              KeyShift: Umschalt
-              HintSend: zum Senden
-              HintNewLine: für eine neue Zeile
+              KeyboardHint: <kbd>Enter</kbd> zum Senden · <kbd>Umschalt</kbd>+<kbd>Enter</kbd> für eine neue Zeile
               SendButtonTitle: Nachricht senden
               ThinkingText: Wird bearbeitet...
               CopyAnswer: Antwort kopieren

@@ -1,0 +1,21 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
+  xmlns:p="primefaces" xmlns:pt="jakarta.faces.passthrough">
+  <div class="chatbot-box flex flex-column gap-1">
+    <p:inputTextarea id="question" value="#{chat.userMessage}"
+      rows="1" autoResize="false" maxlength="#{chat.maxMessageLength}" styleClass="chatbot-input w-full"
+      placeholder="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/InputPlaceholder')}"
+      pt:aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/InputPlaceholder')}"
+      onkeydown="AiChatbot.handleKeyDown(event, '#{chatId}');" oninput="AiChatbot.handleInput(event, '#{chatId}');" />
+    <div class="flex align-items-center gap-2">
+      <h:outputText value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/KeyboardHint')}" escape="false"
+        styleClass="chatbot-hint flex-1 text-sm text-color-secondary" />
+      <p:commandButton id="send" icon="ti ti-arrow-up" styleClass="chatbot-send ml-auto"
+        title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/SendButtonTitle')}"
+        ariaLabel="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/SendButtonTitle')}"
+        action="#{chat.sendMessage}" process="@this question" update="thread" global="false"
+        onerror="AiChatbot.requestFailed('#{chatId}');"
+        oncomplete="AiChatbot.afterSend('#{chatId}', args);" />
+    </div>
+  </div>
+</ui:composition>

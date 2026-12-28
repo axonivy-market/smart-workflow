@@ -18,11 +18,13 @@ import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule
 import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage;
 import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
 import static com.codeborne.selenide.CollectionCondition.size;
+import static com.codeborne.selenide.Condition.attribute;
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.open;
 
 @IvyWebTest(browser = "chrome", headless=false)
@@ -90,6 +92,7 @@ class AxonIvySupportChatbotWebIT implements LoginFixture, MockAiFixture {
             .formatted(description)),
         whenRequestContains("stackTrace").thenAnswer(ticket));
     openChatbot();
+    $(".chatbot").shouldHave(attribute("style", "min-height: 40rem; max-height: 40rem;"));
 
     var question = "The Cockpit page of Portal 12.0 stays blank after login.";
     chatbot.ask(question);
