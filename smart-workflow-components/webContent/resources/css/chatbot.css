@@ -68,7 +68,7 @@
   background: var(--chatbot-hover);
 }
 
-.chatbot-key {
+.chatbot-hint > kbd {
   display: inline-block;
   padding: 0 0.3em;
   border: 1px solid var(--chatbot-border);

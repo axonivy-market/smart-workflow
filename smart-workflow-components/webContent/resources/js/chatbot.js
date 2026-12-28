@@ -30,9 +30,20 @@ var AiChatbot = (function() {
 
   /* called by Chatbot.xhtml on every render; safe to call repeatedly */
   function init(chat) {
+    setHeight(chat);
     autoGrow(chat.input);
     updateSendButton(chat);
     refreshThread(chat);
+  }
+
+  function setHeight(chat) {
+    chat.root.style.minHeight = chat.root.getAttribute('data-min-height');
+    chat.root.style.maxHeight = chat.root.getAttribute('data-max-height');
+  }
+
+  /* calls a p:remoteCommand of Chatbot.xhtml, e.g. supportChat_getAnswer */
+  function runCommand(chat, name) {
+    window[chat.root.getAttribute('data-chatbot') + '_' + name]?.();
   }
 
   /* request flow */
@@ -52,7 +63,7 @@ var AiChatbot = (function() {
     chat.requestError.hidden = true;
     setBusy(chat, true);
     refreshThread(chat);
-    window[chat.root.getAttribute('data-answer-command')]?.();
+    runCommand(chat, 'getAnswer');
   }
 
   function afterAnswer(chat) {
