@@ -58,7 +58,6 @@
   border: 0;
   background: none;
   color: var(--chatbot-text-secondary);
-  text-decoration: none;
   cursor: pointer;
 }
 
