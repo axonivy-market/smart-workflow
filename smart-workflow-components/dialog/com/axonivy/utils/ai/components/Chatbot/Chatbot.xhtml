@@ -1,7 +1,6 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
   xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
-  xmlns:cc="jakarta.faces.composite" xmlns:p="primefaces"
-  xmlns:pt="jakarta.faces.passthrough">
+  xmlns:cc="jakarta.faces.composite" xmlns:p="primefaces">
 <cc:interface componentType="IvyComponent">
   <cc:attribute name="managedBean"
     type="com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean" default="#{chatbotBean}" />
@@ -32,15 +31,6 @@
         <span class="font-semibold text-color white-space-nowrap overflow-hidden text-overflow-ellipsis">#{cc.attrs.assistantName}</span>
         <span class="text-sm text-color-secondary white-space-nowrap overflow-hidden text-overflow-ellipsis">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/HeaderSubtitle')}</span>
       </div>
-      <p:commandLink id="new-chat" styleClass="chatbot-header-action chatbot-icon-button flex align-items-center gap-2 border-round"
-        action="#{cc.attrs.managedBean.newConversation}" process="@this" update="thread" global="false"
-        title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/NewChat')}"
-        pt:aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/NewChat')}"
-        onclick="return !AiChatbot.isBusy('#{cc.clientId}');"
-        oncomplete="AiChatbot.reset('#{cc.clientId}');">
-        <i class="ti ti-message-plus" aria-hidden="true" />
-        <span class="chatbot-header-action-label">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/NewChat')}</span>
-      </p:commandLink>
     </div>
 
     <div class="chatbot-scroll flex-1 overflow-auto">

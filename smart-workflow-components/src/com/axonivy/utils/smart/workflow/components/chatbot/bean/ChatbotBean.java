@@ -94,12 +94,6 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  public void newConversation() {
-    chatHistory = new ArrayList<>();
-    userMessage = "";
-    error = null;
-  }
-
   public void answer() {
     answer(null, null);
   }

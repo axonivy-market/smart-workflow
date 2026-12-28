@@ -230,21 +230,6 @@ class TestChatbotBean {
     assertThat(bean.getError()).isSameAs(rejected);
   }
 
-  @Test
-  void newConversation_resetsState() {
-    var ai = ChatbotChat.answering("unused");
-    ask("Hi");
-    bean.setUserMessage("draft");
-
-    bean.newConversation();
-    bean.answer();
-
-    assertThat(bean.getChatHistory()).isEmpty();
-    assertThat(bean.getUserMessage()).isEmpty();
-    assertThat(bean.getError()).isNull();
-    assertThat(ai.requests()).isEmpty();
-  }
-
   private void ask(String question) {
     bean.setUserMessage(question);
     bean.sendMessage();

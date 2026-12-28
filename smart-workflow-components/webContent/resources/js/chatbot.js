@@ -15,7 +15,6 @@ var AiChatbot = (function() {
       send: root.querySelector('.chatbot-send'),
       thinking: root.querySelector('.chatbot-thinking'),
       requestError: root.querySelector('.chatbot-request-error'),
-      newChat: root.querySelector('.chatbot-header-action'),
       scroll: root.querySelector('.chatbot-scroll')
     };
   }
@@ -91,23 +90,10 @@ var AiChatbot = (function() {
     waitForAnswer(chat);
   }
 
-  function reset(chat) {
-    clearInput(chat);
-    setBusy(chat, false);
-    chat.input.focus();
-  }
-
   function setBusy(chat, busy) {
-    chat.root.classList.toggle('chatbot-busy', busy);
     chat.thinking.hidden = !busy;
     chat.input.disabled = busy;
-    // an <a> cannot be disabled; the class greys it out and isBusy() cancels its request
-    chat.newChat.setAttribute('aria-disabled', String(busy));
     updateSendButton(chat);
-  }
-
-  function isBusy(chat) {
-    return chat.root.classList.contains('chatbot-busy');
   }
 
   /* message box */
@@ -227,9 +213,7 @@ var AiChatbot = (function() {
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
-    isBusy: withChat(isBusy),
     requestFailed: withChat(requestFailed),
-    reset: withChat(reset),
     retryRequest: withChat(retryRequest)
   };
 }());
