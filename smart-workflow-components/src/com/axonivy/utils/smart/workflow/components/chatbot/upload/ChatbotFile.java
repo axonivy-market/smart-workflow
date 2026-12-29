@@ -15,12 +15,12 @@ public final class ChatbotFile implements Serializable {
   private final String id = UUID.randomUUID().toString();
   private final String name;
   private final long size;
-  private final File storedFile;
+  private final File tempFile;
 
   public ChatbotFile(String name, byte[] content) {
     this.name = name;
     this.size = content.length;
-    this.storedFile = store(content);
+    this.tempFile = writeTempFile(content);
   }
 
   public String getId() {
@@ -37,17 +37,17 @@ public final class ChatbotFile implements Serializable {
 
   public byte[] getContent() {
     try {
-      return Files.readAllBytes(storedFile.getJavaFile().toPath());
+      return Files.readAllBytes(tempFile.getJavaFile().toPath());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
   }
 
   public void release() {
-    storedFile.delete();
+    tempFile.delete();
   }
 
-  private File store(byte[] bytes) {
+  private File writeTempFile(byte[] bytes) {
     try {
       var file = new File("chatbot/" + id, true);
       file.writeBinary(new Binary(bytes));
