@@ -1,7 +1,9 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,5 +19,17 @@ public class FileDisplayBean {
       case FILE_TYPES.PNG, FILE_TYPES.JPG, FILE_TYPES.JPEG -> "ti ti-photo";
       default -> "ti ti-file";
     };
+  }
+
+  public String typeLabel(String fileName) {
+    return FilenameUtils.getExtension(fileName).toUpperCase();
+  }
+
+  public String displaySize(long size) {
+    return FileUtils.byteCountToDisplaySize(size);
+  }
+
+  public String acceptedTypes() {
+    return "." + String.join(",.", ChatbotConstant.SUPPORTED_EXTENSIONS);
   }
 }

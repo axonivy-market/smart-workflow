@@ -99,12 +99,8 @@ class TestChatbotUpload {
 
     assertThat(bean.getUploadNotices()).isEmpty();
     assertThat(bean.getAttachments())
-        .extracting(ChatbotFile::getName, ChatbotFile::getTypeLabel)
-        .containsExactly(
-            tuple("invoice.pdf", "PDF"),
-            tuple("scan.png", "PNG"),
-            tuple("photo.jpg", "JPG"),
-            tuple("PHOTO.JPEG", "JPEG"));
+        .extracting(ChatbotFile::getName)
+        .containsExactly("invoice.pdf", "scan.png", "photo.jpg", "PHOTO.JPEG");
   }
 
   static Stream<Arguments> filesOfWrongType() {
@@ -228,7 +224,6 @@ class TestChatbotUpload {
     var message = bean.getChatHistory().getLast();
     assertThat(message.isUser()).isTrue();
     assertThat(message.getFile().getName()).isEqualTo("invoice.pdf");
-    assertThat(message.getFile().getTypeLabel()).isEqualTo("PDF");
   }
 
   @Test

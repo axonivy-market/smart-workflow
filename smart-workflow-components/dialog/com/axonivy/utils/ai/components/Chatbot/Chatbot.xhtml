@@ -100,7 +100,7 @@
       <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
       <div class="chatbot-upload" hidden="hidden">
         <p:fileUpload id="upload" mode="simple" skinSimple="true" auto="true" multiple="true" displayFilename="false"
-          accept=".pdf,.png,.jpg,.jpeg" listener="#{cc.attrs.managedBean.uploadFiles}"
+          accept="#{fileDisplayBean.acceptedTypes()}" listener="#{cc.attrs.managedBean.uploadFiles}"
           update="attachments" global="false"
           onstart="AiChatbot.uploadStarted('#{cc.clientId}');"
           onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
