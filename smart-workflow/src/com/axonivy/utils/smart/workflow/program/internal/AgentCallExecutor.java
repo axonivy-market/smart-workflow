@@ -11,8 +11,9 @@ import java.util.stream.Stream;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecution;
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.guardrails.GuardrailErrors;
 import com.axonivy.utils.smart.workflow.memory.IvyMemory;
 import com.axonivy.utils.smart.workflow.memory.id.IdStore;
 import com.axonivy.utils.smart.workflow.memory.id.ProcessDataField;
@@ -33,8 +34,6 @@ import ch.ivyteam.ivy.process.call.SubProcessSearchFilter.SearchScope;
 import ch.ivyteam.ivy.process.program.exec.ProgramContext;
 import dev.langchain4j.data.message.Content;
 import dev.langchain4j.data.message.UserMessage;
-import dev.langchain4j.guardrail.InputGuardrailException;
-import dev.langchain4j.guardrail.OutputGuardrailException;
 import dev.langchain4j.service.AiServiceContext;
 import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.memory.ChatMemoryService;
@@ -46,6 +45,7 @@ import dev.langchain4j.store.memory.chat.ChatMemoryStore;
 public class AgentCallExecutor {
 
   private final ProgramContext context;
+  private final AgentExecution execution = AgentExecutionRegistry.current().orElseThrow();
 
   public AgentCallExecutor(ProgramContext context) {
     this.context = context;
@@ -78,20 +78,20 @@ public class AgentCallExecutor {
     configureSystemMessage(human, agentBuilder);
     var agent = agentBuilder.build();
 
-    try {
-      List<Content> contents = human.userMessage(query.get().contents());
-      Object result = agent.chat(contents);
-      var mapTo = context.config().get(Conf.MAP_TO);
-      if (mapTo != null) {
-        String mapIt = mapTo + "=result";
-        try {
-          context.script().variable(Variable.RESULT, result).executeScript(mapIt);
-        } catch (Exception ex) {
-          Ivy.log().error("Failed to map result to " + mapTo, ex);
-        }
+    List<Content> contents = human.userMessage(query.get().contents());
+    // agent.chat() fires listeners that mark the case and task as AI-assisted.
+    execution.checkNotStopped();
+    Object result = agent.chat(contents);
+
+    var mapTo = context.config().get(Conf.MAP_TO);
+    if (mapTo != null) {
+      execution.beginMapping();
+      String mapIt = mapTo + "=result";
+      try {
+        context.script().variable(Variable.RESULT, result).executeScript(mapIt);
+      } catch (Exception ex) {
+        Ivy.log().error("Failed to map result to " + mapTo, ex);
       }
-    } catch (InputGuardrailException | OutputGuardrailException ex) {
-      GuardrailErrors.throwError(ex);
     }
   }
 
@@ -178,7 +178,7 @@ public class AgentCallExecutor {
         .reasoningEffort(reasoningEffort)
         .build();
     var chatModel = provider.setup(modelOptions);
-    agentBuilder.chatModel(chatModel);
+    agentBuilder.chatModel(new StopAwareChatModel(chatModel, execution));
     var modelName = chatModel.defaultRequestParameters().modelName();
     var providerParams = provider.invocationParameters(chatModel, modelOptions);
     AiListeners.create(new ListenerCtxt(new AiProvider(provider.name(), modelName, providerParams), agentName))
@@ -189,6 +189,8 @@ public class AgentCallExecutor {
       List<String> toolsDynamic) {
     ToolProvider ivyTools = new IvySubProcessToolsProvider().filtering(toolFilter);
     agentBuilder.toolProvider(request -> {
+      // agent.chat() resolves tools lazily after input guardrails have run.
+      execution.checkNotStopped();
       List<AiServiceTool> all = new ArrayList<>(ivyTools.provideTools(request).aiServiceTools());
       all.addAll(SmartWorkflowToolsProvider.provideTools(toolFilter).aiServiceTools());
       var notRequired = missingTools(toolsDynamic, all);
@@ -202,6 +204,7 @@ public class AgentCallExecutor {
       warnAboutMissingTools(toolsDynamic, all);
       return new ToolProviderResult(all);
     });
+    agentBuilder.beforeToolExecution(_ -> execution.checkNotStopped());
     agentBuilder.toolExecutionErrorHandler(new IvyToolErrorHandler());
   }
 

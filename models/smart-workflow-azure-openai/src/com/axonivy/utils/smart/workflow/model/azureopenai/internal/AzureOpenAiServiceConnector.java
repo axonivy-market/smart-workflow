@@ -9,9 +9,13 @@ import java.util.Optional;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Strings;
 
+import com.axonivy.utils.smart.workflow.client.HttpCancellationFeature;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClientProvider;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.utils.VariableUtils;
 import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
+import com.azure.core.http.policy.ExponentialBackoff;
+import com.azure.core.http.policy.ExponentialBackoffOptions;
+import com.azure.core.http.policy.RetryOptions;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import dev.langchain4j.model.azure.AzureOpenAiChatModel;
@@ -24,12 +28,20 @@ public class AzureOpenAiServiceConnector {
   private static final String GPT_5 = "gpt-5";
   private static final int DEFAULT_TEMPERATURE_GPT_5 = 1;
 
+  public static RetryOptions retryOptions() {
+    var options = new ExponentialBackoffOptions().setMaxRetries(2);
+    var standard = new ExponentialBackoff(options);
+    return new RetryOptions(options).setShouldRetryCondition(condition ->
+        !HttpCancellationFeature.isStopped(condition.getThrowable()) && standard.shouldRetryCondition(condition));
+  }
+
   public static AzureOpenAiChatModel.Builder buildOpenAiModel(ModelOptions options) {
     String deploymentName = StringUtils.defaultIfBlank(options.modelName(),
         Ivy.var().get(AzureOpenAiConf.DEFAULT_DEPLOYMENT));
     String endpoint = StringUtils.stripEnd(Ivy.var().get(AzureOpenAiConf.ENDPOINT), "/");
     var builder = AzureOpenAiChatModel.builder()
         .endpoint(endpoint)
+        .retryOptions(retryOptions())
         .httpClientProvider(new SmartAzureHttpClientProvider())
         .logRequestsAndResponses(true);
 

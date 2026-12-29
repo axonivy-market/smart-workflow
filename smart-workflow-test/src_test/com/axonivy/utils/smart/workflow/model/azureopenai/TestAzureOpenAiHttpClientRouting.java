@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.model.azureopenai.internal.client.SmartAzureHttpClient;
+import com.axonivy.utils.smart.workflow.support.HttpClientTestSupport;
 import com.azure.core.http.HttpHeaderName;
 import com.azure.core.http.HttpMethod;
 import com.azure.core.http.HttpRequest;
@@ -51,6 +52,25 @@ public class TestAzureOpenAiHttpClientRouting {
 
     assertThat(response.getStatusCode()).isEqualTo(429);
     assertThat(response.getBodyAsString().block()).contains("rate limited");
+  }
+
+  @Test
+  void reusedTargetRoutesConcurrentRequestsWithoutAccumulatingFilters() throws Exception {
+    var target = Ivy.rest().client("langChain");
+    var firstClient = new SmartAzureHttpClient(target);
+    int filters = target.getConfiguration().getInstances().size();
+    var secondClient = new SmartAzureHttpClient(target);
+    HttpClientTestSupport.verifyConcurrentRouting(
+        url -> echoPost(firstClient, url),
+        url -> echoPost(secondClient, url));
+    assertThat(target.getConfiguration().getInstances()).hasSize(filters);
+  }
+
+  private static String echoPost(SmartAzureHttpClient client, String url) {
+    var request = new HttpRequest(HttpMethod.POST, url)
+        .setHeader(HttpHeaderName.fromString("X-Requested-By"), "ivy")
+        .setBody("{}");
+    return client.sendSync(request, Context.NONE).getBodyAsString().block();
   }
 
   private static HttpResponse send(String body) throws Exception {

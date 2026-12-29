@@ -1,5 +1,7 @@
 package com.axonivy.utils.smart.workflow.program.internal;
 
+import com.axonivy.utils.smart.workflow.execution.internal.AgentExecutionRegistry;
+
 import ch.ivyteam.ivy.bpm.error.BpmError;
 import dev.langchain4j.service.tool.ToolErrorContext;
 import dev.langchain4j.service.tool.ToolErrorHandlerResult;
@@ -10,8 +12,10 @@ public class IvyToolErrorHandler implements ToolExecutionErrorHandler {
   @Override
   public ToolErrorHandlerResult handle(Throwable throwable, ToolErrorContext context) {
     if (throwable instanceof BpmError error) {
+      AgentExecutionRegistry.checkCurrentNotStopped();
       throw enrichToolContext(error, context);
     }
+    AgentExecutionRegistry.rethrowIfStopped(throwable);
     String errorMessage = isNullOrBlank(throwable.getMessage()) ? throwable.getClass().getName() : throwable.getMessage();
     return ToolErrorHandlerResult.text(errorMessage);
   }

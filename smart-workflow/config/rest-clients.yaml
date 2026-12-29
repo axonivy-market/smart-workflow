@@ -4,3 +4,5 @@ RestClients:
     Url: https://api.openai.com
     Properties:
       SensitiveData: true
+    Features:
+      - com.axonivy.utils.smart.workflow.client.HttpCancellationFeature
