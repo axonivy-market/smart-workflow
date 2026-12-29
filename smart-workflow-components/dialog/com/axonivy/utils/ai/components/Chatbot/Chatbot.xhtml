@@ -22,14 +22,14 @@
   <cc:attribute name="customSystemPrompt" type="java.lang.String"
     shortDescription="Instructions appended to the chatbot's system message, e.g. the steps to follow and the tools to use for them." />
   <cc:attribute name="extractTo" type="java.lang.Object"
-    shortDescription="Class of the object the AI extracts from an uploaded document: the name of a class, e.g. com.acme.Invoice, or a java.lang.Class. Setting it adds the upload button to the chat. Users can upload PDF, PNG, JPG and JPEG files." />
+    shortDescription="Class of the extracted object, as a name such as com.acme.Invoice or a java.lang.Class. Setting it adds the upload button." />
   <cc:attribute name="extractInstructions" type="java.lang.String"
     shortDescription="Instructions for the AI that reads an uploaded document, e.g. what a field of the class means." />
   <cc:attribute name="extractListener"
     method-signature="void listener(com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent)"
-    shortDescription="Method that receives the extracted object after an uploaded document was read, e.g. a method of the dialog logic. It is not called when the extraction fails." />
+    shortDescription="Method that receives the extracted object. Not called when the extraction fails." />
   <cc:attribute name="extractUpdate" type="java.lang.String"
-    shortDescription="Components to update after data was extracted from an uploaded document, e.g. the form that shows the extracted data: a client id with a leading colon, or a PrimeFaces selector such as @(.invoice)." />
+    shortDescription="Components to update after an extraction, e.g. :form:invoice or @(.invoice)." />
 </cc:interface>
 
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields.
@@ -140,7 +140,6 @@
       <p:remoteCommand name="#{cc.id}_removeFile"
         action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
         onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />
-      <!-- shows what the extract listener changed; a request of its own, so that chat answers never reset the host's fields -->
       <p:remoteCommand name="#{cc.id}_showExtracted" rendered="#{not empty cc.attrs.extractUpdate}"
         process="@this" update="#{cc.attrs.extractUpdate}" global="false" />
     </ui:fragment>

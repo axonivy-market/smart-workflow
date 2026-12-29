@@ -155,11 +155,6 @@
   overflow-wrap: anywhere;
 }
 
-/* undo the pre-wrap of .chatbot-answer */
-.chatbot-file-report {
-  white-space: normal;
-}
-
 .chatbot-file-card {
   border-color: var(--chatbot-border);
   background: var(--chatbot-surface);
