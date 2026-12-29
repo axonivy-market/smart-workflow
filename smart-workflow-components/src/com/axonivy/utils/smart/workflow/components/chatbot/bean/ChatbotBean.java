@@ -44,7 +44,7 @@ public class ChatbotBean implements Serializable {
     String CUSTOM_SYSTEM_PROMPT = "customSystemPrompt";
   }
 
-  public interface ClientFlag {
+  public interface ClientParam {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
     String BLOCKED_QUESTION = "blockedQuestion";
@@ -121,11 +121,11 @@ public class ChatbotBean implements Serializable {
   }
 
   protected void reportAccepted(boolean accepted) {
-    report(ClientFlag.ACCEPTED, accepted);
+    reportToClient(ClientParam.ACCEPTED, accepted);
   }
 
-  protected void report(String clientFlag, Object value) {
-    PrimeFaces.current().ajax().addCallbackParam(clientFlag, value);
+  protected void reportToClient(String clientParam, Object value) {
+    PrimeFaces.current().ajax().addCallbackParam(clientParam, value);
   }
 
   protected ELContext elContext() {
@@ -189,7 +189,7 @@ public class ChatbotBean implements Serializable {
     boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
     if (questionRejected) {
       userMessage = chatHistory.removeLast().getContent();
-      report(ClientFlag.BLOCKED_QUESTION, userMessage);
+      reportToClient(ClientParam.BLOCKED_QUESTION, userMessage);
     }
     showError(reason, !questionRejected);
   }
@@ -221,13 +221,13 @@ public class ChatbotBean implements Serializable {
 
   private void extract(ChatbotFile document, Object extractTo, String instructions, MethodExpression listener) {
     switch (DocumentExtractor.extract(document, extractTo, instructions)) {
-      case Failed failed -> fail(document, failed.error(), failed.retryAllowed());
+      case Failed failed -> failExtraction(document, failed.error(), failed.retryAllowed());
       case Extracted extracted -> {
         try {
           notifyListener(listener, document, extracted.object());
         } catch (Exception e) {
           ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractListener " + listener.getExpressionString());
-          fail(document, ChatbotError.EXTRACT_SETUP, false);
+          failExtraction(document, ChatbotError.EXTRACT_SETUP, false);
           return;
         }
         completeExtraction(document);
@@ -241,7 +241,7 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void fail(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
+  private void failExtraction(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
     if (!retryAllowed) {
       document.release();
     }
@@ -253,7 +253,7 @@ public class ChatbotBean implements Serializable {
     document.release();
     String content = Ivy.cms().co(MessageUri.READ_FILES, List.of(1)) + "\n• " + document.getName();
     chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));
-    report(ClientFlag.EXTRACTED, true);
+    reportToClient(ClientParam.EXTRACTED, true);
   }
 
   private void postFile(ChatbotFile file) {

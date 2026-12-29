@@ -50,13 +50,13 @@ public final class DocumentExtractor {
       }
       case AgentResult.Blocked blocked -> {
         blocked.reason().log(document.getName());
-        yield new Failed(blockedError(blocked.reason()), true);
+        yield new Failed(toExtractError(blocked.reason()), true);
       }
-      case AgentResult.Answered answered -> check(answered.value(), document.getName(), resultType);
+      case AgentResult.Answered answered -> verifyResultType(answered.value(), document.getName(), resultType);
     };
   }
 
-  private static ExtractionResult check(Object extracted, String fileName, Class<?> resultType) {
+  private static ExtractionResult verifyResultType(Object extracted, String fileName, Class<?> resultType) {
     if (!resultType.isInstance(extracted)) {
       String returned = extracted == null ? "nothing" : extracted.getClass().getName();
       ChatbotError.EXTRACT_FAILED.log(fileName, "expected " + resultType.getName() + ", but the AI returned " + returned);
@@ -65,7 +65,7 @@ public final class DocumentExtractor {
     return new Extracted(extracted);
   }
 
-  private static ChatbotError blockedError(ChatbotError reason) {
+  private static ChatbotError toExtractError(ChatbotError reason) {
     return reason == ChatbotError.CIRCUIT_BREAKER ? reason : ChatbotError.EXTRACT_GUARDRAIL;
   }
 

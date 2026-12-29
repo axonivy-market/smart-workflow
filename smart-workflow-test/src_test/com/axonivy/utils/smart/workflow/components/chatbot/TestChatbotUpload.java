@@ -33,7 +33,7 @@ import com.axonivy.utils.ai.Invoice;
 import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientFlag;
+import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
@@ -59,7 +59,7 @@ class TestChatbotUpload {
   private static final String CONTENT_MISMATCH = "match its file type";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
 
-  private final Map<String, Object> flags = new HashMap<>();
+  private final Map<String, Object> clientParams = new HashMap<>();
   private final RecordingListener listener = new RecordingListener();
   private ChatbotBean bean;
 
@@ -73,8 +73,8 @@ class TestChatbotUpload {
 
     bean = new ChatbotBean() {
       @Override
-      protected void report(String clientFlag, Object value) {
-        flags.put(clientFlag, value);
+      protected void reportToClient(String clientParam, Object value) {
+        clientParams.put(clientParam, value);
       }
 
       @Override
@@ -216,7 +216,7 @@ class TestChatbotUpload {
 
     bean.sendFile(attachment("invoice.pdf").getId());
 
-    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, true);
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
     var message = bean.getChatHistory().getLast();
     assertThat(message.isUser()).isTrue();
@@ -229,7 +229,7 @@ class TestChatbotUpload {
 
     bean.sendFile("unknown");
 
-    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, false);
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getChatHistory()).isEmpty();
     assertThat(bean.getAttachments()).hasSize(1);
   }
@@ -252,7 +252,7 @@ class TestChatbotUpload {
       assertThat(invoice.getItems()).hasSize(1);
     });
     assertThat(bean.getError()).isNull();
-    assertThat(flags).containsEntry(ClientFlag.EXTRACTED, true);
+    assertThat(clientParams).containsEntry(ClientParam.EXTRACTED, true);
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getRole, SmartWorkflowMessage::getContent)
         .containsExactly(
@@ -336,7 +336,7 @@ class TestChatbotUpload {
     extract();
 
     assertThat(listener.events).isEmpty();
-    assertThat(flags).doesNotContainKey(ClientFlag.EXTRACTED);
+    assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
     assertThat(bean.getError().isRetryAllowed()).isTrue();
     assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
     assertThat(bean.getChatHistory()).hasSize(1);
@@ -466,7 +466,7 @@ class TestChatbotUpload {
         .contains("invoice.pdf can't be used")
         .doesNotContain("AI");
     assertThat(bean.getError().isRetryAllowed()).isFalse();
-    assertThat(flags).doesNotContainKey(ClientFlag.EXTRACTED);
+    assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
     assertThat(bean.getChatHistory()).as("the chat does not say that the file was read").hasSize(1);
     assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isNull();
 
@@ -528,7 +528,7 @@ class TestChatbotUpload {
   }
 
   private void extract() {
-    flags.clear();
+    clientParams.clear();
     bean.answer(null, null, Invoice.class, INSTRUCTIONS, listener);
   }
 

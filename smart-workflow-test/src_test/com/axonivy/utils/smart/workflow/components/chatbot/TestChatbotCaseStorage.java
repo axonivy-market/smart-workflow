@@ -29,7 +29,7 @@ class TestChatbotCaseStorage {
 
   private final ChatbotBean bean = new ChatbotBean() {
     @Override
-    protected void report(String clientFlag, Object value) {}
+    protected void reportToClient(String clientParam, Object value) {}
   };
 
   @BeforeEach
