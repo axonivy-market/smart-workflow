@@ -1,17 +1,18 @@
 package com.axonivy.utils.smart.workflow.model.gemini.internal.enums;
 
 public enum GoogleAiGeminiChatModelName {
-  // Gemini 2.5 Models
-  GEMINI_2_5_PRO("gemini-2.5-pro"),
-  GEMINI_2_5_FLASH("gemini-2.5-flash"),
+  // Gemini 4.x Models
+  GEMINI_HELIUM("gemini-helium"),
+  GEMINI_4_NEON("gemini-4-neon"),
+  GEMINI_4_HYDROGEN("gemini-4-hydrogen"),
+  GEMINI_4_CARBON("gemini-4-carbon"),
 
-  // Gemini 2.0 Models
-  GEMINI_2_0_FLASH_EXP("gemini-2.0-flash-exp"),
-  GEMINI_2_0_FLASH("gemini-2.0-flash"),
-
-  // Gemini 1.5 Models
-  GEMINI_1_5_PRO("gemini-1.5-pro"),
-  GEMINI_1_5_FLASH("gemini-1.5-flash");
+  // Gemini 3.x Models
+  GEMINI_3_8_FLASH_TTS("gemini-3.8-flash-tts"),
+  GEMINI_3_8_FLASH_LITE_TTS("gemini-3.8-flash-lite-tts"),
+  GEMINI_3_8_FLASH("gemini-3.8-flash"),
+  GEMINI_3_6_FLASH("gemini-3.6-flash"),
+  GEMINI_3_5_FLASH_LITE("gemini-3.5-flash-lite");
 
   private final String name;
 

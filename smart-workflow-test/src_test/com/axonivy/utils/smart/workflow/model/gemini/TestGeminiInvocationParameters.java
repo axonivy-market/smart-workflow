@@ -25,34 +25,35 @@ class TestGeminiInvocationParameters {
   private final GeminiModelProvider provider = new GeminiModelProvider();
 
   @Test
-  void thinkingBudget() {
-    var params = invocationParameters("gemini-2.5-flash", ReasoningEffort.HIGH);
-    assertThat(params).containsExactly(entry(InvocationParams.THINKING_BUDGET, 24576));
+  void thinkingLevel() {
+    var params = invocationParameters("gemini-helium", ReasoningEffort.HIGH);
+    assertThat(params).containsExactly(entry(InvocationParams.THINKING_LEVEL, "high"));
   }
 
   @Test
-  void thinkingOff() {
-    var params = invocationParameters("gemini-2.5-flash", ReasoningEffort.NONE);
-    assertThat(params).containsExactly(entry(InvocationParams.THINKING_BUDGET, 0));
+  void thinkingMinimum() {
+    var params = invocationParameters("gemini-helium", ReasoningEffort.NONE);
+    assertThat(params).containsExactly(entry(InvocationParams.THINKING_LEVEL, "minimal"));
   }
 
   @Test
-  void proCanNotStopThinking_warnsOnce() {
-    var params = invocationParameters("gemini-2.5-pro", ReasoningEffort.NONE);
-    assertThat(params).containsExactly(entry(InvocationParams.THINKING_BUDGET, 128));
+  void unsupportedEffort_warnsOnce() {
+    var params = invocationParameters("gemini-4-carbon", ReasoningEffort.XHIGH);
+    assertThat(params).containsExactly(entry(InvocationParams.THINKING_LEVEL, "high"));
     assertThat(log.warnings())
         .as("only setup warns about the fallback, not the trace")
-        .containsExactly(Message.FALLBACK.formatted("gemini-2.5-pro", ReasoningEffort.NONE, "a budget of 128 tokens"));
+        .containsExactly(Message.FALLBACK.formatted("gemini-4-carbon", ReasoningEffort.XHIGH,
+            "a thinking level of high"));
   }
 
   @Test
   void notSet() {
-    assertThat(invocationParameters("gemini-2.5-flash", null)).isEmpty();
+    assertThat(invocationParameters("gemini-helium", null)).isEmpty();
   }
 
   @Test
   void notSupported() {
-    assertThat(invocationParameters("gemini-2.0-flash", ReasoningEffort.HIGH)).isEmpty();
+    assertThat(invocationParameters("gemini-3.8-flash-lite-tts", ReasoningEffort.HIGH)).isEmpty();
   }
 
   private Map<String, Object> invocationParameters(String model, ReasoningEffort effort) {

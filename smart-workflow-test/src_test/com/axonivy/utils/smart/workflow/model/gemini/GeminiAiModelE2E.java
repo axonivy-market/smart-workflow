@@ -48,11 +48,11 @@ public class GeminiAiModelE2E {
 
   @Test
   void reasoningEffort_e2e(BpmClient client, AppFixture fixture) {
-    fixture.var(GeminiServiceConnector.GeminiConf.DEFAULT_MODEL, "gemini-2.5-flash");
+    fixture.var(GeminiServiceConnector.GeminiConf.DEFAULT_MODEL, "gemini-3.6-flash");
     var res = client.start().process(AGENT_TOOLS.elementName("reasoningEffort")).execute();
     TestToolUserData data = res.data().last();
     assertThat(data.getResult()).isNotBlank();
-    assertThat(log.infos()).anyMatch(line -> line.contains("thinkingBudget"));
+    assertThat(log.warnings()).anyMatch(line -> line.contains("Ignoring reasoning effort"));
   }
 
   static boolean providerSelected() {

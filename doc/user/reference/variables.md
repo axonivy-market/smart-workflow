@@ -30,7 +30,7 @@ Each provider ships its own block with the corresponding `models/smart-workflow-
 | `AI.Providers.AzureOpenAI.Deployments.<name>.APIKey` | 🔒 | Per-deployment key. Azure has no provider-level key. |
 | `AI.Providers.Gemini.APIKey` | 🔒 | Google Gemini API key. |
 | `AI.Providers.Gemini.BaseUrl` | | Override the API endpoint. |
-| `AI.Providers.Gemini.DefaultModel` | | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-exp`, `gemini-1.5-pro`, `gemini-1.5-flash`. |
+| `AI.Providers.Gemini.DefaultModel` | | `gemini-helium`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`. |
 | `AI.Providers.Anthropic.APIKey` | 🔒 | Anthropic API key. |
 | `AI.Providers.Anthropic.BaseUrl` | | Override the API endpoint. |
 | `AI.Providers.Anthropic.DefaultModel` | | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0`. |

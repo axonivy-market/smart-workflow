@@ -1,7 +1,6 @@
 package com.axonivy.utils.smart.workflow.model.gemini.internal;
 
 import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.resolveMaxOutputTokens;
-import static com.axonivy.utils.smart.workflow.model.utils.ModelOptionUtils.resolveTemperature;
 
 import java.util.Arrays;
 
@@ -18,7 +17,7 @@ import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel.GoogleAiGeminiChat
 
 public class GeminiServiceConnector {
 
-  private static final String DEFAULT_MODEL = GoogleAiGeminiChatModelName.GEMINI_2_5_FLASH.toString();
+  private static final String DEFAULT_MODEL = GoogleAiGeminiChatModelName.GEMINI_3_6_FLASH.toString();
 
   private static final GeminiReasoningEffortResolver REASONING_EFFORT = new GeminiReasoningEffortResolver();
 
@@ -34,7 +33,6 @@ public class GeminiServiceConnector {
     String modelName = resolveModelName(options.modelName());
     var request = ChatRequestParameters.builder()
         .modelName(modelName)
-        .temperature(resolveTemperature(options.temperature()))
         .maxOutputTokens(resolveMaxOutputTokens(options.maxOutputTokens()));
 
     builder.defaultRequestParameters(request.build());

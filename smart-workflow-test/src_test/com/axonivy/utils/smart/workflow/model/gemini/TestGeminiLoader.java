@@ -13,12 +13,13 @@ import com.axonivy.utils.smart.workflow.model.spi.ModelOptions;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.IvyTest;
+import dev.langchain4j.model.chat.Capability;
 import dev.langchain4j.model.chat.ChatModel;
 
 @IvyTest
 public class TestGeminiLoader {
 
-  private static final String MODEL = GoogleAiGeminiChatModelName.GEMINI_1_5_FLASH.toString();
+  private static final String MODEL = GoogleAiGeminiChatModelName.GEMINI_3_6_FLASH.toString();
   private static final String API_KEY = "${decrypt:test-key-1}";
 
   private ChatModelProvider provider;
@@ -48,9 +49,10 @@ public class TestGeminiLoader {
 
   @Test
   void listModels() {
-    assertThat(provider.models()).contains(
-        GoogleAiGeminiChatModelName.GEMINI_1_5_FLASH.toString(),
-        GoogleAiGeminiChatModelName.GEMINI_1_5_PRO.toString());
+    assertThat(provider.models()).containsExactlyInAnyOrder(
+        java.util.Arrays.stream(GoogleAiGeminiChatModelName.values())
+            .map(GoogleAiGeminiChatModelName::toString)
+            .toArray(String[]::new));
   }
 
   @Test
@@ -65,16 +67,7 @@ public class TestGeminiLoader {
         .modelName(MODEL)
         .structuredOutput(true)
         .build());
-    assertThat(structured.supportedCapabilities()).isEmpty();
-  }
-
-  @Test
-  void customTemperature() {
-    ChatModel customTemp = provider.setup(ModelOptions.builder()
-        .modelName(MODEL)
-        .temperature(0.7)
-        .build());
-    assertThat(customTemp.defaultRequestParameters().temperature()).isEqualTo(0.7);
+    assertThat(structured.supportedCapabilities()).contains(Capability.RESPONSE_FORMAT_JSON_SCHEMA);
   }
 
   @Test

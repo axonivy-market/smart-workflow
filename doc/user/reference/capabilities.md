@@ -10,7 +10,7 @@ What each provider can and cannot do. This page is the single source of truth fo
 | --- | --- | :---: | :---: | :---: | :---: |
 | **OpenAI** | Direct cloud API | ✓ | ✓ | ✓ | ✓ |
 | **Azure OpenAI** | Managed platform | ✓ | ✓ | ✓ | — |
-| **Gemini** | Direct cloud API | ✓ | ✓ | — | — |
+| **Gemini** | Direct cloud API | ✓ | ✓ | ✓ | — |
 | **Anthropic** | Direct cloud API | ✓ | ✓ | ✓ | — |
 | **xAI** | Direct cloud API | ✓ | — | ✓ | — |
 | **Ollama** | Self-hosted | ✓ | — | ✓ *(not with tools)* | ✓ |
@@ -23,7 +23,7 @@ Taken from each provider's `DefaultModel` enum in `variables.yaml`. A name outsi
 | --- | --- |
 | **OpenAI** | `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-luna`, `gpt-6-sol`, `gpt-6-astra`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.5`, `gpt-5.4`, `gpt-5.2`. Deprecated: `gpt-5.1` until 1 April 2027; `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini` until 14 January 2027 |
 | **Azure OpenAI** | Any deployment in your resource; capability follows the deployment's underlying model, not its name |
-| **Gemini** | `gemini-2.5-pro`, `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-exp`, `gemini-1.5-pro`, `gemini-1.5-flash` |
+| **Gemini** | `gemini-helium`, `gemini-4-neon`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`, `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite` |
 | **Anthropic** | `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4-0`, `claude-sonnet-4-0` |
 | **xAI** | `grok-4-1-fast`, `grok-4.3`, `grok-4.5`, `grok-4.6`, `grok-4.7`, `grok-4.20-reasoning`, `grok-4.20-non-reasoning` |
 | **Ollama** | Any model pulled in your instance (`llama3.2`, `gemma3:27b`, `qwen3:30b`, `llava`, …) |
@@ -56,14 +56,14 @@ How each provider constrains the response to a schema. See [Agent Setup](../agen
 | **Azure OpenAI** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` + `strictJsonSchema` |
 | **Anthropic** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` |
 | **xAI** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` + `strictJsonSchema` |
+| **Gemini** | ✓ | `RESPONSE_FORMAT_JSON_SCHEMA` |
 | **Ollama** | ✓ *(not with tools)* | Schema applied only when the agent has no tools |
-| **Gemini** | — | Unsupported; logs an error and continues |
 
 Two of these differ in ways that change how you design a process:
 
-**Gemini** — no structured output at all. Requesting it does not fail: Smart Workflow logs an error, builds the model without the schema capability, and falls back to asking for the shape in the prompt and parsing the reply. Treat it as best-effort, and prefer plain text output on Gemini.
-
 **Ollama** — the schema is dropped as soon as an agent has tools, because the two cannot go in the same request. It is dropped **silently**, so an agent configured with both gets its tools and unconstrained text. Split the work across two agents if you need both.
+
+**Gemini** — supports JSON Schema structured output. Google documents combining it with function calling and built-in tools for Gemini 3 and 4 models; availability can vary by model and is currently preview. See [Google's structured output guide](https://aistudio.google.com/docs/structured-output?codelanguage=java#tools).
 
 **Anthropic** — the capability is applied for every model in the list above, including the 4.0 generation. Smart Workflow imposes no version gate; newer models are simply more reliable at producing schema-valid output.
 
@@ -75,10 +75,11 @@ What each provider receives for the `Reasoning effort` of an agent. See [Agent S
 | --- | --- | --- | --- | --- | --- |
 | **OpenAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
 | **xAI** | `reasoning_effort` | `none` | `low` | `medium` | `high` |
-| **Gemini** 2.5 | `thinkingBudget` | 0 | 1024 | 8192 | 24576 |
+| **Gemini** 3/4 | `thinkingLevel` | `minimal` or `low`* | `low` | `medium` | `high` |
 | **Ollama** | `think` | `false` | `true` | `true` | `true` |
 
-- **Models that cannot stop reasoning** — such as `gpt-6.2-sol`, `gemini-2.5-pro` or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
+- *Gemini `None` and `Minimal` use the model's lowest supported thinking level; `XHigh` uses `xhigh` where supported, otherwise `high`. A warning is logged when a fallback is needed. See [Google's thinking-level support by model](https://aistudio.google.com/docs/thinking?generate-content=true#thinking-levels).*
+- **Models that cannot stop reasoning** — such as `gpt-6.2-sol`, Gemini 4 models or `grok-4.5` — use their lowest effort for `None`. A warning is logged.
 - **Models that do not take the setting** ignore it. A warning is logged.
 - Except for Ollama, **unknown models** get it like the latest known models, with `None` sent as `Low`. A warning is logged.
 

@@ -30,63 +30,56 @@ class TestGeminiReasoningEffort {
 
   @ParameterizedTest
   @CsvSource({
-      "gemini-2.5-flash, NONE, 0",
-      "gemini-2.5-flash, LOW, 1024",
-      "gemini-2.5-flash, MEDIUM, 8192",
-      "gemini-2.5-flash, HIGH, 24576",
-      "gemini-2.5-pro, LOW, 1024",
-      "gemini-2.5-pro, MEDIUM, 8192",
-      "gemini-2.5-pro, HIGH, 24576"
+      "gemini-helium, MINIMAL, minimal",
+      "gemini-helium, XHIGH, xhigh",
+      "gemini-4-neon, XHIGH, xhigh",
+      "gemini-4-hydrogen, HIGH, high",
+      "gemini-4-carbon, MEDIUM, medium",
+      "gemini-3.8-flash, LOW, low",
+      "gemini-3.6-flash, MINIMAL, minimal",
+      "gemini-3.5-flash-lite, HIGH, high"
   })
-  void budget(String model, ReasoningEffort effort, int expected) {
-    assertThat(resolver.resolve(model, effort)).contains(thinkingBudget(expected));
+  void thinkingLevel(String model, ReasoningEffort effort, String expected) {
+    assertThat(resolver.resolve(model, effort)).contains(thinkingLevel(expected));
     assertThat(log.warnings()).isEmpty();
   }
 
   @Test
-  void budget_proCanNotStopThinking() {
-    assertThat(resolver.resolve("gemini-2.5-pro", ReasoningEffort.NONE)).contains(thinkingBudget(128));
+  void none_usesMinimumSupportedLevel() {
+    assertThat(resolver.resolve("gemini-3.6-flash", ReasoningEffort.NONE))
+        .contains(thinkingLevel("minimal"));
     assertThat(log.warnings())
-        .containsExactly(Message.FALLBACK.formatted("gemini-2.5-pro", ReasoningEffort.NONE, "a budget of 128 tokens"));
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"gemini-2.0-flash", "gemini-2.0-flash-exp", "gemini-1.5-pro", "gemini-1.5-flash"})
-  void noThinking(String model) {
-    assertThat(resolver.resolve(model, ReasoningEffort.HIGH)).isEmpty();
-    assertThat(log.warnings())
-        .containsExactly(Message.UNSUPPORTED.formatted(ReasoningEffort.HIGH, "model '" + model + "'"));
-  }
-
-  @Test
-  void noThinking_none() {
-    assertThat(resolver.resolve("gemini-2.0-flash", ReasoningEffort.NONE)).isEmpty();
-    assertThat(log.warnings()).isEmpty();
+        .containsExactly(Message.FALLBACK.formatted("gemini-3.6-flash", ReasoningEffort.NONE,
+            "a thinking level of minimal"));
   }
 
   @ParameterizedTest(name = "{0} {1} -> {2}")
-  @CsvSource({"gemini-3.6-flash, NONE, 1024", "gemini-3.6-flash, HIGH, 24576"})
-  void unknownModel_likeLatestModels(String model, ReasoningEffort effort, int expected) {
-    assertThat(resolver.resolve(model, effort)).contains(thinkingBudget(expected));
-    assertThat(GeminiReasoningEffortResolver.budget(model, effort))
-        .as("the trace records what is sent")
-        .contains(expected);
+  @CsvSource({ "unlisted-gemini-model, NONE, low", "unlisted-gemini-model, HIGH, high" })
+  void unknownModel_likeLatestModels(String model, ReasoningEffort effort, String expected) {
+    assertThat(resolver.resolve(model, effort)).contains(thinkingLevel(expected));
     var sent = effort == ReasoningEffort.NONE ? ReasoningEffort.LOW : effort;
     assertThat(log.warnings()).containsExactly(Message.UNKNOWN_MODEL.formatted(model, effort, sent));
   }
 
   @Test
   void notSet() {
-    assertThat(resolver.resolve("gemini-2.5-flash", null)).isEmpty();
+    assertThat(resolver.resolve("gemini-helium", null)).isEmpty();
+  }
+
+  @Test
+  void unsupportedModel() {
+    assertThat(resolver.resolve("gemini-3.8-flash-tts", ReasoningEffort.HIGH)).isEmpty();
+    assertThat(log.warnings())
+        .containsExactly(Message.UNSUPPORTED.formatted(ReasoningEffort.HIGH, "model 'gemini-3.8-flash-tts'"));
   }
 
   @Test
   void disabled(AppFixture fixture) {
     fixture.var(ReasoningEffortResolver.ENABLED, "false");
-    assertThat(resolver.resolve("gemini-2.5-flash", ReasoningEffort.HIGH)).isEmpty();
+    assertThat(resolver.resolve("gemini-helium", ReasoningEffort.HIGH)).isEmpty();
     assertThat(resolver.resolve("unknown", ReasoningEffort.HIGH)).isEmpty();
-    assertThat(GeminiReasoningEffortResolver.budget("gemini-2.5-flash", ReasoningEffort.HIGH))
-        .as("the trace records nothing, as nothing is sent")
+    assertThat(GeminiReasoningEffortResolver.thinkingLevel("gemini-helium", ReasoningEffort.HIGH))
+        .as("the trace records nothing when nothing is sent")
         .isEmpty();
     assertThat(log.warnings()).isEmpty();
   }
@@ -94,16 +87,16 @@ class TestGeminiReasoningEffort {
   @Test
   void request() {
     var builder = GeminiServiceConnector.buildGeminiModel(ModelOptions.builder()
-        .modelName("gemini-2.5-flash")
+        .modelName("gemini-helium")
         .reasoningEffort(ReasoningEffort.LOW)
         .build());
-    assertThat(builder).extracting("thinkingConfig").isEqualTo(thinkingBudget(1024));
+    assertThat(builder).extracting("thinkingConfig").isEqualTo(thinkingLevel("low"));
     assertThat(builder).extracting("returnThinking", "sendThinking")
         .as("thought signatures are sent back with tool results")
         .containsExactly(true, true);
   }
 
-  private static GeminiThinkingConfig thinkingBudget(int tokens) {
-    return GeminiThinkingConfig.builder().thinkingBudget(tokens).build();
+  private static GeminiThinkingConfig thinkingLevel(String level) {
+    return GeminiThinkingConfig.builder().thinkingLevel(level).build();
   }
 }

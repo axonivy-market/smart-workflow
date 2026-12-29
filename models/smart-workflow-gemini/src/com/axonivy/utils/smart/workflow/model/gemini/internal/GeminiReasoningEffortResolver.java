@@ -1,5 +1,6 @@
 package com.axonivy.utils.smart.workflow.model.gemini.internal;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -13,17 +14,18 @@ import dev.langchain4j.model.googleai.GeminiThinkingConfig;
 
 public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<GeminiThinkingConfig> {
 
-  private static final String PRO = GoogleAiGeminiChatModelName.GEMINI_2_5_PRO.getName();
-  private static final String FLASH = GoogleAiGeminiChatModelName.GEMINI_2_5_FLASH.getName();
-  private static final Set<String> USES_BUDGET = Set.of(PRO, FLASH);
-
-  private interface Budget {
-    int OFF = 0;
-    int PRO_MINIMUM = 128;
-    int LOW = 1024;
-    int MEDIUM = 8192;
-    int HIGH = 24576;
-  }
+  private static final String HELIUM = GoogleAiGeminiChatModelName.GEMINI_HELIUM.getName();
+  private static final String GEMINI_4_NEON = GoogleAiGeminiChatModelName.GEMINI_4_NEON.getName();
+  private static final String GEMINI_4_HYDROGEN = GoogleAiGeminiChatModelName.GEMINI_4_HYDROGEN.getName();
+  private static final Map<String, String> MINIMUM_LEVEL = Map.of(
+      HELIUM, "minimal",
+      GEMINI_4_NEON, "low",
+      GEMINI_4_HYDROGEN, "low",
+      GoogleAiGeminiChatModelName.GEMINI_4_CARBON.getName(), "low",
+      GoogleAiGeminiChatModelName.GEMINI_3_8_FLASH.getName(), "low",
+      GoogleAiGeminiChatModelName.GEMINI_3_6_FLASH.getName(), "minimal",
+      GoogleAiGeminiChatModelName.GEMINI_3_5_FLASH_LITE.getName(), "minimal");
+  private static final Set<String> SUPPORTS_XHIGH = Set.of(HELIUM, GEMINI_4_NEON, GEMINI_4_HYDROGEN);
 
   @Override
   public boolean isKnownNonReasoningModel(String modelName) {
@@ -31,36 +33,40 @@ public class GeminiReasoningEffortResolver implements ReasoningEffortResolver<Ge
   }
 
   private static boolean noThinking(String modelName) {
-    return !USES_BUDGET.contains(modelName) && Stream.of(GoogleAiGeminiChatModelName.values())
-        .anyMatch(model -> model.getName().equals(modelName));
+    return isKnownModel(modelName) && !MINIMUM_LEVEL.containsKey(modelName);
+  }
+
+  private static boolean isKnownModel(String modelName) {
+    return Stream.of(GoogleAiGeminiChatModelName.values()).anyMatch(model -> model.getName().equals(modelName));
   }
 
   @Override
   public boolean isKnownReasoningModel(String modelName) {
-    return USES_BUDGET.contains(modelName);
+    return MINIMUM_LEVEL.containsKey(modelName);
   }
 
   @Override
   public Optional<GeminiThinkingConfig> toOption(String modelName, ReasoningEffort effort) {
-    var budget = budget(modelName, effort);
-    budget.filter(tokens -> effort == ReasoningEffort.NONE && tokens != Budget.OFF)
-        .ifPresent(tokens -> Ivy.log().warn(Message.FALLBACK.formatted(modelName, effort,
-            "a budget of " + tokens + " tokens")));
-    return budget.map(tokens -> GeminiThinkingConfig.builder().thinkingBudget(tokens).build());
+    var level = thinkingLevel(modelName, effort);
+    level.filter(selected -> !selected.equals(effort.getText()))
+        .ifPresent(selected -> Ivy.log().warn(Message.FALLBACK.formatted(modelName, effort,
+            "a thinking level of " + selected)));
+    return level.map(selected -> GeminiThinkingConfig.builder().thinkingLevel(selected).build());
   }
 
-  public static Optional<Integer> budget(String modelName, ReasoningEffort effort) {
+  public static Optional<String> thinkingLevel(String modelName, ReasoningEffort effort) {
     if (effort == null || !ReasoningEffortResolver.isReasoningEnabled() || noThinking(modelName)) {
       return Optional.empty();
     }
-    if (effort == ReasoningEffort.NONE && !USES_BUDGET.contains(modelName)) {
-      return Optional.of(Budget.LOW);
-    }
-    return Optional.of(switch (effort) {
-      case NONE -> FLASH.equals(modelName) ? Budget.OFF : Budget.PRO_MINIMUM;
-      case LOW -> Budget.LOW;
-      case MEDIUM -> Budget.MEDIUM;
-      case HIGH -> Budget.HIGH;
+    var selectedEffort = !isKnownModel(modelName) && effort == ReasoningEffort.NONE
+        ? ReasoningEffort.LOW
+        : effort;
+    return Optional.of(switch (selectedEffort) {
+      case NONE, MINIMAL -> MINIMUM_LEVEL.getOrDefault(modelName, "minimal");
+      case LOW -> "low";
+      case MEDIUM -> "medium";
+      case HIGH -> "high";
+      case XHIGH -> SUPPORTS_XHIGH.contains(modelName) || !isKnownModel(modelName) ? "xhigh" : "high";
     });
   }
 }
