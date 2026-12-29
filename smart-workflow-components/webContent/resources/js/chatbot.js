@@ -207,6 +207,10 @@ var AiChatbot = (function() {
     chat.send.classList.toggle('ui-state-disabled', !enabled);
   }
 
+  function reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   /* file upload */
 
   function pickFiles(chat) {
@@ -236,10 +240,6 @@ var AiChatbot = (function() {
 
   function setReadingFiles(chat, reading) {
     chat.root.classList.toggle('chatbot-reading-files', reading);
-  }
-
-  function reducedMotion() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   function runSendCommand(chat, command, params) {
@@ -382,7 +382,6 @@ var AiChatbot = (function() {
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
-    isBusy: withChat(isBusy),
     pickFiles: withChat(pickFiles),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),

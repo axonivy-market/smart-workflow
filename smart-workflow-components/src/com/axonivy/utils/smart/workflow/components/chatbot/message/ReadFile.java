@@ -9,7 +9,6 @@ public final class ReadFile implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private final String name;
-  private final String icon;
   private final String typeLabel;
   private final String displaySize;
   private final boolean read;
@@ -17,7 +16,6 @@ public final class ReadFile implements Serializable {
 
   private ReadFile(ChatbotFile file, boolean read, String reason) {
     this.name = file.getName();
-    this.icon = file.getIcon();
     this.typeLabel = file.getTypeLabel();
     this.displaySize = file.getDisplaySize();
     this.read = read;
@@ -34,10 +32,6 @@ public final class ReadFile implements Serializable {
 
   public String getName() {
     return name;
-  }
-
-  public String getIcon() {
-    return icon;
   }
 
   public String getTypeLabel() {
