@@ -99,6 +99,7 @@ public final class ChatbotReading implements Serializable {
 
   public void finish() {
     finished = true;
+    items.stream().filter(item -> item.state == State.READ).forEach(item -> item.file.storeInCase());
     items.stream().filter(item -> !item.kept).forEach(item -> item.file.release());
   }
 
