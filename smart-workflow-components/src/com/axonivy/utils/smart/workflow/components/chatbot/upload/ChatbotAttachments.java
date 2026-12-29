@@ -32,12 +32,13 @@ public final class ChatbotAttachments implements Serializable {
 
   public void add(String fileName, long size, Supplier<byte[]> content) {
     String name = FilenameUtils.getName(fileName);
-    if (!isWithinUploadLimits(size) || !hasSupportedExtension(name)) {
+    String extension = FilenameUtils.getExtension(name).toLowerCase();
+    if (!isWithinUploadLimits(size) || !ChatbotConstant.SUPPORTED_EXTENSIONS.contains(extension)) {
       notices.add(rejectedNotice(name));
       return;
     }
     byte[] bytes = content.get();
-    if (!isContentMatchingExtension(name, bytes)) {
+    if (!isContentMatchingExtension(extension, bytes)) {
       notices.add(ChatbotError.UPLOAD_CONTENT_MISMATCH.getMessage(name));
       return;
     }
@@ -45,9 +46,10 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   private boolean isWithinUploadLimits(long size) {
+    long totalSize = files.stream().mapToLong(ChatbotFile::getSize).sum();
     return size <= ChatbotConstant.MAX_FILE_SIZE
         && files.size() < ChatbotConstant.MAX_FILES
-        && totalSize() + size <= ChatbotConstant.MAX_TOTAL_SIZE;
+        && totalSize + size <= ChatbotConstant.MAX_TOTAL_SIZE;
   }
 
   public void remove(String id) {
@@ -59,29 +61,13 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   private static String rejectedNotice(String fileName) {
-    return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes(),
+    String supportedTypes = String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
+    return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes,
         ChatbotConstant.MAX_FILE_SIZE_MB, ChatbotConstant.MAX_TOTAL_SIZE_MB);
   }
 
-  private long totalSize() {
-    return files.stream().mapToLong(ChatbotFile::getSize).sum();
-  }
-
-  private static String supportedTypes() {
-    return String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
-  }
-
-  private static boolean hasSupportedExtension(String fileName) {
-    return ChatbotConstant.SUPPORTED_EXTENSIONS.contains(extension(fileName));
-  }
-
-  private static boolean isContentMatchingExtension(String fileName, byte[] content) {
-    String extension = extension(fileName);
+  private static boolean isContentMatchingExtension(String extension, byte[] content) {
     String expected = FILE_TYPES.JPG.equals(extension) ? FILE_TYPES.JPEG : extension;
     return FileTypeDetector.detectExtension(content).filter(expected::equals).isPresent();
-  }
-
-  private static String extension(String fileName) {
-    return FilenameUtils.getExtension(fileName).toLowerCase();
   }
 }
