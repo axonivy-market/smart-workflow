@@ -14,7 +14,7 @@
                 title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/'.concat(item.statusCmsKey))}">
                 <i class="#{fileDisplayBean.readingIcon(item.name, item.state)} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
                 <span class="flex-1 min-w-0"><h:outputText value="#{item.name}" /></span>
-                <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{item.typeLabel}</span>
+                <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{fileDisplayBean.typeLabel(item.name)}</span>
               </li>
             </ui:repeat>
           </ul>
@@ -23,7 +23,7 @@
           <div class="chatbot-bubble chatbot-file flex align-items-center gap-2 white-space-normal">
             <i class="#{fileDisplayBean.icon(msg.file.name)} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
             <span class="min-w-0"><h:outputText value="#{msg.file.name}" /></span>
-            <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{msg.file.typeLabel}</span>
+            <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{fileDisplayBean.typeLabel(msg.file.name)}</span>
           </div>
         </ui:fragment>
         <time class="chatbot-time text-sm text-color-secondary" datetime="#{msg.timestamp}"></time>
@@ -45,7 +45,7 @@
                     <div class="chatbot-file-card #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
                       <i class="#{fileDisplayBean.icon(file.name)} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
                       <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
-                      <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
+                      <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(file.size)}</span>
                     </div>
                   </ui:repeat>
                   <ui:fragment rendered="#{msg.readFiles.size() gt 2}">
@@ -66,7 +66,7 @@
                       title="#{file.reason}">
                       <i class="ti ti-alert-circle chatbot-file-icon flex-none text-lg" aria-hidden="true" />
                       <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
-                      <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
+                      <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(file.size)}</span>
                     </div>
                   </ui:repeat>
                   <ui:fragment rendered="#{msg.failedFiles.size() gt 2}">

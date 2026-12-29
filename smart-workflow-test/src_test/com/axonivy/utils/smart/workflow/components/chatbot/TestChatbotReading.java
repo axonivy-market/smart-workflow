@@ -50,7 +50,7 @@ class TestChatbotReading {
     var read = reading.readFiles().getFirst();
     assertThat(read.isRead()).isTrue();
     assertThat(read.getName()).isEqualTo("a.pdf");
-    assertThat(read.getTypeLabel()).isEqualTo("PDF");
+    assertThat(read.getSize()).isEqualTo(1);
     assertThat(read.hasReason()).isFalse();
     assertThat(read.toLine()).isEqualTo("• a.pdf");
 
