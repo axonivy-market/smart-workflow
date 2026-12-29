@@ -20,6 +20,7 @@ public final class ChatbotFile implements Serializable {
   private final ChatbotFileType type;
   private final long size;
   private File content;
+  private boolean keptForDownload;
 
   public ChatbotFile(String name, ChatbotFileType type, byte[] content) {
     this.name = name;
@@ -57,6 +58,10 @@ public final class ChatbotFile implements Serializable {
   }
 
   public byte[] getContent() {
+    return read(content);
+  }
+
+  public static byte[] read(File content) {
     if (content == null) {
       return null;
     }
@@ -67,11 +72,16 @@ public final class ChatbotFile implements Serializable {
     }
   }
 
+  public File keepForDownload() {
+    keptForDownload = true;
+    return content;
+  }
+
   public void release() {
-    if (content != null) {
+    if (content != null && !keptForDownload) {
       content.delete();
-      content = null;
     }
+    content = null;
   }
 
   private File store(byte[] bytes) {

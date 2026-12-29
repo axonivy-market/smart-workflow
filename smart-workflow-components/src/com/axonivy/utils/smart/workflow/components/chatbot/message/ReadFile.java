@@ -4,6 +4,8 @@ import java.io.Serializable;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 
+import ch.ivyteam.ivy.scripting.objects.File;
+
 /** A file shown in a chat message; keeps its content for download. */
 public final class ReadFile implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -17,7 +19,7 @@ public final class ReadFile implements Serializable {
   private final boolean read;
   private final String reason;
   private final String extractedData;
-  private final byte[] content;
+  private final File content;
 
   private ReadFile(ChatbotFile file, boolean read, String reason, String extractedData) {
     this.id = file.getId();
@@ -29,7 +31,7 @@ public final class ReadFile implements Serializable {
     this.read = read;
     this.reason = reason == null ? "" : reason;
     this.extractedData = extractedData == null ? "" : extractedData;
-    this.content = file.getContent();
+    this.content = file.keepForDownload();
   }
 
   public static ReadFile read(ChatbotFile file, String extractedData) {
@@ -85,7 +87,7 @@ public final class ReadFile implements Serializable {
   }
 
   public byte[] getContent() {
-    return content;
+    return ChatbotFile.read(content);
   }
 
   public boolean isDownloadable() {
