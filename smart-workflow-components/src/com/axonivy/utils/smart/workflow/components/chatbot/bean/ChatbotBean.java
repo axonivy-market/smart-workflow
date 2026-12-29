@@ -51,6 +51,7 @@ public class ChatbotBean implements Serializable {
   public interface ClientFlag {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
+    String BLOCKED_QUESTION = "blockedQuestion";
     String NEXT_FILE_PENDING = "nextFilePending";
     String READING_FINISHED = "readingFinished";
   }
@@ -167,7 +168,7 @@ public class ChatbotBean implements Serializable {
     report(ClientFlag.ACCEPTED, accepted);
   }
 
-  protected void report(String clientFlag, boolean value) {
+  protected void report(String clientFlag, Object value) {
     PrimeFaces.current().ajax().addCallbackParam(clientFlag, value);
   }
 
@@ -237,6 +238,7 @@ public class ChatbotBean implements Serializable {
     boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
     if (questionRejected) {
       userMessage = chatHistory.removeLast().getContent();
+      report(ClientFlag.BLOCKED_QUESTION, userMessage);
     }
     showError(reason, !questionRejected);
   }

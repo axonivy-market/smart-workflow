@@ -2,6 +2,10 @@ package com.axonivy.utils.smart.workflow.components.chatbot;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+
+import java.util.HashMap;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
+import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientFlag;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
@@ -29,7 +34,7 @@ class TestChatbotBean {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  private Boolean accepted;
+  private final Map<String, Object> flags = new HashMap<>();
   private ChatbotBean bean;
 
   @BeforeEach
@@ -42,8 +47,8 @@ class TestChatbotBean {
 
     bean = new ChatbotBean() {
       @Override
-      protected void reportAccepted(boolean value) {
-        accepted = value;
+      protected void report(String clientFlag, Object value) {
+        flags.put(clientFlag, value);
       }
     };
   }
@@ -176,6 +181,7 @@ class TestChatbotBean {
     assertThat(ai.requests()).hasSize(1);
     assertThat(bean.getError().isRetryAllowed()).isFalse();
     assertThat(bean.getUserMessage()).isEqualTo(REJECTED_QUESTION);
+    assertThat(flags).containsEntry(ClientFlag.BLOCKED_QUESTION, REJECTED_QUESTION);
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getContent)
         .containsExactly("Hi", "Hello!");
@@ -236,6 +242,6 @@ class TestChatbotBean {
   }
 
   private void verifyAccepted(boolean expected) {
-    assertThat(accepted).isEqualTo(expected);
+    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, expected);
   }
 }

@@ -19,7 +19,7 @@
       title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/SendButtonTitle')}"
       ariaLabel="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/SendButtonTitle')}"
       action="#{chat.sendMessage}" process="@this question" update="thread" global="false"
-      onerror="AiChatbot.requestFailed('#{chatId}');"
+      onerror="AiChatbot.requestFailed('#{chatId}', 'send');"
       oncomplete="AiChatbot.afterSend('#{chatId}', args);" />
   </div>
 </ui:composition>
