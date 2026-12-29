@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -32,5 +33,10 @@ class TestFileDisplayBean {
       "5767168, 5 MB"})
   void displaySize_usesTheUnitThatFits(long size, String expected) {
     assertThat(bean.displaySize(size)).isEqualTo(expected);
+  }
+
+  @Test
+  void acceptedTypes_areExtensionsForFileDialog() {
+    assertThat(bean.acceptedTypes()).isEqualTo(".pdf,.png,.jpg,.jpeg");
   }
 }
