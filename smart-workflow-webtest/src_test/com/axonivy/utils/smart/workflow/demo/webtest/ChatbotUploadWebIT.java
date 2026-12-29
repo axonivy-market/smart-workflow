@@ -107,7 +107,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void refusesTooLargeFile_withoutSendingIt(@TempDir Path temp) throws IOException {
+  void refusesTooLargeFile(@TempDir Path temp) throws IOException {
     File large = temp.resolve("large.pdf").toFile();
     try (var file = new RandomAccessFile(large, "rw")) {
       file.setLength(6L * 1024 * 1024);
