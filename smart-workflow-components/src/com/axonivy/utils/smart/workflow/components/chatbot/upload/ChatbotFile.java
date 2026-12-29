@@ -4,10 +4,10 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
-import java.util.Locale;
 import java.util.UUID;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 
 import ch.ivyteam.ivy.scripting.objects.Binary;
 import ch.ivyteam.ivy.scripting.objects.File;
@@ -17,16 +17,18 @@ public final class ChatbotFile implements Serializable {
 
   private final String id = UUID.randomUUID().toString();
   private final String name;
-  private final ChatbotFileType type;
+  private final String typeLabel;
   private final long size;
-  private File content;
+  private final String displaySize;
+  private File storedFile;
   private boolean keptForDownload;
 
-  public ChatbotFile(String name, ChatbotFileType type, byte[] content) {
+  public ChatbotFile(String name, byte[] content) {
     this.name = name;
-    this.type = type;
+    this.typeLabel = FilenameUtils.getExtension(name).toUpperCase();
     this.size = content.length;
-    this.content = store(content);
+    this.displaySize = FileUtils.byteCountToDisplaySize(size);
+    this.storedFile = store(content);
   }
 
   public String getId() {
@@ -37,16 +39,8 @@ public final class ChatbotFile implements Serializable {
     return name;
   }
 
-  public ChatbotFileType getType() {
-    return type;
-  }
-
   public String getTypeLabel() {
-    return ChatbotFileType.extension(name).toUpperCase(Locale.ROOT);
-  }
-
-  public String getIcon() {
-    return type.getIcon();
+    return typeLabel;
   }
 
   public long getSize() {
@@ -54,19 +48,19 @@ public final class ChatbotFile implements Serializable {
   }
 
   public String getDisplaySize() {
-    return FileUtils.byteCountToDisplaySize(size);
+    return displaySize;
   }
 
   public byte[] getContent() {
-    return read(content);
+    return read(storedFile);
   }
 
-  public static byte[] read(File content) {
-    if (content == null) {
+  public static byte[] read(File storedFile) {
+    if (storedFile == null) {
       return null;
     }
     try {
-      return Files.readAllBytes(content.getJavaFile().toPath());
+      return Files.readAllBytes(storedFile.getJavaFile().toPath());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -74,14 +68,14 @@ public final class ChatbotFile implements Serializable {
 
   public File keepForDownload() {
     keptForDownload = true;
-    return content;
+    return storedFile;
   }
 
   public void release() {
-    if (content != null && !keptForDownload) {
-      content.delete();
+    if (storedFile != null && !keptForDownload) {
+      storedFile.delete();
     }
-    content = null;
+    storedFile = null;
   }
 
   private File store(byte[] bytes) {

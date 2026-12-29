@@ -1,9 +1,8 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.mock;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HexFormat;
-
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 
 public interface SampleDocuments {
 
@@ -13,18 +12,8 @@ public interface SampleDocuments {
   byte[] JPEG = HexFormat.of().parseHex("FFD8FFDB004300080606070605080707");
   byte[] TEXT = "just a text".getBytes(StandardCharsets.US_ASCII);
 
-  static byte[] of(ChatbotFileType type) {
-    return switch (type) {
-      case PDF -> PDF;
-      case PNG -> PNG;
-      case JPEG -> JPEG;
-    };
-  }
-
-  static byte[] ofSize(ChatbotFileType type, long size) {
-    byte[] document = new byte[Math.toIntExact(size)];
-    System.arraycopy(of(type), 0, document, 0, of(type).length);
-    return document;
+  static byte[] pdfOfSize(long size) {
+    return Arrays.copyOf(PDF, Math.toIntExact(size));
   }
 
   static String invoiceJson(String invoiceNumber) {

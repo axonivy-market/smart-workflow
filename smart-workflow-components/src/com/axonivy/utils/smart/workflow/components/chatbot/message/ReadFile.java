@@ -1,6 +1,7 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.message;
 
 import java.io.Serializable;
+import java.net.URLConnection;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 
@@ -12,7 +13,6 @@ public final class ReadFile implements Serializable {
 
   private final String id;
   private final String name;
-  private final String icon;
   private final String typeLabel;
   private final String mimeType;
   private final String displaySize;
@@ -24,9 +24,8 @@ public final class ReadFile implements Serializable {
   private ReadFile(ChatbotFile file, boolean read, String reason, String extractedData) {
     this.id = file.getId();
     this.name = file.getName();
-    this.icon = file.getIcon();
     this.typeLabel = file.getTypeLabel();
-    this.mimeType = file.getType().getMimeType();
+    this.mimeType = URLConnection.guessContentTypeFromName("." + typeLabel);
     this.displaySize = file.getDisplaySize();
     this.read = read;
     this.reason = reason == null ? "" : reason;
@@ -48,10 +47,6 @@ public final class ReadFile implements Serializable {
 
   public String getName() {
     return name;
-  }
-
-  public String getIcon() {
-    return icon;
   }
 
   public String getTypeLabel() {
