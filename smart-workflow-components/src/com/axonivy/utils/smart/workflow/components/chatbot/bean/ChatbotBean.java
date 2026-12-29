@@ -173,19 +173,15 @@ public class ChatbotBean implements Serializable {
             Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
             Param.TOOLS, toolNames,
             Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt),
-        Variable.ANSWER);
+        Variable.ANSWER,
+        ChatbotError.ANSWER_FAILED);
     switch (result) {
-      case AgentResult.Failed failed -> {
-        ChatbotError.ANSWER_FAILED.log(failed.cause());
-        showError(ChatbotError.ANSWER_FAILED, true);
-      }
-      case AgentResult.Blocked blocked -> handleBlocked(blocked.reason());
+      case AgentResult.Failed failed -> handleFailure(failed.error());
       case AgentResult.Answered answered -> handleAnswer(answered.value());
     }
   }
 
-  private void handleBlocked(ChatbotError reason) {
-    reason.log();
+  private void handleFailure(ChatbotError reason) {
     boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
     if (questionRejected) {
       userMessage = chatHistory.removeLast().getContent();

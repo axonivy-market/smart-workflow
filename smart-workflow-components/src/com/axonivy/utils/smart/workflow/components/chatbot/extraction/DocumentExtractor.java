@@ -42,16 +42,11 @@ public final class DocumentExtractor {
             Param.DOCUMENT, new Binary(document.getContent()),
             Param.RESULT_TYPE, resultType,
             Param.INSTRUCTIONS, instructions == null ? "" : instructions),
-        Variable.RESULT);
+        Variable.RESULT,
+        ChatbotError.EXTRACT_FAILED,
+        document.getName());
     return switch (result) {
-      case AgentResult.Failed failed -> {
-        ChatbotError.EXTRACT_FAILED.log(failed.cause(), document.getName());
-        yield new Failed(ChatbotError.EXTRACT_FAILED, true);
-      }
-      case AgentResult.Blocked blocked -> {
-        blocked.reason().log(document.getName());
-        yield new Failed(toExtractError(blocked.reason()), true);
-      }
+      case AgentResult.Failed failed -> new Failed(toExtractError(failed.error()), true);
       case AgentResult.Answered answered -> verifyResultType(answered.value(), document.getName(), resultType);
     };
   }
@@ -65,8 +60,11 @@ public final class DocumentExtractor {
     return new Extracted(extracted);
   }
 
-  private static ChatbotError toExtractError(ChatbotError reason) {
-    return reason == ChatbotError.CIRCUIT_BREAKER ? reason : ChatbotError.EXTRACT_GUARDRAIL;
+  private static ChatbotError toExtractError(ChatbotError error) {
+    return switch (error) {
+      case INPUT_GUARDRAIL, OUTPUT_GUARDRAIL -> ChatbotError.EXTRACT_GUARDRAIL;
+      default -> error;
+    };
   }
 
   private static Class<?> toClass(Object type) {
