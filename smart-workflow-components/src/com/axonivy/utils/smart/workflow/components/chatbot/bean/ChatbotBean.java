@@ -312,6 +312,7 @@ public class ChatbotBean implements Serializable {
 
   private void completeExtraction(ChatbotFile document) {
     var read = ReadFile.read(document);
+    document.storeInCase();
     document.release();
     chatHistory.add(fileReport(List.of(read), List.of()));
   }
