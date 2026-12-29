@@ -92,6 +92,18 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
+  void refusesAllChosenFiles_whenOneNameIsInvalid(@TempDir Path temp) throws IOException {
+    File invalidName = Files.copy(INVOICE_PDF.toPath(), temp.resolve("Invoice%20May.pdf")).toFile();
+    openChatbot();
+
+    chatbot.upload(invalidName, INVOICE_PDF);
+
+    chatbot.uploadNotices().shouldHave(size(1)).first()
+        .shouldHave(text("No files were attached."), text("Invoice%20May.pdf"));
+    chatbot.attachments().shouldHave(size(0));
+  }
+
+  @Test
   void refusesTooLargeFile_withoutSendingIt(@TempDir Path temp) throws IOException {
     File large = temp.resolve("large.pdf").toFile();
     try (var file = new RandomAccessFile(large, "rw")) {

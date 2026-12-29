@@ -25,5 +25,6 @@ Dialogs:
               AttachFiles: Joindre des fichiers
               RemoveFile: Retirer le fichier
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
+              NoFilesAttachedMessage: Aucun fichier n'a été joint.
               UploadFailedMessage: La requête vers le serveur a échoué. Veuillez réessayer.
               UploadContentMismatchMessage: Le fichier {0} n'a pas été joint, car son contenu ne correspond pas à son type de fichier.
