@@ -2,7 +2,6 @@ package com.axonivy.utils.smart.workflow.components.chatbot.upload;
 
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -20,11 +19,11 @@ public final class ChatbotAttachments implements Serializable {
   private final List<String> notices = new ArrayList<>();
 
   public List<ChatbotFile> getFiles() {
-    return Collections.unmodifiableList(files);
+    return files;
   }
 
   public List<String> getNotices() {
-    return Collections.unmodifiableList(notices);
+    return notices;
   }
 
   public void clearNotices() {
