@@ -41,7 +41,7 @@ The chatbot's requests only process the chatbot's own fields, so other fields of
 | `introText` | "Ask a question about your work, and I'll do my best to answer it." | The text under the heading. The `intro` facet replaces it, see [Introduce the chat](#introduce-the-chat). |
 | `tools` | none | Names of the [tools](tools.md) the agent may call, for example `#{['createTicket', 'findCustomer']}`. The tools can live in your project. |
 | `customSystemPrompt` | none | Instructions added to the agent's system message, for example the steps to follow and the tools to use for them. |
-| `extractTo` | none | The class of the object extracted from an uploaded document. Setting it adds the upload button. See [Extract data from uploaded documents](#extract-data-from-uploaded-documents). |
+| `extractClassName` | none | The full name of the class of the object extracted from an uploaded document. Setting it adds the upload button. See [Extract data from uploaded documents](#extract-data-from-uploaded-documents). |
 | `extractInstructions` | none | Instructions for the agent that reads an uploaded document, for example what a field means. |
 | `extractListener` | none | The method that receives the extracted object. |
 | `extractUpdate` | none | The components to update after data was extracted from a document. |
@@ -62,7 +62,7 @@ For more than a text, such as steps or a button, put the content into the `intro
 
 ```xml
 <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat" introTitle="Let's read your invoices"
-  extractTo="com.acme.Invoice" extractListener="#{logic.fillInvoice}">
+  extractClassName="com.acme.Invoice" extractListener="#{logic.fillInvoice}">
   <f:facet name="intro">
     <ol>
       <li>Attach an invoice.</li>
@@ -80,7 +80,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 ```xml
 <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat"
-  extractTo="com.acme.Invoice"
+  extractClassName="com.acme.Invoice"
   extractInstructions="totalAmount is the gross total including tax, not the net subtotal."
   extractListener="#{logic.fillInvoice}"
   extractUpdate="@(.invoice-data)" />
@@ -111,13 +111,13 @@ A file that does not fit is not listed, and a notice says why. The chatbot check
 
 ### Choose the target class
 
-`extractTo` is the class of the object you want, usually a data class of your own project:
+`extractClassName` is the full name of the class of the object you want, usually a data class of your own project:
 
 ```xml
-extractTo="com.acme.Invoice"
+extractClassName="com.acme.Invoice"
 ```
 
-It accepts the name of a class, or a `java.lang.Class` from an expression such as `#{invoiceBean.invoiceType}`. The class supplies the structure: the agent knows its field names and types, so you do not list them.
+The class supplies the structure: the agent knows its field names and types, so you do not list them.
 
 Use `extractInstructions` for what the class cannot express: what a field means, how to choose between several candidates in the document, and which format a value should have.
 
@@ -131,7 +131,7 @@ To accept documents of several kinds, give the class one field per kind and let 
 
 | Method | Returns |
 | --- | --- |
-| `getObject()` | The extracted object, an instance of the class set in `extractTo`. |
+| `getObject()` | The extracted object, an instance of the class set in `extractClassName`. |
 | `getObject(Class)` | The same object, cast to the class. |
 | `getFileName()` | The name of the uploaded file. |
 
@@ -174,7 +174,7 @@ The chat shows an error with a **Retry** button, and the file stays in the chat 
 
 **The user cannot retry** when the mistake is in the dialog and a retry would end the same way:
 
-- `extractTo` is missing or names a class that cannot be found. The AI is not called.
+- `extractClassName` is missing or names a class that cannot be found. The AI is not called.
 - your listener throws an exception. The AI is not called again for it.
 
 The error then has no button and asks the user to contact an administrator. Both cases are written to the log as errors.

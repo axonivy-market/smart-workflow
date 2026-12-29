@@ -12,7 +12,6 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,6 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
@@ -302,7 +302,7 @@ class TestChatbotUpload {
   }
 
   @Test
-  void answer_classGivenByName_extractsFile() {
+  void answer_spacesAroundClassName_extractsFile() {
     ChatbotChat.answering(invoiceJson("INV-103"));
     send("scan.png", PNG);
 
@@ -318,7 +318,7 @@ class TestChatbotUpload {
     ChatbotChat.answering(invoiceJson("INV-104"));
     send("invoice.pdf", PDF);
 
-    bean.answer(null, null, Invoice.class, null, null);
+    bean.answer(null, null, Invoice.class.getName(), null, null);
 
     assertThat(bean.getError()).isNull();
     assertThat(bean.getChatHistory().getLast().getReadFiles())
@@ -426,12 +426,12 @@ class TestChatbotUpload {
 
   @ParameterizedTest
   @NullSource
-  @MethodSource("valuesThatAreNoClass")
-  void answer_extractToIsNoClass_isNotBlamedOnTheAi_cannotBeRetried(Serializable extractTo) {
+  @ValueSource(strings = {"com.acme.Missing", "  "})
+  void answer_classNotFound_isNotBlamedOnTheAi_cannotBeRetried(String className) {
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
 
-    bean.answer(null, null, extractTo, null, listener);
+    bean.answer(null, null, className, null, listener);
 
     assertThat(ai.requests()).isEmpty();
     assertThat(listener.events).isEmpty();
@@ -443,14 +443,10 @@ class TestChatbotUpload {
     assertThat(bean.getChatHistory().getFirst().getFile().getContent()).as("nothing is kept for a retry").isNull();
 
     bean.retry();
-    bean.answer(null, null, extractTo, null, listener);
+    bean.answer(null, null, className, null, listener);
 
     assertThat(ai.requests()).isEmpty();
     assertThat(bean.getError().isRetryAllowed()).isFalse();
-  }
-
-  static Stream<Serializable> valuesThatAreNoClass() {
-    return Stream.of("com.acme.Missing", "  ", 42);
   }
 
   @Test
@@ -529,7 +525,7 @@ class TestChatbotUpload {
 
   private void extract() {
     clientParams.clear();
-    bean.answer(null, null, Invoice.class, INSTRUCTIONS, listener);
+    bean.answer(null, null, Invoice.class.getName(), INSTRUCTIONS, listener);
   }
 
   /** a file as the upload hands it over; one without content fails when it is read */

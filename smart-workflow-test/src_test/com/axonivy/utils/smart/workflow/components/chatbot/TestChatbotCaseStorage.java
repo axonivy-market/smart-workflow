@@ -60,6 +60,6 @@ class TestChatbotCaseStorage {
   }
 
   private void read() {
-    bean.answer(null, null, Invoice.class, null, null);
+    bean.answer(null, null, Invoice.class.getName(), null, null);
   }
 }

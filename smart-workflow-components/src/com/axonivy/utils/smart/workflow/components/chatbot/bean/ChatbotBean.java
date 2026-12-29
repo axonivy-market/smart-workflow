@@ -146,14 +146,14 @@ public class ChatbotBean implements Serializable {
     answer(tools, customSystemPrompt, null, null, null);
   }
 
-  public void answer(List<String> tools, String customSystemPrompt, Object extractTo, String extractInstructions,
+  public void answer(List<String> tools, String customSystemPrompt, String extractClassName, String extractInstructions,
       MethodExpression extractListener) {
     if (!isAnswerPending()) {
       return;
     }
     SmartWorkflowMessage latest = chatHistory.getLast();
     if (latest.hasFile()) {
-      extract(latest.getFile(), extractTo, extractInstructions, extractListener);
+      extract(latest.getFile(), extractClassName, extractInstructions, extractListener);
     } else {
       chat(tools, customSystemPrompt);
     }
@@ -215,8 +215,8 @@ public class ChatbotBean implements Serializable {
     error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
   }
 
-  private void extract(ChatbotFile document, Object extractTo, String instructions, MethodExpression listener) {
-    switch (DocumentExtractor.extract(document, extractTo, instructions)) {
+  private void extract(ChatbotFile document, String extractClassName, String instructions, MethodExpression listener) {
+    switch (DocumentExtractor.extract(document, extractClassName, instructions)) {
       case Failed failed -> failExtraction(document, failed.error(), failed.retryAllowed());
       case Extracted extracted -> {
         try {

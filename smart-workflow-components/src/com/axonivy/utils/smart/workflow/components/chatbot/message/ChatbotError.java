@@ -30,7 +30,7 @@ public enum ChatbotError {
     Ivy.log().warn(toLogText(details));
   }
 
-  public void log(Exception cause, String... details) {
+  public void log(Throwable cause, String... details) {
     Ivy.log().error(toLogText(details), cause);
   }
 

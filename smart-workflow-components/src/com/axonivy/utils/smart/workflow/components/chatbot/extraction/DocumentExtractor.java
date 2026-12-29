@@ -3,6 +3,7 @@ package com.axonivy.utils.smart.workflow.components.chatbot.extraction;
 import java.util.Map;
 
 import org.apache.commons.lang3.ClassUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
@@ -30,12 +31,12 @@ public final class DocumentExtractor {
   private DocumentExtractor() {
   }
 
-  public static ExtractionResult extract(ChatbotFile document, Object extractTo, String instructions) {
+  public static ExtractionResult extract(ChatbotFile document, String extractClassName, String instructions) {
     Class<?> resultType;
     try {
-      resultType = toClass(extractTo);
-    } catch (IllegalArgumentException e) {
-      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo);
+      resultType = ClassUtils.getClass(StringUtils.trimToEmpty(extractClassName));
+    } catch (ClassNotFoundException | IllegalArgumentException | LinkageError e) {
+      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractClassName " + extractClassName);
       return new Failed(ChatbotError.EXTRACT_SETUP, false);
     }
     AgentResult result = AgentCall.ask(
@@ -67,19 +68,5 @@ public final class DocumentExtractor {
       case INPUT_GUARDRAIL, OUTPUT_GUARDRAIL -> ChatbotError.EXTRACT_GUARDRAIL;
       default -> error;
     };
-  }
-
-  private static Class<?> toClass(Object type) {
-    if (type instanceof Class<?> clazz) {
-      return clazz;
-    }
-    if (type instanceof String name && !name.isBlank()) {
-      try {
-        return ClassUtils.getClass(name.trim());
-      } catch (ClassNotFoundException | LinkageError e) {
-        throw new IllegalArgumentException("Class not found: " + name, e);
-      }
-    }
-    throw new IllegalArgumentException("Neither a class nor the name of a class: " + type);
   }
 }
