@@ -2,6 +2,7 @@ package com.axonivy.utils.smart.workflow.demo.webtest;
 
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.always;
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.whenRequestContains;
+import static com.codeborne.selenide.ClickOptions.usingJavaScript;
 import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.CollectionCondition.texts;
 import static com.codeborne.selenide.Condition.disabled;
@@ -57,6 +58,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   /** the request of an extraction names the format of its document */
   private static final String PDF_REQUEST = "application/pdf";
 
+  private static final String TYPED_TEXT = "not sent yet";
   private static final String ITEM = "Hosting Setup";
   private static final String INVOICE = invoice("INV-101", "Acme Corp");
 
@@ -100,6 +102,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.attachments().first().shouldHave(text("InvoicePdf.pdf"), text("PDF"));
     chatbot.fileMessages().shouldHave(size(0));
     invoiceNumber().shouldHave(exactValue(""));
+    chatbot.question().setValue(TYPED_TEXT);
 
     chatbot.read("InvoicePdf.pdf");
 
@@ -110,6 +113,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
     chatbot.error().shouldNot(exist);
     chatbot.attachments().shouldHave(size(0));
+    chatbot.question().shouldHave(exactValue(TYPED_TEXT));
 
     invoiceNumber().shouldHave(value("INV-101"));
     $("[id$=':customerName']").shouldHave(value("Acme Corp"));
@@ -225,6 +229,23 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
+  void connectionLostWhileReading_retryReadsTheFile_keepsTypedText() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.question().setValue(TYPED_TEXT);
+    loseConnectionOfNextAnswer();
+
+    chatbot.read("InvoicePdf.pdf");
+
+    // Ivy's own dialog about the lost connection covers the button
+    chatbot.retryRequest().shouldBe(visible, enabled).click(usingJavaScript());
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
+    chatbot.question().shouldHave(exactValue(TYPED_TEXT));
+  }
+
+  @Test
   void documentOfAnotherKind_leavesTheFormAsItIs() {
     mockAi(whenRequestContains(EXTRACTION).thenAnswer("{}"));
     openChatbot();
@@ -284,6 +305,22 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot = new ChatbotPage();
     chatbot.question().shouldBe(visible);
     chatbot.attach().shouldBe(visible);
+  }
+
+  private static void loseConnectionOfNextAnswer() {
+    executeJavaScript("""
+        var command = document.querySelector('.chatbot').getAttribute('data-chatbot') + '_getAnswer';
+        var getAnswer = window[command];
+        var send = XMLHttpRequest.prototype.send;
+        window[command] = function() {
+          window[command] = getAnswer;
+          XMLHttpRequest.prototype.send = function(body) {
+            XMLHttpRequest.prototype.send = send;
+            this.open('POST', 'http://127.0.0.1:1');
+            this.send(body);
+          };
+          getAnswer.apply(this, arguments);
+        };""");
   }
 
   private static SelenideElement invoiceNumber() {
