@@ -17,13 +17,17 @@ public final class ChatbotFile implements Serializable {
 
   private final String id = UUID.randomUUID().toString();
   private final String name;
+  private final String typeLabel;
   private final long size;
-  private final File content;
+  private final String displaySize;
+  private final File storedFile;
 
   public ChatbotFile(String name, byte[] content) {
     this.name = name;
+    this.typeLabel = FilenameUtils.getExtension(name).toUpperCase();
     this.size = content.length;
-    this.content = store(content);
+    this.displaySize = FileUtils.byteCountToDisplaySize(size);
+    this.storedFile = store(content);
   }
 
   public String getId() {
@@ -35,7 +39,7 @@ public final class ChatbotFile implements Serializable {
   }
 
   public String getTypeLabel() {
-    return FilenameUtils.getExtension(name).toUpperCase();
+    return typeLabel;
   }
 
   public long getSize() {
@@ -43,19 +47,19 @@ public final class ChatbotFile implements Serializable {
   }
 
   public String getDisplaySize() {
-    return FileUtils.byteCountToDisplaySize(size);
+    return displaySize;
   }
 
   public byte[] getContent() {
     try {
-      return Files.readAllBytes(content.getJavaFile().toPath());
+      return Files.readAllBytes(storedFile.getJavaFile().toPath());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
   }
 
   public void release() {
-    content.delete();
+    storedFile.delete();
   }
 
   private File store(byte[] bytes) {
