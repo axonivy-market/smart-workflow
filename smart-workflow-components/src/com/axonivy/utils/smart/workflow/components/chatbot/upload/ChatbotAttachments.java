@@ -40,7 +40,7 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   public void add(String fileName, long size, Supplier<byte[]> content) {
-    String name = baseName(fileName);
+    String name = FilenameUtils.getName(fileName);
     if (!isWithinUploadLimits(size) || !hasSupportedExtension(name)) {
       notices.add(rejectedNotice(name));
       return;
@@ -92,10 +92,5 @@ public final class ChatbotAttachments implements Serializable {
 
   private static String extension(String fileName) {
     return FilenameUtils.getExtension(fileName).toLowerCase();
-  }
-
-  private static String baseName(String fileName) {
-    String name = fileName == null ? "" : fileName;
-    return name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1);
   }
 }
