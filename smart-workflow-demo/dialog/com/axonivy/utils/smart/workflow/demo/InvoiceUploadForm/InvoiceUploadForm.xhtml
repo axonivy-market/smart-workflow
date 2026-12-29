@@ -83,7 +83,7 @@
                     <p:dataTable id="items" value="#{data.invoice.items}" var="item"
                       emptyMessage="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/NoItems')}" tableStyle="table-layout: fixed;"
                       rowStyleClass="#{data.justFilledInvoice or item.description eq data.justFilledItem ? 'invoice-just-filled' : ''}">
-                      <p:column headerText="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/ItemDescription')}" style="width: 45%;">
+                      <p:column headerText="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/ItemDescription')}" styleClass="w-5">
                         <ui:param name="details"
                           value="#{data.itemDetails.stream().filter(d -> d.itemName eq item.description).findFirst().orElse(null)}" />
                         <p:commandLink rendered="#{not empty details}" process="@this" update="@form:itemDetailsDialog"
@@ -154,8 +154,8 @@
           })();
         </script>
 
-        <p:dialog id="itemDetailsDialog" widgetVar="itemDetailsDialog" styleClass="item-details-dialog"
-          modal="true" draggable="false" resizable="false" closeOnEscape="true" style="width: min(34rem, 92vw);">
+        <p:dialog id="itemDetailsDialog" widgetVar="itemDetailsDialog" styleClass="item-details-dialog w-11 max-w-30rem"
+          modal="true" draggable="false" resizable="false" closeOnEscape="true">
           <f:facet name="header">
             <span class="flex align-items-center gap-3 min-w-0">
               <span class="item-details-icon flex flex-none align-items-center justify-content-center border-round" aria-hidden="true">
