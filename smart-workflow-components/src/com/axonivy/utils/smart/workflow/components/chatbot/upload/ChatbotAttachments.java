@@ -2,38 +2,29 @@ package com.axonivy.utils.smart.workflow.components.chatbot.upload;
 
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
 
 public final class ChatbotAttachments implements Serializable {
   private static final long serialVersionUID = 1L;
 
-  public static final int MAX_FILE_SIZE_MB = 5;
-  public static final long MAX_FILE_SIZE = MAX_FILE_SIZE_MB * FileUtils.ONE_MB;
-  public static final int MAX_TOTAL_SIZE_MB = 25;
-  public static final long MAX_TOTAL_SIZE = MAX_TOTAL_SIZE_MB * FileUtils.ONE_MB;
-  public static final int MAX_FILES = 10;
-  private static final List<String> SUPPORTED_EXTENSIONS =
-      List.of(FILE_TYPES.PDF, FILE_TYPES.PNG, FILE_TYPES.JPG, FILE_TYPES.JPEG);
-
   private final List<ChatbotFile> files = new ArrayList<>();
   private final List<String> notices = new ArrayList<>();
 
   public List<ChatbotFile> getFiles() {
-    return Collections.unmodifiableList(files);
+    return files;
   }
 
   public List<String> getNotices() {
-    return Collections.unmodifiableList(notices);
+    return notices;
   }
 
   public void clearNotices() {
@@ -55,9 +46,9 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   private boolean isWithinUploadLimits(long size) {
-    return size <= MAX_FILE_SIZE
-        && files.size() < MAX_FILES
-        && totalSize() + size <= MAX_TOTAL_SIZE;
+    return size <= ChatbotConstant.MAX_FILE_SIZE
+        && files.size() < ChatbotConstant.MAX_FILES
+        && totalSize() + size <= ChatbotConstant.MAX_TOTAL_SIZE;
   }
 
   public void remove(String id) {
@@ -84,8 +75,9 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   private static String rejectedNotice(String fileName) {
-    return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(MAX_FILES),
-        supportedTypes(), String.valueOf(MAX_FILE_SIZE_MB), String.valueOf(MAX_TOTAL_SIZE_MB));
+    return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(ChatbotConstant.MAX_FILES),
+        supportedTypes(), String.valueOf(ChatbotConstant.MAX_FILE_SIZE_MB),
+        String.valueOf(ChatbotConstant.MAX_TOTAL_SIZE_MB));
   }
 
   private void detach(ChatbotFile file) {
@@ -98,11 +90,11 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   public static String supportedTypes() {
-    return String.join(", ", SUPPORTED_EXTENSIONS).toUpperCase();
+    return String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
   }
 
   private static boolean hasSupportedExtension(String fileName) {
-    return SUPPORTED_EXTENSIONS.contains(extension(fileName));
+    return ChatbotConstant.SUPPORTED_EXTENSIONS.contains(extension(fileName));
   }
 
   private static boolean isContentMatchingExtension(String fileName, byte[] content) {
