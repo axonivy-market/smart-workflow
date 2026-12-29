@@ -1,7 +1,5 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
-import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
-
 import java.io.ByteArrayInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -33,6 +31,8 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import jakarta.el.ELContext;
@@ -47,8 +47,6 @@ public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final String CHAT_SIGNATURE = "askChatbotAgent(String,List<String>,String)";
-
-  static final int MAX_MESSAGE_LENGTH = 2000;
 
   interface Param {
     String QUERY = "query";
@@ -110,7 +108,7 @@ public class ChatbotBean implements Serializable {
   }
 
   public int getMaxMessageLength() {
-    return MAX_MESSAGE_LENGTH;
+    return ChatbotConstant.MAX_MESSAGE_LENGTH;
   }
 
   public void sendMessage() {
@@ -134,7 +132,7 @@ public class ChatbotBean implements Serializable {
 
   public String getDropHint() {
     return cmsText(CmsKey.DROP_HINT, ChatbotAttachments.supportedTypes(),
-        String.valueOf(ChatbotAttachments.MAX_FILE_SIZE_MB));
+        String.valueOf(ChatbotConstant.MAX_FILE_SIZE_MB));
   }
 
   public void uploadFiles(FilesUploadEvent event) {
