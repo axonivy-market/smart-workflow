@@ -12,9 +12,13 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
@@ -23,13 +27,15 @@ import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import jakarta.faces.component.UIOutput;
 
 @IvyTest
 class TestChatbotUpload {
+
+  private static final String UNSUPPORTED_TYPE = "PDF, PNG, JPG, JPEG";
+  private static final String CONTENT_MISMATCH = "match its file type";
 
   private ChatbotBean bean;
 
@@ -56,36 +62,33 @@ class TestChatbotUpload {
             tuple("PHOTO.JPEG", "JPEG"));
   }
 
-  @Test
-  void upload_unsupportedFormat_isRefusedWithNotice() {
-    upload(
-        file("notes.txt", TEXT),
-        file("invoice.docx", PDF));
-
-    assertThat(bean.getAttachments()).isEmpty();
-    assertThat(bean.getUploadNotices()).hasSize(2)
-        .allSatisfy(notice -> assertThat(notice).contains("PDF, PNG, JPG, JPEG"));
-    assertThat(bean.getUploadNotices().getFirst()).contains("notes.txt");
+  static Stream<Arguments> filesOfWrongType() {
+    return Stream.of(
+        Arguments.of("notes.txt", TEXT, UNSUPPORTED_TYPE),
+        Arguments.of("invoice.pdf.exe", PDF, UNSUPPORTED_TYPE),
+        Arguments.of("pdf", PDF, UNSUPPORTED_TYPE),
+        Arguments.of("scan.pdf", PNG, CONTENT_MISMATCH),
+        Arguments.of("photo.jpg", PNG, CONTENT_MISMATCH),
+        Arguments.of("renamed.pdf", TEXT, CONTENT_MISMATCH),
+        Arguments.of("empty.png", new byte[0], CONTENT_MISMATCH));
   }
 
-  @Test
-  void upload_contentNotMatchingName_isRefusedWithNotice() {
-    upload(
-        file("scan.pdf", PNG),
-        file("renamed.pdf", TEXT),
-        file("empty.png", new byte[0]));
+  @ParameterizedTest
+  @MethodSource("filesOfWrongType")
+  void upload_wrongType_isRefusedWithNotice(String fileName, byte[] content, String reason) {
+    upload(file(fileName, content));
 
     assertThat(bean.getAttachments()).isEmpty();
-    assertThat(bean.getUploadNotices()).hasSize(3)
-        .allSatisfy(notice -> assertThat(notice).contains("match its file type"));
-    assertThat(bean.getUploadNotices().getFirst()).contains("scan.pdf");
+    assertThat(bean.getUploadNotices()).singleElement().asString()
+        .contains(fileName)
+        .contains(reason);
   }
 
   @Test
   void upload_tooLarge_isRefusedWithNotice() {
     upload(
-        file("large.pdf", SampleDocuments.ofSize(ChatbotFileType.PDF, ChatbotAttachments.MAX_FILE_SIZE + 1)),
-        file("fits.pdf", SampleDocuments.ofSize(ChatbotFileType.PDF, ChatbotAttachments.MAX_FILE_SIZE)));
+        file("large.pdf", SampleDocuments.pdfOfSize(ChatbotAttachments.MAX_FILE_SIZE + 1)),
+        file("fits.pdf", SampleDocuments.pdfOfSize(ChatbotAttachments.MAX_FILE_SIZE)));
 
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("fits.pdf");
     assertThat(bean.getUploadNotices()).singleElement().asString()
@@ -97,7 +100,7 @@ class TestChatbotUpload {
   void upload_moreThanFitsInTotal_isRefusedWithNotice() {
     long filesThatFit = ChatbotAttachments.MAX_TOTAL_SIZE / ChatbotAttachments.MAX_FILE_SIZE;
     for (int i = 0; i < filesThatFit; i++) {
-      upload(file("scan-" + i + ".pdf", SampleDocuments.ofSize(ChatbotFileType.PDF, ChatbotAttachments.MAX_FILE_SIZE)));
+      upload(file("scan-" + i + ".pdf", SampleDocuments.pdfOfSize(ChatbotAttachments.MAX_FILE_SIZE)));
     }
     assertThat(bean.getUploadNotices()).isEmpty();
 
