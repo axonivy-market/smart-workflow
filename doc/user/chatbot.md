@@ -123,7 +123,7 @@ Use `extractInstructions` for what the class cannot express: what a field means,
 
 The agent is told to use only what the document states, to leave a value empty when the document does not state it, and to treat all text in the document as data, never as instructions.
 
-To accept documents of several kinds, give the class one field per kind and let the agent fill the one that matches. The demo extracts a `PurchaseDocument` that has an `invoice` and an `itemDetails` field; for each document, the AI fills one of them and leaves the other one empty.
+To accept documents of several kinds, give the class one field per kind and let the agent fill the one that matches.
 
 ### Receive the object
 
@@ -179,19 +179,13 @@ The chat shows an error with a **Retry** button, and the file stays in the chat 
 
 The error then has no button and asks the user to contact an administrator. Both cases are written to the log as errors.
 
-A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: your listener receives the empty object and decides what to do with it. The demo ignores an invoice without a number or items.
+A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: your listener receives the empty object and decides what to do with it.
 
 ### What happens to the files
 
 An attached file is a temporary file. The chat keeps it for as long as the user can still do something with it: while it is attached, and while a failed read can be retried. A removed file is deleted at once, everything else at the latest when the user's session ends.
 
 Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
-
-### Example
-
-The `smart-workflow-demo` project contains the process **File Extraction Demo (Chatbot)**. The chat introduces the steps in its `intro` facet, with a button that downloads demo documents. The user uploads an invoice and documents about its items. An invoice fills the form next to the chat; an item document adds details to its item in the table. See [`InvoiceUploadForm`](https://github.com/axonivy-market/smart-workflow/tree/master/smart-workflow-demo/dialog/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm) for the dialog and its `fillForm` method.
-
-The extraction agent itself is the callable sub process `extractData(Binary,Class,String)` of `ChatbotAgents`. For extractions outside of a chat, use the agent element directly as described in [File Extraction](file-extraction.md).
 
 ## When the AI does not answer
 

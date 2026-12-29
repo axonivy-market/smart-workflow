@@ -17,15 +17,12 @@ public class ChatbotPage {
     String BOX = ".chatbot .chatbot-box";
     String INTRO = ".chatbot .chatbot-intro";
     String USER_MESSAGES = ".chatbot-message-user .chatbot-bubble";
-    String FILE_MESSAGES = ".chatbot-message-user .chatbot-file";
     String AI_ANSWERS = ".chatbot-message-ai .chatbot-answer";
-    String FILE_CARDS = ".chatbot-message-ai .chatbot-file-card";
     String ERROR = ".chatbot-error";
     String RETRY = ".chatbot-error [id$=':retry']";
     String ATTACH = ".chatbot .chatbot-attach";
     String UPLOAD = ".chatbot .chatbot-upload input[type='file']";
     String ATTACHMENTS = ".chatbot-attachment";
-    String SEND_FILE = ".chatbot-send-file";
     String REMOVE_FILE = ".chatbot-remove-file";
     String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
   }
@@ -52,18 +49,8 @@ public class ChatbotPage {
     return $$(Css.USER_MESSAGES);
   }
 
-  /** the files the user sent */
-  public ElementsCollection fileMessages() {
-    return $$(Css.FILE_MESSAGES);
-  }
-
   public ElementsCollection answers() {
     return $$(Css.AI_ANSWERS);
-  }
-
-  /** the files that an answer reports as read */
-  public ElementsCollection fileCards() {
-    return $$(Css.FILE_CARDS);
   }
 
   public SelenideElement error() {
@@ -95,10 +82,6 @@ public class ChatbotPage {
   /** chooses the files as a user does in the file dialog of the attach button; they are uploaded at once */
   public void upload(File... files) {
     $(Css.UPLOAD).uploadFile(files);
-  }
-
-  public void read(String fileName) {
-    attachment(fileName).$(Css.SEND_FILE).click();
   }
 
   public void remove(String fileName) {
