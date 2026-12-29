@@ -12,6 +12,7 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -449,7 +450,7 @@ class TestChatbotUpload {
   @ParameterizedTest
   @NullSource
   @MethodSource("valuesThatAreNoClass")
-  void answer_extractToIsNoClass_isNotBlamedOnTheAi_cannotBeRetried(Object extractTo) {
+  void answer_extractToIsNoClass_isNotBlamedOnTheAi_cannotBeRetried(Serializable extractTo) {
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
 
@@ -471,7 +472,7 @@ class TestChatbotUpload {
     assertThat(bean.getError().isRetryAllowed()).isFalse();
   }
 
-  static Stream<Object> valuesThatAreNoClass() {
+  static Stream<Serializable> valuesThatAreNoClass() {
     return Stream.of("com.acme.Missing", "  ", 42);
   }
 
