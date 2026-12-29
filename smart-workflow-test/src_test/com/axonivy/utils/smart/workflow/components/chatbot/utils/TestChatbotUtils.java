@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import tools.jackson.databind.JsonNode;
@@ -115,7 +114,7 @@ class TestChatbotUtils {
   }
 
   private static ChatbotFile pdf(String name) {
-    return new ChatbotFile(name, ChatbotFileType.PDF, new byte[] {'%', 'P', 'D', 'F', '-'});
+    return new ChatbotFile(name, new byte[] {'%', 'P', 'D', 'F', '-'});
   }
 
   private static List<SmartWorkflowMessage> messages(int count) {

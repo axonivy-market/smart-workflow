@@ -9,8 +9,8 @@
         </ui:fragment>
         <ui:fragment rendered="#{not empty msg.file}">
           <div class="chatbot-bubble chatbot-file flex align-items-center gap-2 white-space-normal">
-            <i class="#{msg.file.icon} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
-            <span class="chatbot-file-name min-w-0"><h:outputText value="#{msg.file.name}" /></span>
+            <i class="#{fileDisplayBean.icon(msg.file.name)} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
+            <span class="min-w-0"><h:outputText value="#{msg.file.name}" /></span>
             <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{msg.file.typeLabel}</span>
           </div>
         </ui:fragment>
@@ -30,9 +30,9 @@
               <div class="flex flex-column gap-1">
                 <ui:repeat value="#{msg.readFiles}" var="file">
                   <div class="chatbot-file-card flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
-                    <i class="#{file.icon} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
-                    <span class="chatbot-file-name flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
-                    <span class="chatbot-file-meta flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
+                    <i class="#{fileDisplayBean.icon(file.name)} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
+                    <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
+                    <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{file.displaySize}</span>
                   </div>
                 </ui:repeat>
               </div>
@@ -58,7 +58,6 @@
         rendered="#{chat.error.retryAllowed}"
         value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/Retry')}"
         action="#{chat.retry}" process="@this" update="thread" global="false"
-        onclick="return !AiChatbot.isBusy('#{chatId}');"
         oncomplete="AiChatbot.afterRetry('#{chatId}');" />
     </div>
   </ui:fragment>
