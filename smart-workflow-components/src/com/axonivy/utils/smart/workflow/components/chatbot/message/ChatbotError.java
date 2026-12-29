@@ -1,13 +1,13 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.message;
 
-public enum AnswerBlockReason {
+public enum ChatbotError {
   INPUT_GUARDRAIL("InputGuardrailMessage"),
   OUTPUT_GUARDRAIL("OutputGuardrailMessage"),
   CIRCUIT_BREAKER("CircuitBreakerMessage");
 
   private final String cmsKey;
 
-  AnswerBlockReason(String cmsKey) {
+  ChatbotError(String cmsKey) {
     this.cmsKey = cmsKey;
   }
 

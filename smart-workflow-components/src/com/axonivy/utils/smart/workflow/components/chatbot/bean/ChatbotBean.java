@@ -9,7 +9,7 @@ import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
@@ -155,9 +155,9 @@ public class ChatbotBean implements Serializable {
   }
 
   private void handleResults(Map<String, Object> result) {
-    if (result.get(Variable.BLOCK_REASON) instanceof AnswerBlockReason reason) {
+    if (result.get(Variable.BLOCK_REASON) instanceof ChatbotError reason) {
       Ivy.log().warn(String.format(Pattern.ANSWER_BLOCKED, reason));
-      boolean questionRejected = reason == AnswerBlockReason.INPUT_GUARDRAIL;
+      boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
       if (questionRejected) {
         userMessage = chatHistory.removeLast().getContent();
       }
