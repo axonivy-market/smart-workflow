@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -203,13 +204,15 @@ class TestChatbotUpload {
   }
 
   @Test
-  void removeFile_detachesOnlyThatFile() {
+  void removeFile_detachesOnlyThatFile() throws IOException {
     upload(file("invoice.pdf", PDF), file("scan.png", PNG), file("notes.txt", TEXT));
 
-    bean.removeFile(attachment("invoice.pdf").getId());
+    String removedId = attachment("invoice.pdf").getId();
+    bean.removeFile(removedId);
 
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
     assertThat(bean.getUploadNotices()).isEmpty();
+    assertThat(new ch.ivyteam.ivy.scripting.objects.File("chatbot/" + removedId, true).getJavaFile()).doesNotExist();
   }
 
   /* send */
