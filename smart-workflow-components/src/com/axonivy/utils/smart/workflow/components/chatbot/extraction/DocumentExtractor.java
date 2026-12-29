@@ -9,7 +9,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 
-import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.scripting.objects.Binary;
 
 public final class DocumentExtractor {
@@ -26,13 +25,6 @@ public final class DocumentExtractor {
     String RESULT = "result";
   }
 
-  interface Pattern {
-    String RESULT_TYPE_INVALID = "Chatbot cannot extract the data of '%s': its attribute 'extractTo' must be a class or the name of a class, but is: %s";
-    String FAILED = "Chatbot failed to extract the data of '%s'.";
-    String BLOCKED = "Chatbot extraction of '%s' was blocked: %s";
-    String MISMATCH = "Chatbot expected the data of '%s' to be extracted to %s, but the AI returned: %s";
-  }
-
   private DocumentExtractor() {
   }
 
@@ -41,7 +33,7 @@ public final class DocumentExtractor {
     try {
       resultType = toClass(extractTo);
     } catch (IllegalArgumentException e) {
-      Ivy.log().error(String.format(Pattern.RESULT_TYPE_INVALID, document.getName(), extractTo), e);
+      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo);
       return new Failed(ChatbotError.EXTRACT_SETUP, false);
     }
     AgentResult result = AgentCall.ask(
@@ -53,11 +45,11 @@ public final class DocumentExtractor {
         Variable.RESULT);
     return switch (result) {
       case AgentResult.Failed failed -> {
-        Ivy.log().error(String.format(Pattern.FAILED, document.getName()), failed.cause());
+        ChatbotError.EXTRACT_FAILED.log(failed.cause(), document.getName());
         yield new Failed(ChatbotError.EXTRACT_FAILED, true);
       }
       case AgentResult.Blocked blocked -> {
-        Ivy.log().warn(String.format(Pattern.BLOCKED, document.getName(), blocked.reason()));
+        blocked.reason().log(document.getName());
         yield new Failed(blockedError(blocked.reason()), true);
       }
       case AgentResult.Answered answered -> check(answered.value(), document.getName(), resultType);
@@ -67,7 +59,7 @@ public final class DocumentExtractor {
   private static ExtractionResult check(Object extracted, String fileName, Class<?> resultType) {
     if (!resultType.isInstance(extracted)) {
       String returned = extracted == null ? "nothing" : extracted.getClass().getName();
-      Ivy.log().warn(String.format(Pattern.MISMATCH, fileName, resultType.getName(), returned));
+      ChatbotError.EXTRACT_FAILED.log(fileName, "expected " + resultType.getName() + ", but the AI returned " + returned);
       return new Failed(ChatbotError.EXTRACT_FAILED, true);
     }
     return new Extracted(extracted);

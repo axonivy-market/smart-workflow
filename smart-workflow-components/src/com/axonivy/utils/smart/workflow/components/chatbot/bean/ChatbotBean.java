@@ -54,13 +54,6 @@ public class ChatbotBean implements Serializable {
     String ANSWER = "answer";
   }
 
-  interface Message {
-    String ANSWER_FAILED = "Chatbot failed to answer the question.";
-    String EMPTY_ANSWER = "Chatbot received an empty answer from the AI.";
-    String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
-    String LISTENER_FAILED = "Chatbot extracted the data of '%s', but its 'extractListener' %s failed.";
-  }
-
   interface MessageUri {
     String READ_FILES = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage";
   }
@@ -183,7 +176,7 @@ public class ChatbotBean implements Serializable {
         Variable.ANSWER);
     switch (result) {
       case AgentResult.Failed failed -> {
-        Ivy.log().error(Message.ANSWER_FAILED, failed.cause());
+        ChatbotError.ANSWER_FAILED.log(failed.cause());
         showError(ChatbotError.ANSWER_FAILED, true);
       }
       case AgentResult.Blocked blocked -> handleBlocked(blocked.reason());
@@ -192,7 +185,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void handleBlocked(ChatbotError reason) {
-    Ivy.log().warn(String.format(Message.ANSWER_BLOCKED, reason));
+    reason.log();
     boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
     if (questionRejected) {
       userMessage = chatHistory.removeLast().getContent();
@@ -203,7 +196,7 @@ public class ChatbotBean implements Serializable {
 
   private void handleAnswer(Object value) {
     if (!(value instanceof String answer) || answer.isBlank()) {
-      Ivy.log().warn(Message.EMPTY_ANSWER);
+      ChatbotError.EMPTY_ANSWER.log();
       showError(ChatbotError.EMPTY_ANSWER, true);
       return;
     }
@@ -233,7 +226,7 @@ public class ChatbotBean implements Serializable {
         try {
           notifyListener(listener, document, extracted.object());
         } catch (Exception e) {
-          Ivy.log().error(String.format(Message.LISTENER_FAILED, document.getName(), listener.getExpressionString()), e);
+          ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractListener " + listener.getExpressionString());
           fail(document, ChatbotError.EXTRACT_SETUP, false);
           return;
         }
