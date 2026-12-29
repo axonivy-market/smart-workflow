@@ -24,12 +24,12 @@ public final class ChatbotFile implements Serializable {
   private final String id = UUID.randomUUID().toString();
   private final String name;
   private final long size;
-  private File storedFile;
+  private File tempFile;
 
   public ChatbotFile(String name, byte[] content) {
     this.name = name;
     this.size = content.length;
-    this.storedFile = store(content);
+    this.tempFile = writeTempFile(content);
   }
 
   public String getId() {
@@ -45,11 +45,11 @@ public final class ChatbotFile implements Serializable {
   }
 
   public byte[] getContent() {
-    if (storedFile == null) {
+    if (tempFile == null) {
       return null;
     }
     try {
-      return Files.readAllBytes(storedFile.getJavaFile().toPath());
+      return Files.readAllBytes(tempFile.getJavaFile().toPath());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
@@ -61,13 +61,13 @@ public final class ChatbotFile implements Serializable {
       return;
     }
     var documents = currentCase.documents();
-    documents.add(uniquePath(documents)).write().withContentFrom(storedFile);
+    documents.add(uniquePath(documents)).write().withContentFrom(tempFile);
   }
 
   public void release() {
-    if (storedFile != null) {
-      storedFile.delete();
-      storedFile = null;
+    if (tempFile != null) {
+      tempFile.delete();
+      tempFile = null;
     }
   }
 
@@ -83,7 +83,7 @@ public final class ChatbotFile implements Serializable {
     return taskFolder.append(uniqueName);
   }
 
-  private File store(byte[] bytes) {
+  private File writeTempFile(byte[] bytes) {
     try {
       var file = new File("chatbot/" + id, true);
       file.writeBinary(new Binary(bytes));
