@@ -93,8 +93,8 @@
 
     <p:remoteCommand name="#{cc.id}_getAnswer"
       action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt, cc.attrs.extractTo, cc.attrs.extractInstructions, cc.attrs.extractListener)}"
-      process="@this" update="thread question attachments" global="false"
-      onerror="AiChatbot.requestFailed('#{cc.clientId}');"
+      process="@this" update="thread attachments" global="false"
+      onerror="AiChatbot.requestFailed('#{cc.clientId}', 'getAnswer');"
       oncomplete="AiChatbot.afterAnswer('#{cc.clientId}', args);" />
 
     <ui:fragment rendered="#{uploadEnabled}">

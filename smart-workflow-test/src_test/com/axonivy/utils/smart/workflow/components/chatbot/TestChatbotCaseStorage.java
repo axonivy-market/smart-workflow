@@ -32,7 +32,7 @@ class TestChatbotCaseStorage {
 
   private final ChatbotBean bean = new ChatbotBean() {
     @Override
-    protected void report(String clientFlag, boolean value) {}
+    protected void report(String clientFlag, Object value) {}
   };
 
   @BeforeEach
