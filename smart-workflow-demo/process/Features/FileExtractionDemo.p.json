@@ -173,7 +173,7 @@
         "signature" : "extractInChat",
         "request" : {
           "name" : "File Extraction Demo (Chatbot)",
-          "description" : "Attach documents in the chat."
+          "description" : "Upload an invoice in the chat. The chatbot reads it and fills a form."
         }
       },
       "visual" : {
@@ -185,7 +185,7 @@
     }, {
       "id" : "f9",
       "type" : "DialogCall",
-      "name" : "Attach documents in the chat",
+      "name" : "Upload invoices in the chat",
       "config" : {
         "dialog" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm:start()"
       },
