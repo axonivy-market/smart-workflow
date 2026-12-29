@@ -33,7 +33,7 @@
           <i class="#{fileDisplayBean.icon(attachment.name)} flex-none text-xl text-primary" aria-hidden="true" />
           <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"
             title="#{attachment.name}"><h:outputText value="#{attachment.name}" /></span>
-          <span class="text-sm text-color-secondary white-space-nowrap">#{attachment.typeLabel} · #{attachment.displaySize}</span>
+          <span class="text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.typeLabel(attachment.name)} · #{fileDisplayBean.displaySize(attachment.size)}</span>
           <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
             title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
             aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"

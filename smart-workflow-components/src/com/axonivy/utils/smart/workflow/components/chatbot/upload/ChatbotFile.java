@@ -6,9 +6,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.UUID;
 
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.io.FilenameUtils;
-
 import ch.ivyteam.ivy.scripting.objects.Binary;
 import ch.ivyteam.ivy.scripting.objects.File;
 
@@ -17,16 +14,12 @@ public final class ChatbotFile implements Serializable {
 
   private final String id = UUID.randomUUID().toString();
   private final String name;
-  private final String typeLabel;
   private final long size;
-  private final String displaySize;
   private final File storedFile;
 
   public ChatbotFile(String name, byte[] content) {
     this.name = name;
-    this.typeLabel = FilenameUtils.getExtension(name).toUpperCase();
     this.size = content.length;
-    this.displaySize = FileUtils.byteCountToDisplaySize(size);
     this.storedFile = store(content);
   }
 
@@ -38,16 +31,8 @@ public final class ChatbotFile implements Serializable {
     return name;
   }
 
-  public String getTypeLabel() {
-    return typeLabel;
-  }
-
   public long getSize() {
     return size;
-  }
-
-  public String getDisplaySize() {
-    return displaySize;
   }
 
   public byte[] getContent() {

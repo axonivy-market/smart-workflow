@@ -5,7 +5,6 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PNG;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.TEXT;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -54,12 +53,8 @@ class TestChatbotUpload {
 
     assertThat(bean.getUploadNotices()).isEmpty();
     assertThat(bean.getAttachments())
-        .extracting(ChatbotFile::getName, ChatbotFile::getTypeLabel)
-        .containsExactly(
-            tuple("invoice.pdf", "PDF"),
-            tuple("scan.png", "PNG"),
-            tuple("photo.jpg", "JPG"),
-            tuple("PHOTO.JPEG", "JPEG"));
+        .extracting(ChatbotFile::getName)
+        .containsExactly("invoice.pdf", "scan.png", "photo.jpg", "PHOTO.JPEG");
   }
 
   static Stream<Arguments> filesOfWrongType() {
