@@ -25,7 +25,7 @@
             <div class="chatbot-answer text-color"><h:outputText value="#{msg.content.trim()}" /></div>
           </ui:fragment>
           <ui:fragment rendered="#{msg.fileReport}">
-            <div class="chatbot-answer chatbot-file-report text-color flex flex-column gap-2" data-copy-text="#{msg.content}">
+            <div class="chatbot-answer chatbot-file-report text-color flex flex-column gap-2 white-space-normal" data-copy-text="#{msg.content}">
               <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage', [msg.readFiles.size()])}</span>
               <div class="flex flex-column gap-1">
                 <ui:repeat value="#{msg.readFiles}" var="file">
