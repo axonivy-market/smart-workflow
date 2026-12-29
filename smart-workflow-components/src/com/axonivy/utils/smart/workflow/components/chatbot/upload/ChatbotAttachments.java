@@ -53,9 +53,11 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   public void remove(String id) {
-    if (files.removeIf(file -> file.getId().equals(id))) {
+    files.stream().filter(file -> file.getId().equals(id)).findFirst().ifPresent(file -> {
+      files.remove(file);
+      file.release();
       clearNotices();
-    }
+    });
   }
 
   public static String rejectedNotice(String fileName) {

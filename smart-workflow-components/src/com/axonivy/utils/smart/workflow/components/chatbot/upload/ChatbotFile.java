@@ -1,10 +1,16 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.upload;
 
+import java.io.IOException;
 import java.io.Serializable;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.util.Locale;
 import java.util.UUID;
 
 import org.apache.commons.io.FileUtils;
+
+import ch.ivyteam.ivy.scripting.objects.Binary;
+import ch.ivyteam.ivy.scripting.objects.File;
 
 public final class ChatbotFile implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -13,13 +19,13 @@ public final class ChatbotFile implements Serializable {
   private final String name;
   private final ChatbotFileType type;
   private final long size;
-  private final byte[] content;
+  private final File content;
 
   public ChatbotFile(String name, ChatbotFileType type, byte[] content) {
     this.name = name;
     this.type = type;
     this.size = content.length;
-    this.content = content;
+    this.content = store(content);
   }
 
   public String getId() {
@@ -47,6 +53,24 @@ public final class ChatbotFile implements Serializable {
   }
 
   public byte[] getContent() {
-    return content;
+    try {
+      return Files.readAllBytes(content.getJavaFile().toPath());
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  public void release() {
+    content.delete();
+  }
+
+  private File store(byte[] bytes) {
+    try {
+      var file = new File("chatbot/" + id, true);
+      file.writeBinary(new Binary(bytes));
+      return file;
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
   }
 }
