@@ -2,6 +2,8 @@ package com.axonivy.utils.smart.workflow.components.chatbot.extraction;
 
 import java.util.Map;
 
+import org.apache.commons.lang3.ClassUtils;
+
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
@@ -72,20 +74,12 @@ public final class DocumentExtractor {
       return clazz;
     }
     if (type instanceof String name && !name.isBlank()) {
-      return loadClass(name.trim());
-    }
-    throw new IllegalArgumentException("Neither a class nor the name of a class: " + type);
-  }
-
-  private static Class<?> loadClass(String name) {
-    try {
-      return Class.forName(name, true, Thread.currentThread().getContextClassLoader());
-    } catch (ClassNotFoundException | LinkageError notInRequestProject) {
       try {
-        return Class.forName(name, true, DocumentExtractor.class.getClassLoader());
-      } catch (ClassNotFoundException | LinkageError notFound) {
-        throw new IllegalArgumentException("Class not found: " + name, notFound);
+        return ClassUtils.getClass(name.trim());
+      } catch (ClassNotFoundException | LinkageError e) {
+        throw new IllegalArgumentException("Class not found: " + name, e);
       }
     }
+    throw new IllegalArgumentException("Neither a class nor the name of a class: " + type);
   }
 }
