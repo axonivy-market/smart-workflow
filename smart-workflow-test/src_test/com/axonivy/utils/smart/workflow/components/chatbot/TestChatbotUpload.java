@@ -775,7 +775,7 @@ class TestChatbotUpload {
   }
 
   /** a file as the upload hands it over; one without content fails when it is read */
-  private record ChosenFile(String name, long size, byte[] content) implements UploadedFile {
+  record ChosenFile(String name, long size, byte[] content) implements UploadedFile {
 
     @Override
     public String getFileName() {

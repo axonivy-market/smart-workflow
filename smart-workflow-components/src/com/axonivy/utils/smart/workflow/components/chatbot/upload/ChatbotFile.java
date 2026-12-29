@@ -5,15 +5,22 @@ import java.io.Serializable;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 
+import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.scripting.objects.Binary;
 import ch.ivyteam.ivy.scripting.objects.File;
+import ch.ivyteam.ivy.workflow.ICase;
+import ch.ivyteam.ivy.workflow.document.IDocumentService;
+import ch.ivyteam.ivy.workflow.document.Path;
 
 public final class ChatbotFile implements Serializable {
   private static final long serialVersionUID = 1L;
+
+  private static final String CASE_FOLDER = "Chat Upload";
 
   private final String id = UUID.randomUUID().toString();
   private final String name;
@@ -71,11 +78,32 @@ public final class ChatbotFile implements Serializable {
     return storedFile;
   }
 
+  public void storeInCase() {
+    ICase currentCase = ICase.current();
+    if (currentCase == null) {
+      return;
+    }
+    var documents = currentCase.documents();
+    documents.add(uniquePath(documents)).write().withContentFrom(storedFile);
+  }
+
   public void release() {
     if (storedFile != null && !keptForDownload) {
       storedFile.delete();
     }
     storedFile = null;
+  }
+
+  private Path uniquePath(IDocumentService documents) {
+    var taskFolder = Path.of(CASE_FOLDER, String.valueOf(Ivy.wfTask().getId()));
+    var usedNames = documents.getAllDirectBelow(taskFolder).stream()
+        .map(document -> document.getName().toLowerCase())
+        .collect(Collectors.toSet());
+    String uniqueName = name;
+    for (int number = 1; usedNames.contains(uniqueName.toLowerCase()); number++) {
+      uniqueName = "%s (%d).%s".formatted(FilenameUtils.getBaseName(name), number, FilenameUtils.getExtension(name));
+    }
+    return taskFolder.append(uniqueName);
   }
 
   private File store(byte[] bytes) {
