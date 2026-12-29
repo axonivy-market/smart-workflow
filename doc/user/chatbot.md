@@ -183,7 +183,9 @@ A model can also return an object without any value, for example for a holiday p
 
 ### What happens to the files
 
-Uploaded files are kept in memory, as part of the server-side state of the page. The chat keeps a file for as long as the user can still do something with it: while it is attached, and while a failed read can be retried. A removed file is dropped at once. Everything else is dropped together with the state of the page, at the latest when the user's session ends. The chatbot does not store files in the case or in a document store; do that from your listener if you need it.
+An attached file is a temporary file. The chat keeps it for as long as the user can still do something with it: while it is attached, and while a failed read can be retried. A removed file is deleted at once, everything else at the latest when the user's session ends.
+
+Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
 
 ### Example
 
