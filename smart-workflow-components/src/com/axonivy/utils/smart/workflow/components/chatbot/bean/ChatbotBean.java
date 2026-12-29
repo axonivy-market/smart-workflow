@@ -262,6 +262,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void completeExtraction(ChatbotFile document) {
+    document.storeInCase();
     document.release();
     String content = cmsText(CmsKey.READ_FILES, 1) + "\n• " + document.getName();
     chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));
