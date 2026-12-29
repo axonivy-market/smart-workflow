@@ -6,12 +6,18 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.TEXT;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import ch.ivyteam.ivy.environment.IvyTest;
+import ch.ivyteam.ivy.scripting.objects.File;
+
+@IvyTest
 class TestChatbotFile {
 
   @Test
@@ -82,11 +88,16 @@ class TestChatbotFile {
   }
 
   @Test
-  void release_dropsContent_keepsWhatTheChatShows() {
+  void content_isStoredInTemporaryFile_untilReleased() throws IOException {
     var file = new ChatbotFile("invoice.pdf", ChatbotFileType.PDF, PDF);
+    var stored = new File("chatbot/" + file.getId(), true).getJavaFile();
+
+    assertThat(stored).hasBinaryContent(PDF);
+    assertThat(file.getContent()).isEqualTo(PDF);
 
     file.release();
 
+    assertThat(stored).doesNotExist();
     assertThat(file.getContent()).isNull();
     assertThat(file.getName()).isEqualTo("invoice.pdf");
     assertThat(file.getSize()).isEqualTo(PDF.length);

@@ -14,6 +14,9 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileTyp
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
 
+import ch.ivyteam.ivy.environment.IvyTest;
+
+@IvyTest
 class TestChatbotReading {
 
   @Test
