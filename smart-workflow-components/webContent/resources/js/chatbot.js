@@ -318,7 +318,6 @@ var AiChatbot = (function() {
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
-    isBusy: withChat(isBusy),
     pickFiles: withChat(pickFiles),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
