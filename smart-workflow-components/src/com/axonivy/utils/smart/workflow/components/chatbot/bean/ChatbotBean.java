@@ -1,7 +1,5 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
-import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +15,9 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import jakarta.faces.view.ViewScoped;
@@ -29,8 +29,6 @@ public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final String CHAT_SIGNATURE = "askChatbotAgent(String,List<String>,String)";
-
-  static final int MAX_MESSAGE_LENGTH = 2000;
 
   interface Param {
     String QUERY = "query";
@@ -76,7 +74,7 @@ public class ChatbotBean implements Serializable {
   }
 
   public int getMaxMessageLength() {
-    return MAX_MESSAGE_LENGTH;
+    return ChatbotConstant.MAX_MESSAGE_LENGTH;
   }
 
   public void sendMessage() {
