@@ -4,7 +4,7 @@ import java.util.Map;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
-import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
@@ -26,12 +26,6 @@ public final class DocumentExtractor {
     String RESULT = "result";
   }
 
-  public interface CmsKey {
-    String SETUP_ERROR = "ExtractSetupErrorMessage";
-    String ERROR = "ExtractErrorMessage";
-    String GUARDRAIL = "ExtractGuardrailMessage";
-  }
-
   interface Pattern {
     String RESULT_TYPE_INVALID = "Chatbot cannot extract the data of '%s': its attribute 'extractTo' must be a class or the name of a class, but is: %s";
     String FAILED = "Chatbot failed to extract the data of '%s'.";
@@ -48,7 +42,7 @@ public final class DocumentExtractor {
       resultType = toClass(extractTo);
     } catch (IllegalArgumentException e) {
       Ivy.log().error(String.format(Pattern.RESULT_TYPE_INVALID, document.getName(), extractTo), e);
-      return new Failed(CmsKey.SETUP_ERROR, false);
+      return new Failed(ChatbotError.EXTRACT_SETUP, false);
     }
     AgentResult result = AgentCall.ask(
         SIGNATURE,
@@ -60,11 +54,11 @@ public final class DocumentExtractor {
     return switch (result) {
       case AgentResult.Failed failed -> {
         Ivy.log().error(String.format(Pattern.FAILED, document.getName()), failed.cause());
-        yield new Failed(CmsKey.ERROR, true);
+        yield new Failed(ChatbotError.EXTRACT_FAILED, true);
       }
       case AgentResult.Blocked blocked -> {
         Ivy.log().warn(String.format(Pattern.BLOCKED, document.getName(), blocked.reason()));
-        yield new Failed(blockedCmsKey(blocked.reason()), true);
+        yield new Failed(blockedError(blocked.reason()), true);
       }
       case AgentResult.Answered answered -> check(answered.value(), document.getName(), resultType);
     };
@@ -74,16 +68,13 @@ public final class DocumentExtractor {
     if (!resultType.isInstance(extracted)) {
       String returned = extracted == null ? "nothing" : extracted.getClass().getName();
       Ivy.log().warn(String.format(Pattern.MISMATCH, fileName, resultType.getName(), returned));
-      return new Failed(CmsKey.ERROR, true);
+      return new Failed(ChatbotError.EXTRACT_FAILED, true);
     }
     return new Extracted(extracted);
   }
 
-  private static String blockedCmsKey(AnswerBlockReason reason) {
-    return switch (reason) {
-      case INPUT_GUARDRAIL, OUTPUT_GUARDRAIL -> CmsKey.GUARDRAIL;
-      case CIRCUIT_BREAKER -> reason.getCmsKey();
-    };
+  private static ChatbotError blockedError(ChatbotError reason) {
+    return reason == ChatbotError.CIRCUIT_BREAKER ? reason : ChatbotError.EXTRACT_GUARDRAIL;
   }
 
   private static Class<?> toClass(Object type) {

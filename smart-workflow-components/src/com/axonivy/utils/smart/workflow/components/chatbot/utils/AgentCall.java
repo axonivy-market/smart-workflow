@@ -2,7 +2,7 @@ package com.axonivy.utils.smart.workflow.components.chatbot.utils;
 
 import java.util.Map;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 
 public final class AgentCall {
 
@@ -14,7 +14,7 @@ public final class AgentCall {
   public static AgentResult ask(String signature, Map<String, Object> params, String resultVariable) {
     try {
       Map<String, Object> result = SubProcessCaller.call(signature, params);
-      if (result.get(BLOCK_REASON) instanceof AnswerBlockReason reason) {
+      if (result.get(BLOCK_REASON) instanceof ChatbotError reason) {
         return new AgentResult.Blocked(reason);
       }
       return new AgentResult.Answered(result.get(resultVariable));

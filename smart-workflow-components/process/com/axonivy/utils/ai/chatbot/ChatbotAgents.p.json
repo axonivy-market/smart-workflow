@@ -26,7 +26,7 @@
         "result" : {
           "params" : [
             { "name" : "answer", "type" : "String", "desc" : "" },
-            { "name" : "blockReason", "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason", "desc" : "Set when a guardrail or the circuit breaker refused the request; null when the AI answered" }
+            { "name" : "blockReason", "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError", "desc" : "Set when a guardrail or the circuit breaker refused the request; null when the AI answered" }
           ],
           "map" : {
             "result.answer" : "in.answer",
@@ -67,7 +67,7 @@
             "errorCode" : "smartworkflow:guardrail:input:violation",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason.INPUT_GUARDRAIL"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.INPUT_GUARDRAIL"
               }
             }
           },
@@ -87,7 +87,7 @@
             "errorCode" : "smartworkflow:guardrail:output:violation",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason.OUTPUT_GUARDRAIL"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.OUTPUT_GUARDRAIL"
               }
             }
           },
@@ -107,7 +107,7 @@
             "errorCode" : "smartworkflow:stop",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason.CIRCUIT_BREAKER"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.CIRCUIT_BREAKER"
               }
             }
           },
@@ -149,7 +149,7 @@
         "result" : {
           "params" : [
             { "name" : "result", "type" : "Object", "desc" : "The document as an object of the result type; null when the request was refused" },
-            { "name" : "blockReason", "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason", "desc" : "Set when a guardrail or the circuit breaker refused the request; null when the AI read the document" }
+            { "name" : "blockReason", "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError", "desc" : "Set when a guardrail or the circuit breaker refused the request; null when the AI read the document" }
           ],
           "map" : {
             "result.result" : "in.#result",
@@ -190,7 +190,7 @@
             "errorCode" : "smartworkflow:guardrail:input:violation",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason.INPUT_GUARDRAIL"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.INPUT_GUARDRAIL"
               }
             }
           },
@@ -210,7 +210,7 @@
             "errorCode" : "smartworkflow:guardrail:output:violation",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason.OUTPUT_GUARDRAIL"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.OUTPUT_GUARDRAIL"
               }
             }
           },
@@ -230,7 +230,7 @@
             "errorCode" : "smartworkflow:stop",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason.CIRCUIT_BREAKER"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.CIRCUIT_BREAKER"
               }
             }
           },
