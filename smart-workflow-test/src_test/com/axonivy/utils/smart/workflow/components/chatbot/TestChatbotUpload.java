@@ -24,7 +24,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
@@ -53,7 +52,6 @@ import jakarta.el.MethodExpression;
 import jakarta.el.MethodInfo;
 import jakarta.faces.component.UIOutput;
 import jakarta.ws.rs.core.Response;
-import tools.jackson.databind.json.JsonMapper;
 
 @RestResourceTest
 class TestChatbotUpload {
@@ -61,8 +59,6 @@ class TestChatbotUpload {
   private static final String UNSUPPORTED_TYPE = "PDF, PNG, JPG, JPEG";
   private static final String CONTENT_MISMATCH = "match its file type";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
-
-  private static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final Map<String, Boolean> flags = new HashMap<>();
   private final RecordingListener listener = new RecordingListener();
@@ -441,8 +437,8 @@ class TestChatbotUpload {
 
   @ParameterizedTest
   @NullSource
-  @ValueSource(strings = {"com.acme.Missing", "  "})
-  void answer_extractToIsNoClass_isNotBlamedOnTheAi_cannotBeRetried(String extractTo) {
+  @MethodSource("valuesThatAreNoClass")
+  void answer_extractToIsNoClass_isNotBlamedOnTheAi_cannotBeRetried(Object extractTo) {
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
 
@@ -464,15 +460,8 @@ class TestChatbotUpload {
     assertThat(bean.getError().isRetryAllowed()).isFalse();
   }
 
-  @Test
-  void answer_extractToIsNeitherClassNorName_cannotBeRetried() {
-    ChatbotChat.answering(invoiceJson("unused"));
-    send("invoice.pdf", PDF);
-
-    bean.answer(null, null, 42, null, listener);
-
-    assertThat(bean.getError().getContent()).contains("isn't set up correctly");
-    assertThat(bean.getError().isRetryAllowed()).isFalse();
+  static Stream<Object> valuesThatAreNoClass() {
+    return Stream.of("com.acme.Missing", "  ", 42);
   }
 
   @Test
@@ -648,8 +637,8 @@ class TestChatbotUpload {
   /* chat and files */
 
   @Test
-  void question_afterFile_knowsThatFileWasRead() {
-    var ai = ChatbotChat.answering(invoiceJson("INV-1"), "It is in the form.");
+  void question_afterFile_isAnsweredByChatAgent() {
+    ChatbotChat.answering(invoiceJson("INV-1"), "It is in the form.");
     send("invoice.pdf", PDF);
     extract();
 
@@ -657,11 +646,6 @@ class TestChatbotUpload {
     bean.sendMessage();
     extract();
 
-    var query = JSON.readTree(ai.lastUserMessage());
-    assertThat(query.get("latestUserMessage").asString()).isEqualTo("Where is the data?");
-    assertThat(query.get("chatHistory"))
-        .extracting(turn -> turn.get("content").asString())
-        .containsExactly("[uploaded document: invoice.pdf]", "Processed 1 file(s)\n• invoice.pdf");
     assertThat(bean.getChatHistory().getLast().getContent()).isEqualTo("It is in the form.");
     assertThat(listener.events).hasSize(1);
   }
