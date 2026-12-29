@@ -16,7 +16,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentEx
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
-import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
@@ -26,7 +26,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 
 import ch.ivyteam.ivy.environment.Ivy;
@@ -63,19 +62,14 @@ public class ChatbotBean implements Serializable {
   interface Message {
     String ANSWER_FAILED = "Chatbot failed to answer the question.";
     String EMPTY_ANSWER = "Chatbot received an empty answer from the AI.";
-  }
-
-  interface Pattern {
     String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
     String LISTENER_FAILED = "Chatbot extracted the data of '%s', but its 'extractListener' %s failed.";
   }
 
-  interface CmsKey {
-    String ERROR = "ErrorMessage";
-    String EMPTY_ANSWER = "EmptyAnswerMessage";
-    String DROP_HINT = "DropHint";
-    String READ_FILES = "ReadFilesMessage";
-    String READ_FILES_FAILED = "ReadFilesFailedMessage";
+  interface MessageUri {
+    String DROP_HINT = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/DropHint";
+    String READ_FILES = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage";
+    String READ_FILES_FAILED = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesFailedMessage";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -125,8 +119,8 @@ public class ChatbotBean implements Serializable {
   }
 
   public String getDropHint() {
-    return cmsText(CmsKey.DROP_HINT, ChatbotAttachments.supportedTypes(),
-        String.valueOf(ChatbotConstant.MAX_FILE_SIZE_MB));
+    return Ivy.cms().co(MessageUri.DROP_HINT,
+        List.of(ChatbotAttachments.supportedTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
   }
 
   public void uploadFiles(FilesUploadEvent event) {
@@ -231,26 +225,26 @@ public class ChatbotBean implements Serializable {
     switch (result) {
       case AgentResult.Failed failed -> {
         Ivy.log().error(Message.ANSWER_FAILED, failed.cause());
-        showError(CmsKey.ERROR, true);
+        showError(ChatbotError.ANSWER_FAILED, true);
       }
       case AgentResult.Blocked blocked -> handleBlocked(blocked.reason());
       case AgentResult.Answered answered -> handleAnswer(answered.value());
     }
   }
 
-  private void handleBlocked(AnswerBlockReason reason) {
-    Ivy.log().warn(String.format(Pattern.ANSWER_BLOCKED, reason));
-    boolean questionRejected = reason == AnswerBlockReason.INPUT_GUARDRAIL;
+  private void handleBlocked(ChatbotError reason) {
+    Ivy.log().warn(String.format(Message.ANSWER_BLOCKED, reason));
+    boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
     if (questionRejected) {
       userMessage = chatHistory.removeLast().getContent();
     }
-    showError(reason.getCmsKey(), !questionRejected);
+    showError(reason, !questionRejected);
   }
 
   private void handleAnswer(Object value) {
     if (!(value instanceof String answer) || answer.isBlank()) {
       Ivy.log().warn(Message.EMPTY_ANSWER);
-      showError(CmsKey.EMPTY_ANSWER, true);
+      showError(ChatbotError.EMPTY_ANSWER, true);
       return;
     }
     chatHistory.add(SmartWorkflowMessage.ai(answer));
@@ -268,15 +262,15 @@ public class ChatbotBean implements Serializable {
         .forEach(earlier -> earlier.getFile().release());
   }
 
-  private void showError(String cmsKey, boolean retryAllowed, Object... args) {
-    error = new SmartWorkflowErrorMessage(cmsText(cmsKey, args), retryAllowed);
+  private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
+    error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
   }
 
   private record Extraction(Object to, String instructions, MethodExpression listener) {}
 
   private void extract(ChatbotFile document, Extraction extraction) {
     switch (read(document, extraction, false)) {
-      case Failed failed -> fail(document, failed.cmsKey(), failed.retryAllowed());
+      case Failed failed -> fail(document, failed.error(), failed.retryAllowed());
       case Extracted _ -> completeExtraction(document);
     }
   }
@@ -294,8 +288,8 @@ public class ChatbotBean implements Serializable {
     try {
       notifyListener(listener, event);
     } catch (Exception e) {
-      Ivy.log().error(String.format(Pattern.LISTENER_FAILED, document.getName(), listener.getExpressionString()), e);
-      return new Failed(DocumentExtractor.CmsKey.SETUP_ERROR, false);
+      Ivy.log().error(String.format(Message.LISTENER_FAILED, document.getName(), listener.getExpressionString()), e);
+      return new Failed(ChatbotError.EXTRACT_SETUP, false);
     }
     report(ClientFlag.EXTRACTED, true);
     return extracted;
@@ -307,11 +301,11 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void fail(ChatbotFile document, String cmsKey, boolean retryAllowed) {
+  private void fail(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
     if (!retryAllowed) {
       document.release();
     }
-    showError(cmsKey, retryAllowed, document.getName());
+    showError(reason, retryAllowed, document.getName());
   }
 
   private void completeExtraction(ChatbotFile document) {
@@ -329,7 +323,7 @@ public class ChatbotBean implements Serializable {
     }
     reading.currentFile().ifPresent(file -> {
       switch (read(file, extraction, reading.isCurrentReadAgain())) {
-        case Failed failed -> reading.markFailed(cmsText(failed.cmsKey(), file.getName()), failed.retryAllowed());
+        case Failed failed -> reading.markFailed(failed.error().getMessage(file.getName()), failed.retryAllowed());
         case Extracted _ -> reading.markRead();
       }
     });
@@ -346,10 +340,10 @@ public class ChatbotBean implements Serializable {
   private static SmartWorkflowMessage fileReport(List<ReadFile> read, List<ReadFile> failed) {
     List<String> parts = new ArrayList<>();
     if (!read.isEmpty()) {
-      parts.add(cmsText(CmsKey.READ_FILES, read.size()) + "\n" + lines(read));
+      parts.add(Ivy.cms().co(MessageUri.READ_FILES, List.of(read.size())) + "\n" + lines(read));
     }
     if (!failed.isEmpty()) {
-      parts.add(cmsText(CmsKey.READ_FILES_FAILED) + "\n" + lines(failed));
+      parts.add(Ivy.cms().co(MessageUri.READ_FILES_FAILED) + "\n" + lines(failed));
     }
     return SmartWorkflowMessage.aiFileReport(String.join("\n\n", parts), read, failed);
   }
