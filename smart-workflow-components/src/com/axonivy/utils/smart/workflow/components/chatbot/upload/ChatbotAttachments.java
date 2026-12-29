@@ -67,7 +67,7 @@ public final class ChatbotAttachments implements Serializable {
     });
   }
 
-  public static String rejectedNotice(String fileName) {
+  private static String rejectedNotice(String fileName) {
     return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(MAX_FILES),
         supportedTypes(), String.valueOf(MAX_FILE_SIZE_MB), String.valueOf(MAX_TOTAL_SIZE_MB));
   }
