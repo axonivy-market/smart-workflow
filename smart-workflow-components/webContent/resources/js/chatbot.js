@@ -5,6 +5,10 @@ var AiChatbot = (function() {
   var EXPAND_MS = 200;
   var COPIED_FEEDBACK_MS = 1500;
 
+  /* a word with the spaces and line breaks after it, or the spaces before the first word;
+     no character is left out, so the matches joined together are the original text */
+  var WORD_WITH_SPACES = /\S+\s*|\s+/g;
+
   var TIME_FORMAT = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
   var FULL_TIME_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -67,8 +71,7 @@ var AiChatbot = (function() {
 
   /* only the newest: every update renders the whole thread again */
   function popLatestUserMessage(chat) {
-    var messages = chat.root.querySelectorAll('.chatbot-message-user');
-    messages[messages.length - 1]?.classList.add('chatbot-message-pop');
+    $(chat.root).find('.chatbot-message-user').last().addClass('chatbot-message-pop');
   }
 
   function waitForAnswer(chat) {
@@ -163,20 +166,16 @@ var AiChatbot = (function() {
 
   function autoGrow(input) {
     var box = input.closest('.chatbot-box');
-    var heightBefore = box ? box.offsetHeight : 0;
-    var changed = false;
+    var heightBefore = box.offsetHeight;
+    var wasExpanded = box.classList.contains('chatbot-box-expanded');
     input.style.height = 'auto';
-    if (box) {
-      var expanded = input.value.length > 0 && (box.classList.contains('chatbot-box-expanded')
-        || input.value.includes('\n') || input.scrollHeight > singleLineHeight(input));
-      changed = box.classList.contains('chatbot-box-expanded') !== expanded;
-      box.classList.toggle('chatbot-box-expanded', expanded);
-      // without flex-1 the input fills the first line, and the hint and the send button wrap below it
-      input.classList.toggle('flex-1', !expanded);
-      input.style.height = 'auto';
-    }
+    var expanded = input.value.length > 0
+      && (wasExpanded || input.value.includes('\n') || input.scrollHeight > singleLineHeight(input));
+    box.classList.toggle('chatbot-box-expanded', expanded);
+    // without flex-1 the input fills the first line, and the hint and the send button wrap below it
+    input.classList.toggle('flex-1', !expanded);
     input.style.height = input.scrollHeight + 'px';
-    if (changed) {
+    if (expanded !== wasExpanded) {
       animateHeight(box, heightBefore);
     }
   }
@@ -329,28 +328,22 @@ var AiChatbot = (function() {
   }
 
   function typeOut(message) {
-    var content = message.querySelector('.chatbot-answer');
-    var text = content.textContent;
-    var words = text.match(/\S+\s*|\s+/g) || [];
+    var $content = $(message).find('.chatbot-answer');
+    var text = $content.text();
+    var words = text.match(WORD_WITH_SPACES) || [];
     if (words.length === 0) { return; }
 
     var wordMs = Math.min(STREAM_WORD_MS, STREAM_MAX_MS / words.length);
-    content.style.minHeight = content.offsetHeight + 'px';
-    content.classList.add('chatbot-streaming');
-    content.replaceChildren();
+    $content.css('min-height', $content.outerHeight()).addClass('chatbot-streaming').empty();
 
     var start = performance.now();
     var shown = 0;
     function step(now) {
       var due = Math.min(words.length, Math.floor((now - start) / wordMs) + 1);
-      var batch = document.createDocumentFragment();
-      for (; shown < due; shown++) {
-        var word = document.createElement('span');
-        word.className = 'chatbot-word';
-        word.textContent = words[shown];
-        batch.append(word);
-      }
-      content.append(batch);
+      $content.append(words.slice(shown, due).map(function(word) {
+        return $('<span class="chatbot-word">').text(word);
+      }));
+      shown = due;
       if (shown < words.length) {
         requestAnimationFrame(step);
       } else {
@@ -358,10 +351,7 @@ var AiChatbot = (function() {
       }
     }
     function finish() {
-      if (!content.isConnected) { return; }
-      content.textContent = text;
-      content.style.minHeight = '';
-      content.classList.remove('chatbot-streaming');
+      $content.text(text).css('min-height', '').removeClass('chatbot-streaming');
     }
     requestAnimationFrame(step);
   }

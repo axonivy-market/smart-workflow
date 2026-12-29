@@ -37,7 +37,7 @@ public final class ChatbotAttachments implements Serializable {
 
   public void add(String fileName, long size, Supplier<byte[]> content) {
     String name = baseName(fileName);
-    if (!fits(name, size)) {
+    if (!isWithinUploadLimits(size) || !ChatbotFileType.hasSupportedExtension(name)) {
       notices.add(rejectedNotice(name));
       return;
     }
@@ -47,11 +47,10 @@ public final class ChatbotAttachments implements Serializable {
         () -> notices.add(ChatbotUtils.cmsText("UploadContentMismatchMessage", name)));
   }
 
-  private boolean fits(String fileName, long size) {
-    return ChatbotFileType.hasSupportedExtension(fileName)
-        && size <= MAX_FILE_SIZE
-        && totalSize() + size <= MAX_TOTAL_SIZE
-        && files.size() < MAX_FILES;
+  private boolean isWithinUploadLimits(long size) {
+    return size <= MAX_FILE_SIZE
+        && files.size() < MAX_FILES
+        && totalSize() + size <= MAX_TOTAL_SIZE;
   }
 
   public void remove(String id) {
