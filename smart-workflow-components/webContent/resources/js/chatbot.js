@@ -82,6 +82,10 @@ var AiChatbot = (function() {
   }
 
   function afterAnswer(chat, args) {
+    // before setAnswering, which enables Send only when there is text; newer text of the user stays
+    if (args?.blockedQuestion && !chat.input.value.trim()) {
+      chat.input.value = args.blockedQuestion;
+    }
     setAnswering(chat, false);
     autoGrow(chat.input);
     refreshThread(chat);
