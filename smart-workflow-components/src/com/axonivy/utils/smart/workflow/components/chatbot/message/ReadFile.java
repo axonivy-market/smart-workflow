@@ -3,6 +3,8 @@ package com.axonivy.utils.smart.workflow.components.chatbot.message;
 import java.io.Serializable;
 import java.net.URLConnection;
 
+import org.apache.commons.io.FilenameUtils;
+
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 
 import ch.ivyteam.ivy.scripting.objects.File;
@@ -13,9 +15,8 @@ public final class ReadFile implements Serializable {
 
   private final String id;
   private final String name;
-  private final String typeLabel;
   private final String mimeType;
-  private final String displaySize;
+  private final long size;
   private final boolean read;
   private final String reason;
   private final String extractedData;
@@ -24,9 +25,8 @@ public final class ReadFile implements Serializable {
   private ReadFile(ChatbotFile file, boolean read, String reason, String extractedData) {
     this.id = file.getId();
     this.name = file.getName();
-    this.typeLabel = file.getTypeLabel();
-    this.mimeType = URLConnection.guessContentTypeFromName("." + typeLabel);
-    this.displaySize = file.getDisplaySize();
+    this.mimeType = URLConnection.guessContentTypeFromName("." + FilenameUtils.getExtension(name));
+    this.size = file.getSize();
     this.read = read;
     this.reason = reason == null ? "" : reason;
     this.extractedData = extractedData == null ? "" : extractedData;
@@ -49,16 +49,12 @@ public final class ReadFile implements Serializable {
     return name;
   }
 
-  public String getTypeLabel() {
-    return typeLabel;
-  }
-
   public String getMimeType() {
     return mimeType;
   }
 
-  public String getDisplaySize() {
-    return displaySize;
+  public long getSize() {
+    return size;
   }
 
   public boolean isRead() {

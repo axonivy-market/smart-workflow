@@ -51,6 +51,7 @@ class TestChatbotReading {
     var read = reading.readFiles().getFirst();
     assertThat(read.isRead()).isTrue();
     assertThat(read.getId()).isEqualTo(files.getFirst().getId());
+    assertThat(read.getSize()).isEqualTo(1);
     assertThat(read.getContent()).as("downloadable after the upload is released").containsExactly(1);
     assertThat(read.getMimeType()).isEqualTo("application/pdf");
     assertThat(read.getExtractedData()).isEqualTo("{\"number\":\"INV-1\"}");

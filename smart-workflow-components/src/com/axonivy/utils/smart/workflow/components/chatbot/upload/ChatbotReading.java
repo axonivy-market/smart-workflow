@@ -43,10 +43,6 @@ public final class ChatbotReading implements Serializable {
       return file.getName();
     }
 
-    public String getTypeLabel() {
-      return file.getTypeLabel();
-    }
-
     public String getState() {
       return state.name().toLowerCase(Locale.ROOT);
     }
