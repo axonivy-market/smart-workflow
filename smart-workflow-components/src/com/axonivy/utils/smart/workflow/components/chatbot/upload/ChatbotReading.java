@@ -47,14 +47,6 @@ public final class ChatbotReading implements Serializable {
       return file.getTypeLabel();
     }
 
-    public String getIcon() {
-      return switch (state) {
-        case READING -> "ti ti-loader-2";
-        case FAILED -> "ti ti-alert-circle";
-        default -> file.getIcon();
-      };
-    }
-
     public String getState() {
       return state.name().toLowerCase(Locale.ROOT);
     }

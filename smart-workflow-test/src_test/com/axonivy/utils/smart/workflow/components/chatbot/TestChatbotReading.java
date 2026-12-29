@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
 
@@ -26,8 +25,6 @@ class TestChatbotReading {
     assertThat(reading.isInProgress()).isTrue();
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("a.pdf");
     assertThat(states(reading)).containsExactly("reading", "waiting", "waiting");
-    assertThat(reading.getItems()).extracting(Item::getIcon)
-        .containsExactly("ti ti-loader-2", "ti ti-file-type-pdf", "ti ti-file-type-pdf");
   }
 
   @Test
@@ -77,7 +74,6 @@ class TestChatbotReading {
     assertThat(reading.isFinished()).isTrue();
     assertThat(reading.currentFile()).isEmpty();
     assertThat(states(reading)).containsExactly("read", "failed", "failed");
-    assertThat(reading.getItems().get(1).getIcon()).isEqualTo("ti ti-alert-circle");
     assertThat(reading.readFiles()).extracting(ReadFile::getName).containsExactly("a.pdf");
     assertThat(reading.failedFiles())
         .extracting(ReadFile::getName, ReadFile::getReason)
@@ -162,7 +158,7 @@ class TestChatbotReading {
 
   private static List<ChatbotFile> files(String... names) {
     return List.of(names).stream()
-        .map(name -> new ChatbotFile(name, ChatbotFileType.PDF, new byte[] {1}))
+        .map(name -> new ChatbotFile(name, new byte[] {1}))
         .toList();
   }
 }
