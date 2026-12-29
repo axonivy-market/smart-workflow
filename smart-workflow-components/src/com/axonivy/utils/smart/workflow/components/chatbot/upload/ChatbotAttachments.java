@@ -54,7 +54,7 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   public void remove(String id) {
-    take(id);
+    take(id).ifPresent(ChatbotFile::release);
   }
 
   public Optional<ChatbotFile> take(String id) {

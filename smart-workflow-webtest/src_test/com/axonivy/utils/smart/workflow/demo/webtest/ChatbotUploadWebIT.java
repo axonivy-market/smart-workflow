@@ -244,13 +244,16 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   @Test
   void refusesAllChosenFiles_whenOneNameIsInvalid(@TempDir Path temp) throws IOException {
+    File notes = Files.writeString(temp.resolve("notes.txt"), "not an invoice").toFile();
     File invalidName = Files.copy(INVOICE_PDF.toPath(), temp.resolve("Invoice%20May.pdf")).toFile();
     openChatbot();
+    chatbot.upload(notes);
+    chatbot.uploadNotices().shouldHave(size(1));
 
     chatbot.upload(invalidName, INVOICE_PDF);
 
-    chatbot.uploadNotices().shouldHave(size(1)).first()
-        .shouldHave(text("No files were attached."), text("Invoice%20May.pdf"));
+    chatbot.uploadNotices().first().shouldHave(text("No files were attached."), text("Invoice%20May.pdf"));
+    chatbot.uploadNotices().shouldHave(size(1));
     chatbot.attachments().shouldHave(size(0));
   }
 
