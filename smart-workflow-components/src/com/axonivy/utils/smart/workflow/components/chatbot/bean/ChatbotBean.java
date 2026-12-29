@@ -15,7 +15,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import static com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils.cmsText;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 
@@ -45,9 +44,6 @@ public class ChatbotBean implements Serializable {
   interface Message {
     String ANSWER_FAILED = "Chatbot failed to answer the question.";
     String EMPTY_ANSWER = "Chatbot received an empty answer from the AI.";
-  }
-
-  interface Pattern {
     String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
   }
 
@@ -144,7 +140,7 @@ public class ChatbotBean implements Serializable {
       handleResults(result);
     } catch (Exception e) {
       Ivy.log().error(Message.ANSWER_FAILED, e);
-      error = new SmartWorkflowErrorMessage(cmsText("ErrorMessage"));
+      error = new SmartWorkflowErrorMessage(ChatbotError.ANSWER_FAILED.getMessage());
     }
   }
 
@@ -156,18 +152,18 @@ public class ChatbotBean implements Serializable {
 
   private void handleResults(Map<String, Object> result) {
     if (result.get(Variable.BLOCK_REASON) instanceof ChatbotError reason) {
-      Ivy.log().warn(String.format(Pattern.ANSWER_BLOCKED, reason));
+      Ivy.log().warn(String.format(Message.ANSWER_BLOCKED, reason));
       boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
       if (questionRejected) {
         userMessage = chatHistory.removeLast().getContent();
       }
-      error = new SmartWorkflowErrorMessage(cmsText(reason.getCmsKey()), !questionRejected);
+      error = new SmartWorkflowErrorMessage(reason.getMessage(), !questionRejected);
       return;
     }
     String answer = (String) result.get(Variable.ANSWER);
     if (answer == null || answer.isBlank()) {
       Ivy.log().warn(Message.EMPTY_ANSWER);
-      error = new SmartWorkflowErrorMessage(cmsText("EmptyAnswerMessage"));
+      error = new SmartWorkflowErrorMessage(ChatbotError.EMPTY_ANSWER.getMessage());
       return;
     }
     chatHistory.add(SmartWorkflowMessage.ai(answer));

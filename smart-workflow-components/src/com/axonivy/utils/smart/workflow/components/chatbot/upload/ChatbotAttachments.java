@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 import org.apache.commons.io.FilenameUtils;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
@@ -38,7 +38,7 @@ public final class ChatbotAttachments implements Serializable {
     }
     byte[] bytes = content.get();
     if (!isContentMatchingExtension(name, bytes)) {
-      notices.add(ChatbotUtils.cmsText("UploadContentMismatchMessage", name));
+      notices.add(ChatbotError.UPLOAD_CONTENT_MISMATCH.getMessage(name));
       return;
     }
     files.add(new ChatbotFile(name, bytes));
@@ -59,9 +59,8 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   private static String rejectedNotice(String fileName) {
-    return ChatbotUtils.cmsText("UploadRejectedMessage", fileName, String.valueOf(ChatbotConstant.MAX_FILES),
-        supportedTypes(), String.valueOf(ChatbotConstant.MAX_FILE_SIZE_MB),
-        String.valueOf(ChatbotConstant.MAX_TOTAL_SIZE_MB));
+    return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes(),
+        ChatbotConstant.MAX_FILE_SIZE_MB, ChatbotConstant.MAX_TOTAL_SIZE_MB);
   }
 
   private long totalSize() {
