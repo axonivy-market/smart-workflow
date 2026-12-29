@@ -40,9 +40,9 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
@@ -134,8 +134,8 @@ class TestChatbotUpload {
   @Test
   void upload_tooLarge_isRefusedWithNotice() {
     upload(
-        file("large.pdf", SampleDocuments.pdfOfSize(ChatbotAttachments.MAX_FILE_SIZE + 1)),
-        file("fits.pdf", SampleDocuments.pdfOfSize(ChatbotAttachments.MAX_FILE_SIZE)));
+        file("large.pdf", SampleDocuments.pdfOfSize(ChatbotConstant.MAX_FILE_SIZE + 1)),
+        file("fits.pdf", SampleDocuments.pdfOfSize(ChatbotConstant.MAX_FILE_SIZE)));
 
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("fits.pdf");
     assertThat(bean.getUploadNotices()).singleElement().asString()
@@ -145,9 +145,9 @@ class TestChatbotUpload {
 
   @Test
   void upload_moreThanFitsInTotal_isRefusedWithNotice() {
-    long filesThatFit = ChatbotAttachments.MAX_TOTAL_SIZE / ChatbotAttachments.MAX_FILE_SIZE;
+    long filesThatFit = ChatbotConstant.MAX_TOTAL_SIZE / ChatbotConstant.MAX_FILE_SIZE;
     for (int i = 0; i < filesThatFit; i++) {
-      upload(file("scan-" + i + ".pdf", SampleDocuments.pdfOfSize(ChatbotAttachments.MAX_FILE_SIZE)));
+      upload(file("scan-" + i + ".pdf", SampleDocuments.pdfOfSize(ChatbotConstant.MAX_FILE_SIZE)));
     }
     assertThat(bean.getUploadNotices()).isEmpty();
 
@@ -167,21 +167,21 @@ class TestChatbotUpload {
 
   @Test
   void upload_moreFilesThanTheLimit_isRefusedWithNotice() {
-    for (int i = 0; i <= ChatbotAttachments.MAX_FILES; i++) {
+    for (int i = 0; i <= ChatbotConstant.MAX_FILES; i++) {
       upload(file("invoice-" + i + ".pdf", PDF));
     }
 
-    assertThat(bean.getAttachments()).hasSize(ChatbotAttachments.MAX_FILES);
+    assertThat(bean.getAttachments()).hasSize(ChatbotConstant.MAX_FILES);
     assertThat(bean.getUploadNotices()).singleElement().asString()
-        .contains("invoice-" + ChatbotAttachments.MAX_FILES + ".pdf");
+        .contains("invoice-" + ChatbotConstant.MAX_FILES + ".pdf");
   }
 
   @Test
   void uploadFiles_attachesChosenFiles_neverReadsOneItsNameOrSizeRulesOut() {
     var files = new UploadedFiles(List.of(
         new ChosenFile("invoice.pdf", PDF.length, PDF),
-        new ChosenFile("large.pdf", ChatbotAttachments.MAX_FILE_SIZE + 1, null),
-        new ChosenFile("notes.txt", ChatbotAttachments.MAX_FILE_SIZE, null)));
+        new ChosenFile("large.pdf", ChatbotConstant.MAX_FILE_SIZE + 1, null),
+        new ChosenFile("notes.txt", ChatbotConstant.MAX_FILE_SIZE, null)));
     upload(file("earlier.txt", TEXT));
     assertThat(bean.getUploadNotices()).hasSize(1);
 
