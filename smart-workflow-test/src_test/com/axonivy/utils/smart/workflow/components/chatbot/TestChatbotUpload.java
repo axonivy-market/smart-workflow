@@ -59,7 +59,7 @@ class TestChatbotUpload {
   private static final String CONTENT_MISMATCH = "match its file type";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
 
-  private final Map<String, Boolean> flags = new HashMap<>();
+  private final Map<String, Object> flags = new HashMap<>();
   private final RecordingListener listener = new RecordingListener();
   private ChatbotBean bean;
 
@@ -73,7 +73,7 @@ class TestChatbotUpload {
 
     bean = new ChatbotBean() {
       @Override
-      protected void report(String clientFlag, boolean value) {
+      protected void report(String clientFlag, Object value) {
         flags.put(clientFlag, value);
       }
 

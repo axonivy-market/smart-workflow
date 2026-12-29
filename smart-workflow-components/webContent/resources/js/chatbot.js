@@ -82,6 +82,10 @@ var AiChatbot = (function() {
   }
 
   function afterAnswer(chat, args) {
+    // before setAnswering, which enables Send only when there is text; newer text of the user stays
+    if (args?.blockedQuestion && !chat.input.value.trim()) {
+      chat.input.value = args.blockedQuestion;
+    }
     setAnswering(chat, false);
     autoGrow(chat.input);
     refreshThread(chat);
@@ -92,16 +96,18 @@ var AiChatbot = (function() {
     chat.input.focus();
   }
 
-  function requestFailed(chat) {
+  function requestFailed(chat, request) {
     chat.requestError.hidden = false;
+    chat.requestError.setAttribute('data-failed-request', request);
   }
 
   function retryRequest(chat) {
-    // a failed send kept its text in the input, which enables Send; a failed answer left the input empty
-    if (chat.send.disabled) {
-      waitForAnswer(chat);
-    } else {
+    var sendFailed = chat.requestError.getAttribute('data-failed-request') === 'send';
+    // Send is disabled when the user has cleared the text: nothing left to send
+    if (sendFailed && !chat.send.disabled) {
       chat.send.click();
+    } else {
+      waitForAnswer(chat);
     }
   }
 
