@@ -81,7 +81,7 @@
                     </div>
 
                     <p:dataTable id="items" value="#{data.invoice.items}" var="item"
-                      emptyMessage="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/NoItems')}" tableStyle="table-layout: fixed;"
+                      emptyMessage="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/NoItems')}"
                       rowStyleClass="#{data.justFilledInvoice or item.description eq data.justFilledItem ? 'invoice-just-filled' : ''}">
                       <p:column headerText="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/ItemDescription')}" styleClass="w-5">
                         <ui:param name="details"
