@@ -13,9 +13,11 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileType;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 
+import ch.ivyteam.ivy.environment.IvyTest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+@IvyTest
 class TestChatbotUtils {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
