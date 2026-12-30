@@ -174,6 +174,8 @@ extractInstructions="... write as itemName the description of the invoice item t
   exactly as in this list of invoice items: #{data.knownItems}"
 ```
 
+> **Important:** Text from a document becomes part of the agent's instructions this way, so a manipulated document can influence how the next files are read. Pass on only what the AI needs.
+
 With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once.
 
 The new object is set in `extractTo`, and your listener is called with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
