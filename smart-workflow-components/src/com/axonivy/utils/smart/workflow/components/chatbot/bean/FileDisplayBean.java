@@ -3,7 +3,7 @@ package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.FileStatus;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
 
@@ -29,16 +29,16 @@ public class FileDisplayBean {
     };
   }
 
-  public String readingIcon(String fileName, State state) {
-    return switch (state) {
+  public String readingIcon(String fileName, FileStatus status) {
+    return switch (status) {
       case READING -> "ti ti-loader-2";
       case FAILED -> "ti ti-alert-circle";
       case WAITING, READ -> icon(fileName);
     };
   }
 
-  public String readingStatusUri(State state) {
-    return switch (state) {
+  public String readingStatusUri(FileStatus status) {
+    return switch (status) {
       case WAITING -> StatusUri.WAITING;
       case READING -> StatusUri.READING;
       case READ -> StatusUri.READ;

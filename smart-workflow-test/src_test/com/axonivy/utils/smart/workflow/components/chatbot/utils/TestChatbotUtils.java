@@ -7,10 +7,9 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import tools.jackson.databind.JsonNode;
@@ -99,11 +98,12 @@ class TestChatbotUtils {
   void toAgentQuery_uploadedDocuments_areNamedButNotIncluded() {
     var invoice = pdf("invoice.pdf");
     var scan = pdf("scan.pdf");
+    var readBatch = new ChatbotFileBatch(List.of(invoice));
+    readBatch.markRead();
     var history = List.of(
         SmartWorkflowMessage.userFile(invoice),
-        SmartWorkflowMessage.aiFileReport("Processed 1 file(s)\n• invoice.pdf",
-            List.of(FileResult.read(invoice)), List.of()),
-        SmartWorkflowMessage.userFiles(new ChatbotReading(List.of(scan, pdf("notes.pdf")))),
+        SmartWorkflowMessage.aiFileReport(readBatch),
+        SmartWorkflowMessage.userFiles(new ChatbotFileBatch(List.of(scan, pdf("notes.pdf")))),
         SmartWorkflowMessage.user("What did you read?"));
 
     JsonNode turns = parse(ChatbotUtils.toAgentQuery(history)).get("chatHistory");
