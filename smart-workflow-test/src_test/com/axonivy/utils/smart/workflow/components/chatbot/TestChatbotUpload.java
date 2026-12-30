@@ -428,7 +428,7 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendAllFiles_failedFile_isReported_staysAttachedForAnotherTry() {
+  void sendAllFiles_failedFile_isReportedAndDropped() {
     ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice", invoiceJson("INV-3"));
     upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
 
@@ -446,30 +446,6 @@ class TestChatbotUpload {
     assertThat(report.getContent())
         .startsWith("Processed 2 file(s)\n• first.pdf\n• third.jpg\n\n")
         .contains("• second.png: The AI couldn't read second.png.");
-    assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("second.png");
-
-    ChatbotChat.answering(invoiceJson("INV-2"));
-    bean.sendFile(attachment("second.png").getId());
-    extract();
-
-    assertThat(bean.getError()).isNull();
-    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-3", "INV-2");
-  }
-
-  @Test
-  void sendAllFiles_failureThatARetryCannotRepair_dropsTheFiles() {
-    var ai = ChatbotChat.answering(invoiceJson("INV-1"));
-    listener.failure = new IllegalStateException("the host dialog failed");
-    upload(file("first.pdf", PDF), file("second.png", PNG));
-
-    bean.sendAllFiles();
-    extractWhileNextFileIsPending();
-
-    assertThat(ai.requests()).hasSize(2);
-    assertThat(bean.getError()).isNull();
-    assertThat(bean.getChatHistory().getLast().getBatch().getFailedFiles())
-        .extracting(BatchFile::getName, failed -> failed.getReason().contains("can't be used"))
-        .containsExactly(tuple("first.pdf", true), tuple("second.png", true));
     assertThat(bean.getAttachments()).isEmpty();
   }
 

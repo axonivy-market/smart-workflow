@@ -75,10 +75,6 @@ public final class ChatbotAttachments implements Serializable {
     return removed;
   }
 
-  public void restore(ChatbotFile file) {
-    files.add(file);
-  }
-
   private static String rejectedNotice(String fileName) {
     String supportedTypes = String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
     return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes,

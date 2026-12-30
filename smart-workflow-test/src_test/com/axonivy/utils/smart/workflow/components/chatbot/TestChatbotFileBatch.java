@@ -39,23 +39,21 @@ class TestChatbotFileBatch {
 
   @Test
   void allDone_reportsResultOfEachFile() {
-    var files = files("a.pdf", "b.pdf", "c.pdf");
-    var batch = new ChatbotFileBatch(files);
+    var batch = new ChatbotFileBatch(files("a.pdf", "b.pdf", "c.pdf"));
 
     batch.markRead();
-    batch.markFailed("AI down", true);
-    batch.markFailed("setup", false);
+    batch.markFailed("AI down");
+    batch.markRead();
 
     assertThat(batch.isInProgress()).isFalse();
     assertThat(batch.currentFile()).isEmpty();
-    assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.FAILED, FileStatus.FAILED);
+    assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.FAILED, FileStatus.READ);
     assertThat(batch.getReadFiles())
         .extracting(BatchFile::getName, BatchFile::getSize, BatchFile::isFailed)
-        .containsExactly(tuple("a.pdf", 1L, false));
+        .containsExactly(tuple("a.pdf", 1L, false), tuple("c.pdf", 1L, false));
     assertThat(batch.getFailedFiles())
         .extracting(BatchFile::getName, BatchFile::isFailed, BatchFile::getReason)
-        .containsExactly(tuple("b.pdf", true, "AI down"), tuple("c.pdf", true, "setup"));
-    assertThat(batch.filesToRetry()).containsExactly(files.get(1));
+        .containsExactly(tuple("b.pdf", true, "AI down"));
   }
 
   @Test

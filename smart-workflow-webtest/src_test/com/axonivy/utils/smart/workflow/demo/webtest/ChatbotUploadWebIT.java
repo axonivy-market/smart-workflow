@@ -302,7 +302,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void readsAll_failedFile_isReported_andStaysAttached() {
+  void readsAll_failedFile_isReported_andDropped() {
     mockAi(
         whenRequestContains(PNG_REQUEST).thenFail(Failure.SERVER_ERROR),
         whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
@@ -316,7 +316,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.error().shouldNot(exist);
     $$(".chatbot-file-card-failed").shouldHave(texts("InvoiceImage.png"));
     $(".chatbot-files .chatbot-file-failed").shouldHave(text("InvoiceImage.png"));
-    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoiceImage.png"));
+    chatbot.attachments().shouldHave(size(0));
     invoiceNumber().shouldHave(value("INV-101"));
   }
 
