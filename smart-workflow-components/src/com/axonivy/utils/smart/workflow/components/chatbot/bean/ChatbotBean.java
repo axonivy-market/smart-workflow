@@ -274,14 +274,7 @@ public class ChatbotBean implements Serializable {
 
   private void post(SmartWorkflowMessage message) {
     error = null;
-    releaseEarlierFiles();
     chatHistory.add(message);
-  }
-
-  private void releaseEarlierFiles() {
-    chatHistory.stream()
-        .filter(SmartWorkflowMessage::hasFile)
-        .forEach(earlier -> earlier.getFile().release());
   }
 
   private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
@@ -292,7 +285,7 @@ public class ChatbotBean implements Serializable {
 
   private void extract(ChatbotFile document, Extraction extraction) {
     switch (read(document, extraction)) {
-      case AgentResult.Failed failed -> failExtraction(document, failed.error(), isRetryAllowed(failed.error()));
+      case AgentResult.Failed failed -> failExtraction(document, failed.error());
       case AgentResult.Answered answered -> completeExtraction(document, answered.value());
     }
   }
@@ -328,21 +321,15 @@ public class ChatbotBean implements Serializable {
     return new AgentResult.Failed(ChatbotError.EXTRACT_SETUP);
   }
 
-  private static boolean isRetryAllowed(ChatbotError reason) {
-    return reason != ChatbotError.EXTRACT_SETUP;
-  }
-
   private void notifyListener(MethodExpression listener) {
     if (listener != null) {
       listener.invoke(elContext(), new Object[0]);
     }
   }
 
-  private void failExtraction(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
-    if (!retryAllowed) {
-      document.release();
-    }
-    showError(reason, retryAllowed, document.getName());
+  private void failExtraction(ChatbotFile document, ChatbotError reason) {
+    document.release();
+    showError(reason, false, document.getName());
   }
 
   private void completeExtraction(ChatbotFile document, Object extracted) {
@@ -364,9 +351,10 @@ public class ChatbotBean implements Serializable {
   private void readNextFile(Extraction extraction) {
     batch.currentFile().ifPresent(file -> {
       switch (read(file, extraction)) {
-        case AgentResult.Failed failed -> failReading(file, failed.error(), isRetryAllowed(failed.error()));
+        case AgentResult.Failed failed -> batch.markFailed(failed.error().getMessage(file.getName()));
         case AgentResult.Answered answered -> completeReading(file, answered.value());
       }
+      file.release();
     });
     if (batch.isInProgress()) {
       reportToClient(ClientParam.NEXT_FILE_PENDING, true);
@@ -375,22 +363,13 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void failReading(ChatbotFile file, ChatbotError reason, boolean retryAllowed) {
-    batch.markFailed(reason.getMessage(file.getName()), retryAllowed);
-    if (!retryAllowed) {
-      file.release();
-    }
-  }
-
   private void completeReading(ChatbotFile file, Object extracted) {
     storeInCase(file);
     batch.markRead(ExtractedData.toDisplayJson(extracted));
-    file.release();
   }
 
   private void finishReading() {
     post(SmartWorkflowMessage.aiFileReport(batch));
-    batch.filesToRetry().forEach(attachments::restore);
     reportToClient(ClientParam.READING_FINISHED, true);
   }
 

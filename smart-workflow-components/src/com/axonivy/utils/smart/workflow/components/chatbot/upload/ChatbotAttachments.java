@@ -75,10 +75,6 @@ public final class ChatbotAttachments implements Serializable {
     return removed;
   }
 
-  public void restore(ChatbotFile file) {
-    files.add(file);
-  }
-
   public static String supportedTypes() {
     return String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
   }

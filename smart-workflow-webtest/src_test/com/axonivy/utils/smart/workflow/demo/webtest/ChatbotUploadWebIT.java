@@ -313,28 +313,29 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void failedExtraction_sendsNoData_canBeRetried() {
+  void failedExtraction_sendsNoData_fileCanBeAttachedAgain() {
     mockAi(always().thenFail(Failure.SERVER_ERROR));
     openChatbot();
     chatbot.upload(INVOICE_PDF);
     chatbot.read("InvoicePdf.pdf");
 
     chatbot.error().shouldBe(visible, ANSWER_TIMEOUT).shouldHave(text("couldn't read InvoicePdf.pdf"));
+    chatbot.retry().shouldNot(exist);
     chatbot.answers().shouldHave(size(0));
     chatbot.fileMessages().shouldHave(size(1));
     invoiceNumber().shouldHave(exactValue(""));
 
     mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
-    chatbot.retry().click();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
 
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.error().shouldNot(exist);
-    chatbot.fileMessages().shouldHave(size(1));
     invoiceNumber().shouldHave(value("INV-101"));
   }
 
   @Test
-  void readsAll_failedFile_isReported_andStaysAttached() {
+  void readsAll_failedFile_isReported_andDropped() {
     mockAi(
         whenRequestContains(PNG_REQUEST).thenFail(Failure.SERVER_ERROR),
         whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
@@ -348,7 +349,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.error().shouldNot(exist);
     $$(".chatbot-file-card-failed").shouldHave(texts("InvoiceImage.png"));
     $(".chatbot-files .chatbot-file-failed").shouldHave(text("InvoiceImage.png"));
-    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoiceImage.png"));
+    chatbot.attachments().shouldHave(size(0));
     invoiceNumber().shouldHave(value("INV-101"));
 
     chatbot.openFile("InvoiceImage.png");

@@ -164,30 +164,24 @@ The update runs after each successful extraction, in a request of its own. Chat 
 
 ### When an extraction fails
 
-When a document cannot be read, `extractTo` keeps its value and your listener is not called.
-
-**The user can retry** when:
+When a document cannot be read, the chat shows an error and drops the file. `extractTo` keeps its value and your listener is not called. To try again, the user attaches the file again. This happens when:
 
 - the AI service fails or returns something that does not fit the class,
 - a [guardrail](guardrails.md) blocks the request or the result,
 - the [circuit breaker](circuit-breaker.md) has stopped the AI.
 
-For a file sent with **Read**, the chat shows an error with a **Retry** button, and the file stays in the chat until it was read. Guardrails and the circuit breaker work as for chat messages, with one difference: a question that an input guardrail blocks goes back into the message box to be rephrased, while a blocked file stays in the chat with **Retry**.
+With **Read all**, a failure does not stop the other files. The answer lists the file under the ones that could not be read, and its card tells why.
 
-With **Read all**, a failure does not stop the other files. The answer lists the file under the ones that could not be read, its card tells why, and the file goes back to the attached files, so the user can send it again.
-
-**The user cannot retry** when the mistake is in the dialog and a retry would end the same way:
+A mistake in the dialog also ends with an error. It asks the user to contact an administrator, and the log contains the cause:
 
 - the property in `extractTo` does not exist or has no setter. The AI is not called.
-- your listener throws an exception. `extractTo` already contains the new object then, and the AI is not called again.
-
-The error then has no button and asks the user to contact an administrator. With **Read all**, such a file is listed as not read and is not attached again. Both cases are written to the log as errors.
+- your listener throws an exception. `extractTo` already contains the new object then.
 
 A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: `extractTo` is set to the empty object. Use a listener if your form must keep its values then. The demo ignores an invoice without a number or items.
 
 ### What happens to the files
 
-An attached file is a temporary file. The chat keeps it for as long as the user can still do something with it: while it is attached, while a failed read can be retried, and, once an answer lists it, for the download in its details. A removed file is deleted at once, everything else at the latest when the user's session ends.
+An attached file is a temporary file. It is deleted when the user removes it. A file that an answer lists is kept for the download in its details. All files are deleted at the latest when the user's session ends.
 
 Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
 

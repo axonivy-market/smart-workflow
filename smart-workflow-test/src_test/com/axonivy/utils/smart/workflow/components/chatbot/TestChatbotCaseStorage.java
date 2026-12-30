@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.FilesUploadEvent;
+import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
 
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
@@ -55,17 +56,16 @@ class TestChatbotCaseStorage {
   @Test
   void answer_storesFileInCase_onlyOnceItIsRead() {
     ChatbotChat.answering("not an invoice");
-    attach("invoice.pdf", "neverRead.pdf");
-    bean.sendFile(bean.getAttachments().getFirst().getId());
+    upload("invoice.pdf", "neverRead.pdf");
 
-    read();
+    read("invoice.pdf");
 
     assertThat(bean.getError()).isNotNull();
     assertThat(storedFiles()).isEmpty();
 
     ChatbotChat.answering(invoiceJson("INV-108"));
-    bean.retry();
-    read();
+    upload("invoice.pdf");
+    read("invoice.pdf");
 
     assertThat(bean.getError()).isNull();
     assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
@@ -74,24 +74,34 @@ class TestChatbotCaseStorage {
   @Test
   void readAll_storesEachFileOnceItIsRead_andNoFailedFile() {
     ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice");
-    attach("invoice.pdf", "failed.pdf");
+    upload("invoice.pdf", "failed.pdf");
     bean.sendAllFiles();
 
-    read();
+    answer();
 
     assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
 
-    read();
+    answer();
 
     assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
   }
 
-  private void attach(String... fileNames) {
-    var files = Stream.of(fileNames).map(name -> new ChosenFile(name, PDF.length, PDF)).toArray(ChosenFile[]::new);
-    bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(List.of(files))));
+  private void upload(String... fileNames) {
+    List<UploadedFile> files = Stream.of(fileNames)
+        .<UploadedFile>map(name -> new ChosenFile(name, PDF.length, PDF))
+        .toList();
+    bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(files)));
   }
 
-  private void read() {
+  private void read(String fileName) {
+    bean.getAttachments().stream()
+        .filter(file -> file.getName().equals(fileName))
+        .findFirst()
+        .ifPresent(file -> bean.sendFile(file.getId()));
+    answer();
+  }
+
+  private void answer() {
     bean.answer(null, null, form.expression("invoice"), null, null);
   }
 

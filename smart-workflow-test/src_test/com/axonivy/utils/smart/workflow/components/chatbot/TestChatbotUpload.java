@@ -58,6 +58,7 @@ class TestChatbotUpload {
 
   private static final String UNSUPPORTED_TYPE = "PDF, PNG, JPG, JPEG";
   private static final String CONTENT_MISMATCH = "match its file type";
+  private static final String CIRCUIT_BREAKER_ENABLED = "AI.CircuitBreaker.Enabled";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
 
   private final Map<String, Object> clientParams = new HashMap<>();
@@ -71,7 +72,7 @@ class TestChatbotUpload {
     fixture.var(OpenAiConf.API_KEY, "");
     fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
     fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
-    fixture.var("AI.CircuitBreaker.Enabled", "false");
+    fixture.var(CIRCUIT_BREAKER_ENABLED, "false");
 
     bean = new ChatbotBean() {
       @Override
@@ -337,150 +338,72 @@ class TestChatbotUpload {
         .containsExactly("invoice.pdf");
   }
 
-  /* failures the user can retry */
+  /* failures */
 
-  @Test
-  void answer_aiFailure_keepsFileForRetry_doesNotCallListener() {
-    MockOpenAI.defineChat(_ -> Response.status(Response.Status.BAD_REQUEST).entity("{}").build());
+  static Stream<Arguments> extractionFailures() {
+    Runnable serviceError = () -> MockOpenAI.defineChat(_ -> Response.status(Response.Status.BAD_REQUEST).entity("{}").build());
+    Runnable wrongData = () -> ChatbotChat.answering("This is not an invoice.");
+    Runnable invoice = () -> ChatbotChat.answering(invoiceJson("unused"));
+    return Stream.of(
+        Arguments.of(CIRCUIT_BREAKER_ENABLED, "false", serviceError, "couldn't read invoice.pdf"),
+        Arguments.of(CIRCUIT_BREAKER_ENABLED, "false", wrongData, "couldn't read invoice.pdf"),
+        Arguments.of(CIRCUIT_BREAKER_ENABLED, "true", invoice, "switched off"),
+        Arguments.of(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "DummyInputGuardrail", invoice,
+            "invoice.pdf didn't pass a safety check"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("extractionFailures")
+  void answer_extractionFails_dropsFile_doesNotCallListener(String variable, String value, Runnable ai, String message,
+      AppFixture fixture) {
+    fixture.var(variable, value);
+    ai.run();
     send("invoice.pdf", PDF);
 
     extract();
 
+    assertFileDropped();
+    assertThat(bean.getError().getContent()).contains(message);
     assertThat(listener.invoices).isEmpty();
-    assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
-    assertThat(bean.getError().isRetryAllowed()).isTrue();
-    assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
-    assertThat(bean.getChatHistory()).hasSize(1);
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isEqualTo(PDF);
-
-    ChatbotChat.answering(invoiceJson("INV-105"));
-    bean.retry();
-    extract();
-
-    assertThat(bean.getError()).isNull();
-    assertThat(form.getInvoice().getInvoiceNumber()).isEqualTo("INV-105");
-    assertThat(listener.invoices).hasSize(1);
-    assertThat(bean.getChatHistory()).hasSize(2);
+    assertThat(bean.getUserMessage()).as("only a question goes back into the message box").isNull();
   }
-
-  @Test
-  void answer_notTheExpectedData_keepsFileForRetry_doesNotCallListener() {
-    ChatbotChat.answering("This is not an invoice.");
-    send("invoice.pdf", PDF);
-
-    extract();
-
-    assertThat(listener.invoices).isEmpty();
-    assertThat(bean.getError().isRetryAllowed()).isTrue();
-    assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
-    assertThat(bean.getChatHistory()).hasSize(1);
-  }
-
-  @Test
-  void answer_inputGuardrail_blocksExtraction_doesNotCallListener(AppFixture fixture) {
-    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "DummyInputGuardrail");
-    var ai = ChatbotChat.answering(invoiceJson("unused"));
-    send("invoice.pdf", PDF);
-
-    extract();
-
-    assertThat(ai.requests()).isEmpty();
-    assertThat(listener.invoices).isEmpty();
-    assertThat(bean.getError().getContent())
-        .contains("invoice.pdf")
-        .contains("didn't pass a safety check");
-    assertThat(bean.getError().isRetryAllowed())
-        .as("unlike a question, a file cannot be rephrased, so it stays in the chat for a retry")
-        .isTrue();
-    assertThat(bean.getChatHistory()).hasSize(1);
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isEqualTo(PDF);
-    assertThat(bean.getUserMessage()).isNull();
-  }
-
-  @Test
-  void answer_outputGuardrail_blocksExtraction_doesNotCallListener(AppFixture fixture) {
-    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "SensitiveDataOutputGuardrail");
-    ChatbotChat.answering(invoiceJson("sk-proj-abcdefghijklmnopqrstuvwxyz123456"));
-    send("invoice.pdf", PDF);
-
-    extract();
-
-    assertThat(listener.invoices).isEmpty();
-    assertThat(bean.getError().isRetryAllowed()).isTrue();
-    assertThat(bean.getError().getContent()).contains("invoice.pdf").contains("isn't used");
-    assertThat(bean.getChatHistory()).hasSize(1);
-
-    ChatbotChat.answering(invoiceJson("INV-106"));
-    bean.retry();
-    extract();
-
-    assertThat(bean.getError()).isNull();
-    assertThat(listener.invoices).hasSize(1);
-  }
-
-  @Test
-  void answer_circuitBreaker_blocksExtraction_doesNotCallListener(AppFixture fixture) {
-    fixture.var("AI.CircuitBreaker.Enabled", "true");
-    var ai = ChatbotChat.answering(invoiceJson("unused"));
-    send("invoice.pdf", PDF);
-
-    extract();
-
-    assertThat(ai.requests()).isEmpty();
-    assertThat(listener.invoices).isEmpty();
-    assertThat(bean.getError().isRetryAllowed()).isTrue();
-    assertThat(bean.getError().getContent()).contains("switched off");
-    assertThat(bean.getChatHistory()).hasSize(1);
-  }
-
-  /* failures no retry can repair: mistakes in the dialog that uses the chatbot */
 
   @ParameterizedTest
   @ValueSource(strings = {"missing", "readOnlyInvoice"})
-  void answer_propertyCannotBeSet_isNotBlamedOnTheAi_cannotBeRetried(String property) {
+  void answer_propertyCannotBeSet_isNotBlamedOnTheAi(String property) {
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression(property), null, listener);
 
+    assertFileDropped();
     assertThat(ai.requests()).isEmpty();
     assertThat(listener.invoices).isEmpty();
     assertThat(bean.getError().getContent())
         .contains("invoice.pdf")
         .contains("isn't set up correctly")
         .doesNotContain("AI");
-    assertThat(bean.getError().isRetryAllowed()).isFalse();
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).as("nothing is kept for a retry").isNull();
-
-    bean.retry();
-    bean.answer(null, null, form.expression(property), null, listener);
-
-    assertThat(ai.requests()).isEmpty();
-    assertThat(bean.getError().isRetryAllowed()).isFalse();
   }
 
   @Test
-  void answer_listenerFails_isNotBlamedOnTheAi_asksTheAiOnlyOnce() {
-    var ai = ChatbotChat.answering(invoiceJson("INV-107"));
+  void answer_listenerFails_isNotBlamedOnTheAi() {
+    ChatbotChat.answering(invoiceJson("INV-107"));
     listener.failure = new IllegalStateException("the host dialog failed");
     send("invoice.pdf", PDF);
 
     extract();
 
-    assertThat(ai.requests()).hasSize(1);
+    assertFileDropped();
     assertThat(bean.getError().getContent())
         .contains("invoice.pdf can't be used")
         .doesNotContain("AI");
+  }
+
+  private void assertFileDropped() {
     assertThat(bean.getError().isRetryAllowed()).isFalse();
     assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
     assertThat(bean.getChatHistory()).as("the chat does not say that the file was read").hasSize(1);
     assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isNull();
-
-    bean.retry();
-    extract();
-
-    assertThat(ai.requests()).as("the document is not sent to the AI again").hasSize(1);
-    assertThat(bean.getError().isRetryAllowed()).isFalse();
   }
 
   /* read all */
@@ -516,7 +439,7 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendAllFiles_failedFile_isReported_staysAttachedForAnotherTry() {
+  void sendAllFiles_failedFile_isReportedAndDropped() {
     ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice", invoiceJson("INV-3"));
     upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
 
@@ -535,30 +458,6 @@ class TestChatbotUpload {
     assertThat(report.getContent())
         .startsWith("Processed 2 file(s)\n• first.pdf\n• third.jpg\n\n")
         .contains("• second.png: The AI couldn't read second.png.");
-    assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("second.png");
-
-    ChatbotChat.answering(invoiceJson("INV-2"));
-    bean.sendFile(attachment("second.png").getId());
-    extract();
-
-    assertThat(bean.getError()).isNull();
-    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-3", "INV-2");
-  }
-
-  @Test
-  void sendAllFiles_failureThatARetryCannotRepair_dropsTheFiles() {
-    var ai = ChatbotChat.answering(invoiceJson("INV-1"));
-    listener.failure = new IllegalStateException("the host dialog failed");
-    upload(file("first.pdf", PDF), file("second.png", PNG));
-
-    bean.sendAllFiles();
-    extractWhileNextFileIsPending();
-
-    assertThat(ai.requests()).hasSize(2);
-    assertThat(bean.getError()).isNull();
-    assertThat(bean.getChatHistory().getLast().getBatch().getFailedFiles())
-        .extracting(BatchFile::getName, failed -> failed.getReason().contains("can't be used"))
-        .containsExactly(tuple("first.pdf", true), tuple("second.png", true));
     assertThat(bean.getAttachments()).isEmpty();
   }
 
@@ -635,20 +534,6 @@ class TestChatbotUpload {
 
     assertThat(bean.getChatHistory().getLast().getContent()).isEqualTo("It is in the form.");
     assertThat(listener.invoices).hasSize(1);
-  }
-
-  @Test
-  void question_afterFailedFile_dropsThatFile() {
-    ChatbotChat.answering("not an invoice");
-    send("invoice.pdf", PDF);
-    extract();
-    assertThat(bean.getError()).isNotNull();
-
-    bean.setUserMessage("Hello");
-    bean.sendMessage();
-
-    assertThat(bean.getError()).isNull();
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isNull();
   }
 
   private void send(String fileName, byte[] content) {

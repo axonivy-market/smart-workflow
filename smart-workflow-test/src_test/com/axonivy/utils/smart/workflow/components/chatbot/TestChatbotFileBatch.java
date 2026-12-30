@@ -39,31 +39,21 @@ class TestChatbotFileBatch {
 
   @Test
   void allDone_reportsResultOfEachFile() {
-    var files = files("a.pdf", "b.pdf", "c.pdf");
-    var batch = new ChatbotFileBatch(files);
+    var batch = new ChatbotFileBatch(files("a.pdf", "b.pdf", "c.pdf"));
 
     batch.markRead("{\"number\":\"INV-1\"}");
-    batch.markFailed("AI down", true);
-    batch.markFailed("setup", false);
+    batch.markFailed("AI down");
+    batch.markRead("{}");
 
     assertThat(batch.isInProgress()).isFalse();
     assertThat(batch.currentFile()).isEmpty();
-    assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.FAILED, FileStatus.FAILED);
+    assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.FAILED, FileStatus.READ);
     assertThat(batch.getReadFiles())
-        .extracting(BatchFile::getName, BatchFile::getSize, BatchFile::isFailed)
-        .containsExactly(tuple("a.pdf", 1L, false));
+        .extracting(BatchFile::getName, BatchFile::getSize, BatchFile::isFailed, BatchFile::getExtractedData)
+        .containsExactly(tuple("a.pdf", 1L, false, "{\"number\":\"INV-1\"}"), tuple("c.pdf", 1L, false, "{}"));
     assertThat(batch.getFailedFiles())
         .extracting(BatchFile::getName, BatchFile::isFailed, BatchFile::getReason)
-        .containsExactly(tuple("b.pdf", true, "AI down"), tuple("c.pdf", true, "setup"));
-    assertThat(batch.filesToRetry()).containsExactly(files.get(1));
-
-    files.forEach(ChatbotFile::release);
-    assertThat(List.of(batch.getReadFiles().getFirst(), batch.getFailedFiles().getFirst()))
-        .extracting(BatchFile::getId, BatchFile::getContent, BatchFile::isDownloadable, BatchFile::getExtractedData)
-        .as("downloadable after the upload is released")
-        .containsExactly(
-            tuple(files.get(0).getId(), new byte[] {1}, true, "{\"number\":\"INV-1\"}"),
-            tuple(files.get(1).getId(), new byte[] {1}, true, ""));
+        .containsExactly(tuple("b.pdf", true, "AI down"));
   }
 
   @Test
