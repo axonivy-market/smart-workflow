@@ -5,6 +5,7 @@ import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule
 import static com.codeborne.selenide.ClickOptions.usingJavaScript;
 import static com.codeborne.selenide.CollectionCondition.allMatch;
 import static com.codeborne.selenide.CollectionCondition.size;
+import static com.codeborne.selenide.CollectionCondition.sizeGreaterThan;
 import static com.codeborne.selenide.CollectionCondition.texts;
 import static com.codeborne.selenide.Condition.cssClass;
 import static com.codeborne.selenide.Condition.disabled;
@@ -19,6 +20,7 @@ import static com.codeborne.selenide.Selenide.$$;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.Selenide.sleep;
+import static com.codeborne.selenide.SetValueOptions.withDate;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +30,7 @@ import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,10 +47,6 @@ import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 
-/**
- * Uploads documents in the chat of the File Extraction Demo (Chatbot): the chatbot extracts a PurchaseDocument from
- * each file, an invoice or the details of one of its items, and the dialog fills its form from it.
- */
 @IvyWebTest(browser = "chrome")
 class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
@@ -60,9 +59,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static final File HOSTING_PDF = sample("HostingSetupPdf.pdf");
   private static final File FEATURE_PNG = sample("FeatureDevelopmentImage.png");
 
-  /** a field of PurchaseDocument: only the requests of the extraction agent ask for it */
   private static final String EXTRACTION = "itemDetails";
-  /** the request of an extraction names the format of its document */
   private static final String PDF_REQUEST = "application/pdf";
   private static final String PNG_REQUEST = "image/png";
 
@@ -91,14 +88,13 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   @Test
   void showsTheIntro_untilTheFirstMessage() {
-    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    mockAi(always().thenAnswer("Noted."));
     openChatbot();
 
     chatbot.intro().shouldBe(visible).shouldHave(text("Let's read your invoices"), text("Drop or attach an invoice."));
     $("[id$=':downloadDemoDocuments']").shouldBe(visible);
 
-    chatbot.upload(INVOICE_PDF);
-    chatbot.read("InvoicePdf.pdf");
+    chatbot.ask("Hello");
 
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.intro().shouldNot(exist);
@@ -129,7 +125,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     invoiceNumber().shouldHave(value("INV-101"));
     $("[id$=':customerName']").shouldHave(value("Acme Corp"));
-    $("[id$=':invoiceDate_input']").shouldHave(value("2024-09-01"));
+    $("[id$=':invoiceDate']").shouldHave(value("2024-09-01"));
     $("[id$=':totalAmount']").shouldHave(text("119.00 USD"));
     $("[id$=':taxAmount']").shouldHave(text("19.00 USD"));
     items().shouldHave(size(1)).first().shouldHave(text(ITEM), text("No details yet"));
@@ -194,16 +190,18 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.read("InvoicePdf.pdf");
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     items().first().shouldHave(text("No details yet"));
+    dueDate().setValue(withDate(LocalDate.of(2024, 10, 15)));
 
     chatbot.upload(FEATURE_PNG);
     chatbot.read("FeatureDevelopmentImage.png");
 
     chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
     items().first().shouldNotHave(text("No details yet"));
-    items().first().$("a.invoice-item").shouldHave(text(ITEM)).click();
+    items().first().$("a").shouldHave(text(ITEM)).click();
     $(".item-details-dialog").shouldBe(visible)
         .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
     invoiceNumber().shouldHave(value("INV-101"));
+    dueDate().shouldHave(value("2024-10-15"));
   }
 
   /**
@@ -224,7 +222,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.answers().first().shouldHave(text("Processed 2 file(s)"));
     invoiceNumber().shouldHave(value("INV-101"));
-    items().first().$("a.invoice-item").shouldHave(text(ITEM));
+    items().first().$("a").shouldHave(text(ITEM));
   }
 
   @Test
@@ -320,7 +318,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.read("InvoicePdf.pdf");
 
-    // Ivy's own dialog about the lost connection covers the button
     chatbot.retryRequest().shouldBe(visible, enabled).click(usingJavaScript());
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
@@ -348,16 +345,23 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   @Test
   void documentOfAnotherKind_leavesTheFormAsItIs() {
-    mockAi(whenRequestContains(EXTRACTION).thenAnswer("{}"));
+    mockAi(
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
+        whenRequestContains(EXTRACTION).thenAnswer("{}"));
     openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    $$(".invoice-just-filled").shouldHave(sizeGreaterThan(0));
     invoiceNumber().setValue("typed by hand");
 
     chatbot.upload(INVOICE_PNG);
     chatbot.read("InvoiceImage.png");
 
-    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
+    $$(".invoice-just-filled").shouldHave(size(0));
     invoiceNumber().shouldHave(value("typed by hand"));
-    items().shouldHave(size(1)).first().shouldHave(text("No items"));
+    items().shouldHave(size(1)).first().shouldHave(text(ITEM));
   }
 
   /**
@@ -475,7 +479,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     var question = "What can you do?";
     mockAi(whenRequestContains(question).thenAnswer("I read invoices."));
     openChatbot();
-    // sends no change event: the server does not know the value, so updating the form would lose it
     executeJavaScript("arguments[0].value = 'typed by hand';", invoiceNumber());
 
     chatbot.ask(question);
@@ -511,7 +514,10 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     return $("[id$=':invoiceNumber']");
   }
 
-  /** the rows of the items table of the invoice */
+  private static SelenideElement dueDate() {
+    return $("[id$=':dueDate']");
+  }
+
   private static ElementsCollection items() {
     return $$("[id$=':items_data'] tr");
   }

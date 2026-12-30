@@ -176,6 +176,8 @@ extractInstructions="... write as itemName the description of the invoice item t
   exactly as in this list of invoice items: #{data.knownItems}"
 ```
 
+> **Important:** Text from a document becomes part of the agent's instructions this way, so a manipulated document can influence how the next files are read. Pass on only what the AI needs.
+
 With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once.
 
 The new object is set in `extractTo`, and your listener is called with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
@@ -219,7 +221,7 @@ Once a file was read and your listener accepted its data, the chatbot stores the
 
 ### Example
 
-The `smart-workflow-demo` project contains the process **File Extraction Demo (Chatbot)**. The chat introduces the steps in its `intro` facet, with a button that downloads demo documents. The user uploads an invoice and documents about its items. An invoice fills the form next to the chat; an item document adds details to its item in the table. See [`InvoiceUploadForm`](https://github.com/axonivy-market/smart-workflow/tree/master/smart-workflow-demo/dialog/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm) for the dialog and its `fillForm` method.
+In the process **File Extraction Demo (Chatbot)** of the `smart-workflow-demo` project, the user uploads an invoice and documents about its items, and the chatbot fills the form next to the chat. See [`InvoiceUploadForm`](https://github.com/axonivy-market/smart-workflow/tree/master/smart-workflow-demo/dialog/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm) for the dialog and its `fillForm` method.
 
 The extraction agent itself is the callable sub process `extractData(Binary,Class,String)` of `ChatbotAgents`. For extractions outside of a chat, use the agent element directly as described in [File Extraction](file-extraction.md).
 
