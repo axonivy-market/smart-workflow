@@ -155,7 +155,7 @@ The update runs after each successful extraction, in a request of its own. Chat 
 
 ### When an extraction fails
 
-After a failure, `extractTo` keeps its value and your listener is not called.
+When a document cannot be read, `extractTo` keeps its value and your listener is not called.
 
 **The user can retry** when:
 
@@ -168,7 +168,7 @@ The chat shows an error with a **Retry** button, and the file stays in the chat 
 **The user cannot retry** when the mistake is in the dialog and a retry would end the same way:
 
 - the property in `extractTo` does not exist or has no setter. The AI is not called.
-- your listener throws an exception. The AI is not called again for it.
+- your listener throws an exception. `extractTo` already contains the new object then, and the AI is not called again.
 
 The error then has no button and asks the user to contact an administrator. Both cases are written to the log as errors.
 
