@@ -276,9 +276,6 @@ class TestChatbotUpload {
         .containsExactly(
             tuple(MessageRole.USER, "[uploaded document: invoice.pdf]"),
             tuple(MessageRole.AI, "Processed 1 file(s)\n• invoice.pdf"));
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent())
-        .as("the upload is released after the extraction")
-        .isNull();
 
     var report = bean.getChatHistory().getLast();
     assertThat(report.isFileReport()).isTrue();
@@ -453,7 +450,7 @@ class TestChatbotUpload {
     assertThat(report.getBatch().getFailedFiles()).singleElement().satisfies(failed -> {
       assertThat(failed.getName()).isEqualTo("second.png");
       assertThat(failed.getReason()).contains("couldn't read second.png");
-      assertThat(failed.isDownloadable()).isTrue();
+      assertThat(failed.getContent()).as("kept for the download").isEqualTo(PNG);
     });
     assertThat(report.getContent())
         .startsWith("Processed 2 file(s)\n• first.pdf\n• third.jpg\n\n")

@@ -7,8 +7,6 @@ import java.util.Optional;
 
 import org.apache.commons.io.FilenameUtils;
 
-import ch.ivyteam.ivy.scripting.objects.File;
-
 public final class ChatbotFileBatch implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -26,7 +24,6 @@ public final class ChatbotFileBatch implements Serializable {
     private FileStatus status = FileStatus.WAITING;
     private String reason = "";
     private String extractedData = "";
-    private File content;
 
     private BatchFile(ChatbotFile file) {
       this.file = file;
@@ -69,11 +66,7 @@ public final class ChatbotFileBatch implements Serializable {
     }
 
     public byte[] getContent() {
-      return ChatbotFile.read(content);
-    }
-
-    public boolean isDownloadable() {
-      return content != null;
+      return file.getContent();
     }
   }
 
@@ -128,7 +121,6 @@ public final class ChatbotFileBatch implements Serializable {
 
   private void finish(BatchFile batchFile, FileStatus status) {
     batchFile.status = status;
-    batchFile.content = batchFile.file.keepForDownload();
     startNext();
   }
 

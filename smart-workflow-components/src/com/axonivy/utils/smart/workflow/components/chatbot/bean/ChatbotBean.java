@@ -175,7 +175,7 @@ public class ChatbotBean implements Serializable {
   }
 
   public StreamedContent downloadOpenFile() {
-    if (openFile == null || !openFile.isDownloadable()) {
+    if (openFile == null) {
       return null;
     }
     byte[] content = openFile.getContent();
@@ -336,7 +336,6 @@ public class ChatbotBean implements Serializable {
     storeInCase(document);
     var singleFileBatch = new ChatbotFileBatch(List.of(document));
     singleFileBatch.markRead(ExtractedData.toDisplayJson(extracted));
-    document.release();
     chatHistory.add(SmartWorkflowMessage.aiFileReport(singleFileBatch));
   }
 
@@ -354,7 +353,6 @@ public class ChatbotBean implements Serializable {
         case AgentResult.Failed failed -> batch.markFailed(failed.error().getMessage(file.getName()));
         case AgentResult.Answered answered -> completeReading(file, answered.value());
       }
-      file.release();
     });
     if (batch.isInProgress()) {
       reportToClient(ClientParam.NEXT_FILE_PENDING, true);
