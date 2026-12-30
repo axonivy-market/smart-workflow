@@ -28,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.openqa.selenium.Keys;
 import com.axonivy.ivy.webtest.IvyWebTest;
 import com.axonivy.ivy.webtest.engine.EngineUrl;
 import com.axonivy.ivy.webtest.engine.WebAppFixture;
@@ -133,6 +134,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.read("InvoicePdf.pdf");
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     items().first().shouldHave(text("No details yet"));
+    dueDate().sendKeys(Keys.chord(Keys.CONTROL, "a"), "2024-10-15", Keys.TAB);
 
     chatbot.upload(FEATURE_PNG);
     chatbot.read("FeatureDevelopmentImage.png");
@@ -143,6 +145,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     $(".item-details-dialog").shouldBe(visible)
         .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
     invoiceNumber().shouldHave(value("INV-101"));
+    dueDate().shouldHave(value("2024-10-15"));
   }
 
   @Test
@@ -325,6 +328,10 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   private static SelenideElement invoiceNumber() {
     return $("[id$=':invoiceNumber']");
+  }
+
+  private static SelenideElement dueDate() {
+    return $("[id$=':dueDate_input']");
   }
 
   /** the rows of the items table of the invoice */
