@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -48,13 +47,23 @@ class TestAgentCall {
     fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, inputGuardrails);
     ChatbotChat.answering("Hello!");
 
-    assertThat(AgentCall.ask(CHAT_SIGNATURE, Map.of("query", query), "answer", ChatbotError.ANSWER_FAILED))
+    assertThat(AgentCall.ask(CHAT_SIGNATURE, Map.of("query", query), "answer", String.class,
+        ChatbotError.ANSWER_FAILED))
         .isEqualTo(expected);
   }
 
-  @Test
-  void ask_unknownSignature_returnsFailure() {
-    assertThat(AgentCall.ask("unknownProcess(String)", Map.of(), "answer", ChatbotError.ANSWER_FAILED))
+  static Stream<Arguments> failingCalls() {
+    return Stream.of(
+        Arguments.of("unknownProcess(String)", String.class),
+        Arguments.of(CHAT_SIGNATURE, Integer.class));
+  }
+
+  @ParameterizedTest
+  @MethodSource("failingCalls")
+  void ask_unknownProcessOrUnexpectedType_returnsFailure(String signature, Class<?> resultType) {
+    ChatbotChat.answering("Hello!");
+
+    assertThat(AgentCall.ask(signature, Map.of("query", "Hi"), "answer", resultType, ChatbotError.ANSWER_FAILED))
         .isEqualTo(new AgentResult.Failed(ChatbotError.ANSWER_FAILED));
   }
 }
