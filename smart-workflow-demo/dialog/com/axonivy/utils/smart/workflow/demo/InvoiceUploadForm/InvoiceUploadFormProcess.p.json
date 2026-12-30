@@ -14,6 +14,7 @@
         "input" : {
           "map" : {
             "out.invoice" : "new com.axonivy.utils.ai.Invoice()",
+            "out.itemDetails" : "new java.util.HashMap()",
             "out.knownItems" : "\"\""
           }
         },
@@ -80,19 +81,12 @@
             "    out.justFilledInvoice = true;",
             "  }",
             "  for (InvoiceItem item : invoice.items) {",
-            "    if (!out.knownItems.contains(item.description + \"; \")) {",
+            "    if (!(\"; \" + out.knownItems).contains(\"; \" + item.description + \"; \")) {",
             "      out.knownItems = out.knownItems + item.description + \"; \";",
             "    }",
             "  }",
             "} else if (details != null && details.itemName != null && !details.itemName.isBlank()) {",
-            "  List<ItemDetails> others = new List<ItemDetails>();",
-            "  for (ItemDetails earlier : out.itemDetails) {",
-            "    if (earlier.itemName != details.itemName) {",
-            "      others.add(earlier);",
-            "    }",
-            "  }",
-            "  others.add(details);",
-            "  out.itemDetails = others;",
+            "  out.itemDetails.put(details.itemName, details);",
             "  out.justFilledItem = details.itemName;",
             "}"
           ]
