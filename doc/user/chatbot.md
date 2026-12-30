@@ -168,6 +168,8 @@ When a document cannot be read, the chat shows an error and drops the file. `ext
 - a [guardrail](guardrails.md) blocks the request or the result,
 - the [circuit breaker](circuit-breaker.md) has stopped the AI.
 
+With **Read all**, a failure does not stop the other files. The answer lists the file under the ones that could not be read, and its card tells why.
+
 A mistake in the dialog also ends with an error. It asks the user to contact an administrator, and the log contains the cause:
 
 - the property in `extractTo` does not exist or has no setter. The AI is not called.
