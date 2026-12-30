@@ -17,6 +17,7 @@ import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
+import static com.codeborne.selenide.SetValueOptions.withDate;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,12 +25,12 @@ import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.openqa.selenium.Keys;
 import com.axonivy.ivy.webtest.IvyWebTest;
 import com.axonivy.ivy.webtest.engine.EngineUrl;
 import com.axonivy.ivy.webtest.engine.WebAppFixture;
@@ -118,7 +119,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     invoiceNumber().shouldHave(value("INV-101"));
     $("[id$=':customerName']").shouldHave(value("Acme Corp"));
-    $("[id$=':invoiceDate_input']").shouldHave(value("2024-09-01"));
+    $("[id$=':invoiceDate']").shouldHave(value("2024-09-01"));
     $("[id$=':totalAmount']").shouldHave(text("119.00 USD"));
     $("[id$=':taxAmount']").shouldHave(text("19.00 USD"));
     items().shouldHave(size(1)).first().shouldHave(text(ITEM), text("No details yet"));
@@ -134,7 +135,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.read("InvoicePdf.pdf");
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     items().first().shouldHave(text("No details yet"));
-    dueDate().sendKeys(Keys.chord(Keys.CONTROL, "a"), "2024-10-15", Keys.TAB);
+    dueDate().setValue(withDate(LocalDate.of(2024, 10, 15)));
 
     chatbot.upload(FEATURE_PNG);
     chatbot.read("FeatureDevelopmentImage.png");
@@ -338,7 +339,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   private static SelenideElement dueDate() {
-    return $("[id$=':dueDate_input']");
+    return $("[id$=':dueDate']");
   }
 
   /** the rows of the items table of the invoice */
