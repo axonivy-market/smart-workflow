@@ -94,8 +94,6 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 3. The file that is sent appears in the chat as a message of the user.
 4. When the AI is done, the chat answers "Processed 1 file(s)", with a card for the file.
 
-The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent.
-
 ### Supported files
 
 | | |
