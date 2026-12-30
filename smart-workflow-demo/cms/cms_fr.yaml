@@ -30,8 +30,8 @@ Dialogs:
                 ItemTotal: Total
                 ItemUnitPrice: Prix unitaire
                 NoItemDetails: Pas encore de détails
-                NoItems: Aucune ligne pour le moment
-                ShowItemDetails: Voir les détails de cette ligne
+                NoItems: Aucun article pour le moment
+                ShowItemDetails: Voir les détails de cet article
                 Title: Import de factures
                 TaxAmount: Taxes
                 TotalAmount: Montant total
