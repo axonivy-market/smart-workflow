@@ -97,8 +97,6 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 The object of each file is set as soon as that file was read, so a form can fill up while the other files are still being read.
 
-The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded and which could not be read, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent.
-
 ### Supported files
 
 | | |
@@ -146,8 +144,6 @@ public void addInvoice() {
   invoices.add(invoice);
 }
 ```
-
-With **Read all** and three files, the listener is called three times, in the order of the files.
 
 ### Show the object
 
