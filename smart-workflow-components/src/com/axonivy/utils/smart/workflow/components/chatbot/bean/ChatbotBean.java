@@ -11,8 +11,6 @@ import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
@@ -178,10 +176,11 @@ public class ChatbotBean implements Serializable {
             Param.TOOLS, toolNames,
             Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt),
         Variable.ANSWER,
+        String.class,
         ChatbotError.ANSWER_FAILED);
     switch (result) {
       case AgentResult.Failed failed -> handleFailure(failed.error());
-      case AgentResult.Answered answered -> handleAnswer(answered.value());
+      case AgentResult.Answered answered -> handleAnswer((String) answered.value());
     }
   }
 
@@ -194,8 +193,8 @@ public class ChatbotBean implements Serializable {
     showError(reason, !questionRejected);
   }
 
-  private void handleAnswer(Object value) {
-    if (!(value instanceof String answer) || answer.isBlank()) {
+  private void handleAnswer(String answer) {
+    if (answer.isBlank()) {
       ChatbotError.EMPTY_ANSWER.log();
       showError(ChatbotError.EMPTY_ANSWER, true);
       return;
@@ -228,10 +227,10 @@ public class ChatbotBean implements Serializable {
       return;
     }
     switch (DocumentExtractor.performExtract(document, targetType, instructions)) {
-      case Failed failed -> failExtraction(document, failed.error(), failed.retryAllowed());
-      case Extracted extracted -> {
+      case AgentResult.Failed failed -> failExtraction(document, failed.error(), true);
+      case AgentResult.Answered answered -> {
         try {
-          extractTo.setValue(elContext(), extracted.object());
+          extractTo.setValue(elContext(), answered.value());
           notifyListener(listener);
         } catch (Exception e) {
           failSetup(e, document, extractTo, listener);
