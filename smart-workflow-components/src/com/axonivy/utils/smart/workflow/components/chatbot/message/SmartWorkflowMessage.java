@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 
 import ch.ivyteam.ivy.environment.Ivy;
 
@@ -26,7 +26,7 @@ public final class SmartWorkflowMessage implements Serializable {
   private final MessageRole role;
   private final String content;
   private final ChatbotFile file;
-  private final ChatbotReading reading;
+  private final ChatbotFileBatch batch;
   private final List<FileResult> readFiles;
   private final List<FileResult> failedFiles;
   private final Instant timestamp;
@@ -35,12 +35,12 @@ public final class SmartWorkflowMessage implements Serializable {
     this(role, content, file, null, List.of(), List.of());
   }
 
-  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file, ChatbotReading reading,
+  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file, ChatbotFileBatch batch,
       List<FileResult> readFiles, List<FileResult> failedFiles) {
     this.role = role;
     this.content = content;
     this.file = file;
-    this.reading = reading;
+    this.batch = batch;
     this.readFiles = List.copyOf(readFiles);
     this.failedFiles = List.copyOf(failedFiles);
     this.timestamp = Instant.now().truncatedTo(ChronoUnit.SECONDS);
@@ -54,9 +54,9 @@ public final class SmartWorkflowMessage implements Serializable {
     return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_PLACEHOLDER, file.getName()), file);
   }
 
-  public static SmartWorkflowMessage userFiles(ChatbotReading reading) {
-    String content = String.format(FILES_PLACEHOLDER, String.join(", ", reading.names()));
-    return new SmartWorkflowMessage(MessageRole.USER, content, null, reading, List.of(), List.of());
+  public static SmartWorkflowMessage userFiles(ChatbotFileBatch batch) {
+    String content = String.format(FILES_PLACEHOLDER, String.join(", ", batch.names()));
+    return new SmartWorkflowMessage(MessageRole.USER, content, null, batch, List.of(), List.of());
   }
 
   public static SmartWorkflowMessage ai(String content) {
@@ -78,12 +78,12 @@ public final class SmartWorkflowMessage implements Serializable {
     return files.stream().map(FileResult::toLine).collect(Collectors.joining("\n"));
   }
 
-  public ChatbotReading getReading() {
-    return reading;
+  public ChatbotFileBatch getBatch() {
+    return batch;
   }
 
-  public boolean hasReading() {
-    return reading != null;
+  public boolean hasBatch() {
+    return batch != null;
   }
 
   public List<FileResult> getReadFiles() {

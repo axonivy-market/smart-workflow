@@ -20,7 +20,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
@@ -67,7 +67,7 @@ public class ChatbotBean implements Serializable {
   private SmartWorkflowErrorMessage error;
 
   private final ChatbotAttachments attachments = new ChatbotAttachments();
-  private ChatbotReading reading;
+  private ChatbotFileBatch batch;
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -139,13 +139,13 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    reading = new ChatbotReading(files);
-    post(SmartWorkflowMessage.userFiles(reading));
+    batch = new ChatbotFileBatch(files);
+    post(SmartWorkflowMessage.userFiles(batch));
     reportAccepted(true);
   }
 
   private boolean isReadingFiles() {
-    return reading != null && reading.isInProgress();
+    return batch != null && batch.isInProgress();
   }
 
   protected void reportAccepted(boolean accepted) {
@@ -317,13 +317,13 @@ public class ChatbotBean implements Serializable {
   }
 
   private void readNextFile(Extraction extraction) {
-    reading.currentFile().ifPresent(file -> {
+    batch.currentFile().ifPresent(file -> {
       switch (read(file, extraction)) {
         case Failed failed -> failReading(file, failed.error(), failed.retryAllowed());
         case Extracted _ -> completeReading(file);
       }
     });
-    if (reading.isInProgress()) {
+    if (batch.isInProgress()) {
       reportToClient(ClientParam.NEXT_FILE_PENDING, true);
     } else {
       finishReading();
@@ -331,7 +331,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void failReading(ChatbotFile file, ChatbotError reason, boolean retryAllowed) {
-    reading.markFailed(reason.getMessage(file.getName()), retryAllowed);
+    batch.markFailed(reason.getMessage(file.getName()), retryAllowed);
     if (!retryAllowed) {
       file.release();
     }
@@ -339,13 +339,13 @@ public class ChatbotBean implements Serializable {
 
   private void completeReading(ChatbotFile file) {
     storeInCase(file);
-    reading.markRead();
+    batch.markRead();
     file.release();
   }
 
   private void finishReading() {
-    post(SmartWorkflowMessage.aiFileReport(reading.readFiles(), reading.failedFiles()));
-    reading.filesToRetry().forEach(attachments::restore);
+    post(SmartWorkflowMessage.aiFileReport(batch.readFiles(), batch.failedFiles()));
+    batch.filesToRetry().forEach(attachments::restore);
     reportToClient(ClientParam.READING_FINISHED, true);
   }
 

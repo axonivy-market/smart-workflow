@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import tools.jackson.databind.JsonNode;
@@ -102,7 +102,7 @@ class TestChatbotUtils {
     var history = List.of(
         SmartWorkflowMessage.userFile(invoice),
         SmartWorkflowMessage.aiFileReport(List.of(FileResult.read(invoice)), List.of()),
-        SmartWorkflowMessage.userFiles(new ChatbotReading(List.of(scan, pdf("notes.pdf")))),
+        SmartWorkflowMessage.userFiles(new ChatbotFileBatch(List.of(scan, pdf("notes.pdf")))),
         SmartWorkflowMessage.user("What did you read?"));
 
     JsonNode turns = parse(ChatbotUtils.toAgentQuery(history)).get("chatHistory");

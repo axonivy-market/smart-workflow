@@ -40,8 +40,8 @@ import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.BatchFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.FileStatus;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
@@ -486,14 +486,14 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).isEmpty();
     var files = bean.getChatHistory().getLast();
     assertThat(files.getContent()).isEqualTo("[uploaded documents: first.pdf, second.png, third.jpg]");
-    assertThat(states(files)).containsExactly(State.READING, State.WAITING, State.WAITING);
+    assertThat(statuses(files)).containsExactly(FileStatus.READING, FileStatus.WAITING, FileStatus.WAITING);
 
     assertThat(extractWhileNextFileIsPending()).as("one answer per file").isEqualTo(3);
 
     assertThat(ai.requests()).hasSize(3);
     assertThat(clientParams).containsEntry(ClientParam.READING_FINISHED, true);
     assertThat(bean.getError()).isNull();
-    assertThat(states(files)).containsExactly(State.READ, State.READ, State.READ);
+    assertThat(statuses(files)).containsExactly(FileStatus.READ, FileStatus.READ, FileStatus.READ);
     assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-2", "INV-3");
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getContent)
@@ -630,8 +630,8 @@ class TestChatbotUpload {
         .orElseThrow();
   }
 
-  private static List<State> states(SmartWorkflowMessage files) {
-    return files.getReading().getItems().stream().map(Item::getState).toList();
+  private static List<FileStatus> statuses(SmartWorkflowMessage files) {
+    return files.getBatch().getFiles().stream().map(BatchFile::getStatus).toList();
   }
 
   private void extract() {
