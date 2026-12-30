@@ -231,14 +231,7 @@ public class ChatbotBean implements Serializable {
 
   private void post(SmartWorkflowMessage message) {
     error = null;
-    releaseEarlierFiles();
     chatHistory.add(message);
-  }
-
-  private void releaseEarlierFiles() {
-    chatHistory.stream()
-        .filter(SmartWorkflowMessage::hasFile)
-        .forEach(earlier -> earlier.getFile().release());
   }
 
   private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
@@ -249,7 +242,7 @@ public class ChatbotBean implements Serializable {
 
   private void extract(ChatbotFile document, Extraction extraction) {
     switch (read(document, extraction)) {
-      case AgentResult.Failed failed -> failExtraction(document, failed.error(), isRetryAllowed(failed.error()));
+      case AgentResult.Failed failed -> failExtraction(document, failed.error());
       case AgentResult.Answered _ -> completeExtraction(document);
     }
   }
@@ -295,11 +288,9 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void failExtraction(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
-    if (!retryAllowed) {
-      document.release();
-    }
-    showError(reason, retryAllowed, document.getName());
+  private void failExtraction(ChatbotFile document, ChatbotError reason) {
+    document.release();
+    showError(reason, false, document.getName());
   }
 
   private void completeExtraction(ChatbotFile document) {
