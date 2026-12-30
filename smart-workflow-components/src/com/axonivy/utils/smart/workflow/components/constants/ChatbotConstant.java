@@ -15,4 +15,5 @@ public interface ChatbotConstant {
   long MAX_TOTAL_SIZE = MAX_TOTAL_SIZE_MB * FileUtils.ONE_MB;
   int MAX_FILES = 10;
   List<String> SUPPORTED_EXTENSIONS = List.of(FILE_TYPES.PDF, FILE_TYPES.PNG, FILE_TYPES.JPG, FILE_TYPES.JPEG);
+  String UPLOAD_FOLDER = "Chat Upload";
 }

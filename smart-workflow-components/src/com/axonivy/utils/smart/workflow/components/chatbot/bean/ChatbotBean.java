@@ -18,6 +18,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.IvyDocumentService;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
@@ -247,7 +248,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void completeExtraction(ChatbotFile document) {
-    document.storeInCase();
+    IvyDocumentService.storeInCase(document);
     document.release();
     String content = Ivy.cms().co(MessageUri.READ_FILES, List.of(1)) + "\n• " + document.getName();
     chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));
