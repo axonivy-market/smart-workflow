@@ -25,6 +25,7 @@ import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 import ch.ivyteam.ivy.environment.Ivy;
+import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
 import jakarta.el.MethodExpression;
 import jakarta.el.ValueExpression;
@@ -112,11 +113,11 @@ public class ChatbotBean implements Serializable {
   }
 
   public void removeFile(String id) {
-    attachments.remove(id);
+    attachments.deleteFile(id);
   }
 
   public void sendFile(String id) {
-    Optional<ChatbotFile> file = attachments.take(id);
+    Optional<ChatbotFile> file = attachments.removeFromList(id);
     file.ifPresent(this::postFile);
     reportAccepted(file.isPresent());
   }
@@ -248,7 +249,11 @@ public class ChatbotBean implements Serializable {
   }
 
   private void completeExtraction(ChatbotFile document) {
-    IvyDocumentService.storeInCaseFolder(ChatbotConstant.UPLOAD_FOLDER, document.getName(), document.getContent());
+    ICase currentCase = ICase.current();
+    if (currentCase != null) {
+      IvyDocumentService.storeInCaseFolder(
+          currentCase, ChatbotConstant.UPLOAD_FOLDER, document.getName(), document.getContent());
+    }
     document.release();
     String content = Ivy.cms().co(MessageUri.READ_FILES, List.of(1)) + "\n• " + document.getName();
     chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));

@@ -53,27 +53,25 @@ public final class ChatbotAttachments implements Serializable {
         && totalSize + size <= ChatbotConstant.MAX_TOTAL_SIZE;
   }
 
-  public void remove(String id) {
-    take(id).ifPresent(ChatbotFile::release);
+  public void deleteFile(String id) {
+    removeFromList(id).ifPresent(ChatbotFile::release);
   }
 
-  public Optional<ChatbotFile> take(String id) {
-    Optional<ChatbotFile> file = files.stream()
-        .filter(attached -> attached.getId().equals(id))
+  public Optional<ChatbotFile> removeFromList(String id) {
+    Optional<ChatbotFile> found = files.stream()
+        .filter(file -> file.getId().equals(id))
         .findFirst();
-    file.ifPresent(this::detach);
-    return file;
+    found.ifPresent(file -> {
+      files.remove(file);
+      clearNotices();
+    });
+    return found;
   }
 
   private static String rejectedNotice(String fileName) {
     String supportedTypes = String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
     return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes,
         ChatbotConstant.MAX_FILE_SIZE_MB, ChatbotConstant.MAX_TOTAL_SIZE_MB);
-  }
-
-  private void detach(ChatbotFile file) {
-    files.remove(file);
-    clearNotices();
   }
 
   private static boolean isContentMatchingExtension(String extension, byte[] content) {
