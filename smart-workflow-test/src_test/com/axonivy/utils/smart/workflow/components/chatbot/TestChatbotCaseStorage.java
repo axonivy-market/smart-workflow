@@ -5,10 +5,12 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.FilesUploadEvent;
+import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
 
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
@@ -47,19 +49,16 @@ class TestChatbotCaseStorage {
   @Test
   void answer_storesFileInCase_onlyOnceItIsRead() {
     ChatbotChat.answering("not an invoice");
-    bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(List.of(
-        new ChosenFile("invoice.pdf", PDF.length, PDF),
-        new ChosenFile("neverRead.pdf", PDF.length, PDF)))));
-    bean.sendFile(bean.getAttachments().getFirst().getId());
+    upload("invoice.pdf", "neverRead.pdf");
 
-    read();
+    read("invoice.pdf");
 
     assertThat(bean.getError()).isNotNull();
     assertThat(Ivy.wfCase().documents().getAll()).isEmpty();
 
     ChatbotChat.answering(invoiceJson("INV-108"));
-    bean.retry();
-    read();
+    upload("invoice.pdf");
+    read("invoice.pdf");
 
     assertThat(bean.getError()).isNull();
     assertThat(Ivy.wfCase().documents().getAll())
@@ -67,7 +66,18 @@ class TestChatbotCaseStorage {
         .containsExactly("Chat Upload/" + Ivy.wfTask().getId() + "/invoice.pdf");
   }
 
-  private void read() {
+  private void upload(String... fileNames) {
+    List<UploadedFile> files = Stream.of(fileNames)
+        .<UploadedFile>map(name -> new ChosenFile(name, PDF.length, PDF))
+        .toList();
+    bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(files)));
+  }
+
+  private void read(String fileName) {
+    bean.getAttachments().stream()
+        .filter(file -> file.getName().equals(fileName))
+        .findFirst()
+        .ifPresent(file -> bean.sendFile(file.getId()));
     bean.answer(null, null, form.expression("invoice"), null, null);
   }
 }
