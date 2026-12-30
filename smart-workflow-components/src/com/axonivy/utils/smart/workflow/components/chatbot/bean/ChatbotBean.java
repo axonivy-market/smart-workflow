@@ -204,14 +204,7 @@ public class ChatbotBean implements Serializable {
 
   private void post(SmartWorkflowMessage message) {
     error = null;
-    releaseEarlierFiles();
     chatHistory.add(message);
-  }
-
-  private void releaseEarlierFiles() {
-    chatHistory.stream()
-        .filter(SmartWorkflowMessage::hasFile)
-        .forEach(earlier -> earlier.getFile().release());
   }
 
   private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
@@ -227,7 +220,7 @@ public class ChatbotBean implements Serializable {
       return;
     }
     switch (DocumentExtractor.performExtract(document, targetType, instructions)) {
-      case AgentResult.Failed failed -> failExtraction(document, failed.error(), true);
+      case AgentResult.Failed failed -> failExtraction(document, failed.error());
       case AgentResult.Answered answered -> {
         try {
           extractTo.setValue(elContext(), answered.value());
@@ -250,14 +243,12 @@ public class ChatbotBean implements Serializable {
   private void failSetup(Exception cause, ChatbotFile document, ValueExpression extractTo, MethodExpression listener) {
     ChatbotError.EXTRACT_SETUP.log(cause, document.getName(), "extractTo " + extractTo.getExpressionString(),
         "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
-    failExtraction(document, ChatbotError.EXTRACT_SETUP, false);
+    failExtraction(document, ChatbotError.EXTRACT_SETUP);
   }
 
-  private void failExtraction(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
-    if (!retryAllowed) {
-      document.release();
-    }
-    showError(reason, retryAllowed, document.getName());
+  private void failExtraction(ChatbotFile document, ChatbotError reason) {
+    document.release();
+    showError(reason, false, document.getName());
   }
 
   private void completeExtraction(ChatbotFile document) {
