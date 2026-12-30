@@ -7,7 +7,6 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
@@ -99,9 +98,11 @@ class TestChatbotUtils {
   void toAgentQuery_uploadedDocuments_areNamedButNotIncluded() {
     var invoice = pdf("invoice.pdf");
     var scan = pdf("scan.pdf");
+    var readBatch = new ChatbotFileBatch(List.of(invoice));
+    readBatch.markRead();
     var history = List.of(
         SmartWorkflowMessage.userFile(invoice),
-        SmartWorkflowMessage.aiFileReport(List.of(FileResult.read(invoice)), List.of()),
+        SmartWorkflowMessage.aiFileReport(readBatch),
         SmartWorkflowMessage.userFiles(new ChatbotFileBatch(List.of(scan, pdf("notes.pdf")))),
         SmartWorkflowMessage.user("What did you read?"));
 

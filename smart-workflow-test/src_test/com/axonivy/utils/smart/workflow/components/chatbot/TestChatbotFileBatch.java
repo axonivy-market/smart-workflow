@@ -7,7 +7,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
@@ -50,14 +49,12 @@ class TestChatbotFileBatch {
     assertThat(batch.isInProgress()).isFalse();
     assertThat(batch.currentFile()).isEmpty();
     assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.FAILED, FileStatus.FAILED);
-    assertThat(batch.readFiles())
-        .extracting(FileResult::getName, FileResult::getSize, FileResult::isFailed, FileResult::toLine)
-        .containsExactly(tuple("a.pdf", 1L, false, "• a.pdf"));
-    assertThat(batch.failedFiles())
-        .extracting(FileResult::getName, FileResult::isFailed, FileResult::getReason, FileResult::toLine)
-        .containsExactly(
-            tuple("b.pdf", true, "AI down", "• b.pdf: AI down"),
-            tuple("c.pdf", true, "setup", "• c.pdf: setup"));
+    assertThat(batch.getReadFiles())
+        .extracting(BatchFile::getName, BatchFile::getSize, BatchFile::isFailed)
+        .containsExactly(tuple("a.pdf", 1L, false));
+    assertThat(batch.getFailedFiles())
+        .extracting(BatchFile::getName, BatchFile::isFailed, BatchFile::getReason)
+        .containsExactly(tuple("b.pdf", true, "AI down"), tuple("c.pdf", true, "setup"));
     assertThat(batch.filesToRetry()).containsExactly(files.get(1));
   }
 

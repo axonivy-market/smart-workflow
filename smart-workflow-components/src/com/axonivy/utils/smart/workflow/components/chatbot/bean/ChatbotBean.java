@@ -15,7 +15,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.extraction.Extraction
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
@@ -302,10 +301,11 @@ public class ChatbotBean implements Serializable {
   }
 
   private void completeExtraction(ChatbotFile document) {
-    var result = FileResult.read(document);
     storeInCase(document);
     document.release();
-    chatHistory.add(SmartWorkflowMessage.aiFileReport(List.of(result), List.of()));
+    var singleFileBatch = new ChatbotFileBatch(List.of(document));
+    singleFileBatch.markRead();
+    chatHistory.add(SmartWorkflowMessage.aiFileReport(singleFileBatch));
   }
 
   private void storeInCase(ChatbotFile document) {
@@ -344,7 +344,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void finishReading() {
-    post(SmartWorkflowMessage.aiFileReport(batch.readFiles(), batch.failedFiles()));
+    post(SmartWorkflowMessage.aiFileReport(batch));
     batch.filesToRetry().forEach(attachments::restore);
     reportToClient(ClientParam.READING_FINISHED, true);
   }

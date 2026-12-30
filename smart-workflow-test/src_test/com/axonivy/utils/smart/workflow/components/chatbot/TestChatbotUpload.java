@@ -33,7 +33,6 @@ import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
@@ -275,8 +274,8 @@ class TestChatbotUpload {
 
     var report = bean.getChatHistory().getLast();
     assertThat(report.isFileReport()).isTrue();
-    assertThat(report.getFailedFiles()).isEmpty();
-    assertThat(report.getReadFiles()).extracting(FileResult::getName).containsExactly("invoice.pdf");
+    assertThat(report.getBatch().getFailedFiles()).isEmpty();
+    assertThat(report.getBatch().getReadFiles()).extracting(BatchFile::getName).containsExactly("invoice.pdf");
 
     assertThat(ai.requests()).hasSize(1);
     assertThat(ai.lastSystemMessage()).contains(INSTRUCTIONS);
@@ -322,8 +321,8 @@ class TestChatbotUpload {
 
     assertThat(bean.getError()).isNull();
     assertThat(form.getInvoice().getInvoiceNumber()).isEqualTo("INV-104");
-    assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .extracting(FileResult::getName)
+    assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
+        .extracting(BatchFile::getName)
         .containsExactly("invoice.pdf");
   }
 
@@ -500,8 +499,8 @@ class TestChatbotUpload {
         .containsExactly(
             "[uploaded documents: first.pdf, second.png, third.jpg]",
             "Processed 3 file(s)\n• first.pdf\n• second.png\n• third.jpg");
-    assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .extracting(FileResult::getName)
+    assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
+        .extracting(BatchFile::getName)
         .containsExactly("first.pdf", "second.png", "third.jpg");
   }
 
@@ -516,8 +515,8 @@ class TestChatbotUpload {
     assertThat(bean.getError()).as("the report tells about the failure").isNull();
     assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-3");
     var report = bean.getChatHistory().getLast();
-    assertThat(report.getReadFiles()).extracting(FileResult::getName).containsExactly("first.pdf", "third.jpg");
-    assertThat(report.getFailedFiles()).singleElement().satisfies(failed -> {
+    assertThat(report.getBatch().getReadFiles()).extracting(BatchFile::getName).containsExactly("first.pdf", "third.jpg");
+    assertThat(report.getBatch().getFailedFiles()).singleElement().satisfies(failed -> {
       assertThat(failed.getName()).isEqualTo("second.png");
       assertThat(failed.getReason()).contains("couldn't read second.png");
     });
@@ -545,8 +544,8 @@ class TestChatbotUpload {
 
     assertThat(ai.requests()).hasSize(2);
     assertThat(bean.getError()).isNull();
-    assertThat(bean.getChatHistory().getLast().getFailedFiles())
-        .extracting(FileResult::getName, failed -> failed.getReason().contains("can't be used"))
+    assertThat(bean.getChatHistory().getLast().getBatch().getFailedFiles())
+        .extracting(BatchFile::getName, failed -> failed.getReason().contains("can't be used"))
         .containsExactly(tuple("first.pdf", true), tuple("second.png", true));
     assertThat(bean.getAttachments()).isEmpty();
   }
@@ -574,8 +573,8 @@ class TestChatbotUpload {
     assertThat(extractWhileNextFileIsPending()).isEqualTo(1);
 
     assertThat(ai.requests()).hasSize(1);
-    assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .extracting(FileResult::getName)
+    assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
+        .extracting(BatchFile::getName)
         .containsExactly("second.png");
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("first.pdf");
   }

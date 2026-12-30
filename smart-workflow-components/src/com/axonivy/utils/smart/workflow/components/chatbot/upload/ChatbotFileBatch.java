@@ -4,8 +4,6 @@ import java.io.Serializable;
 import java.util.List;
 import java.util.Optional;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
-
 public final class ChatbotFileBatch implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -21,7 +19,7 @@ public final class ChatbotFileBatch implements Serializable {
 
     private final ChatbotFile file;
     private FileStatus status = FileStatus.WAITING;
-    private FileResult result;
+    private String reason = "";
     private boolean retryAllowed;
 
     private BatchFile(ChatbotFile file) {
@@ -32,8 +30,20 @@ public final class ChatbotFileBatch implements Serializable {
       return file.getName();
     }
 
+    public long getSize() {
+      return file.getSize();
+    }
+
     public FileStatus getStatus() {
       return status;
+    }
+
+    public boolean isFailed() {
+      return status == FileStatus.FAILED;
+    }
+
+    public String getReason() {
+      return reason;
     }
   }
 
@@ -57,22 +67,23 @@ public final class ChatbotFileBatch implements Serializable {
   }
 
   public void markRead() {
-    current().ifPresent(batchFile -> finish(batchFile, FileStatus.READ, FileResult.read(batchFile.file)));
+    current().ifPresent(batchFile -> finish(batchFile, FileStatus.READ));
   }
 
   public void markFailed(String reason, boolean retryAllowed) {
     current().ifPresent(batchFile -> {
+      batchFile.reason = reason;
       batchFile.retryAllowed = retryAllowed;
-      finish(batchFile, FileStatus.FAILED, FileResult.failed(batchFile.file, reason));
+      finish(batchFile, FileStatus.FAILED);
     });
   }
 
-  public List<FileResult> readFiles() {
-    return results(FileStatus.READ);
+  public List<BatchFile> getReadFiles() {
+    return filesWithStatus(FileStatus.READ);
   }
 
-  public List<FileResult> failedFiles() {
-    return results(FileStatus.FAILED);
+  public List<BatchFile> getFailedFiles() {
+    return filesWithStatus(FileStatus.FAILED);
   }
 
   public List<ChatbotFile> filesToRetry() {
@@ -87,9 +98,8 @@ public final class ChatbotFileBatch implements Serializable {
     return files.stream().filter(batchFile -> batchFile.status == FileStatus.READING).findFirst();
   }
 
-  private void finish(BatchFile batchFile, FileStatus status, FileResult result) {
+  private void finish(BatchFile batchFile, FileStatus status) {
     batchFile.status = status;
-    batchFile.result = result;
     startNext();
   }
 
@@ -100,7 +110,7 @@ public final class ChatbotFileBatch implements Serializable {
         .ifPresent(next -> next.status = FileStatus.READING);
   }
 
-  private List<FileResult> results(FileStatus status) {
-    return files.stream().filter(batchFile -> batchFile.status == status).map(batchFile -> batchFile.result).toList();
+  private List<BatchFile> filesWithStatus(FileStatus status) {
+    return files.stream().filter(batchFile -> batchFile.status == status).toList();
   }
 }
