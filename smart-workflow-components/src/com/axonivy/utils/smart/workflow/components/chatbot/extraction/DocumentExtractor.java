@@ -9,8 +9,11 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 
-import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.scripting.objects.Binary;
+import jakarta.el.ELContext;
+import jakarta.el.ELException;
+import jakarta.el.PropertyNotWritableException;
+import jakarta.el.ValueExpression;
 
 public final class DocumentExtractor {
 
@@ -26,22 +29,16 @@ public final class DocumentExtractor {
     String RESULT = "result";
   }
 
-  interface Pattern {
-    String RESULT_TYPE_INVALID = "Chatbot cannot extract the data of '%s': its attribute 'extractTo' must be a class or the name of a class, but is: %s";
-    String FAILED = "Chatbot failed to extract the data of '%s'.";
-    String BLOCKED = "Chatbot extraction of '%s' was blocked: %s";
-    String MISMATCH = "Chatbot expected the data of '%s' to be extracted to %s, but the AI returned: %s";
-  }
-
   private DocumentExtractor() {
   }
 
-  public static ExtractionResult extract(ChatbotFile document, Object extractTo, String instructions) {
+  public static ExtractionResult extract(ELContext context, ChatbotFile document, ValueExpression extractTo,
+      String instructions) {
     Class<?> resultType;
     try {
-      resultType = toClass(extractTo);
-    } catch (IllegalArgumentException e) {
-      Ivy.log().error(String.format(Pattern.RESULT_TYPE_INVALID, document.getName(), extractTo), e);
+      resultType = findWritableType(context, extractTo);
+    } catch (ELException e) {
+      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo.getExpressionString());
       return new Failed(ChatbotError.EXTRACT_SETUP, false);
     }
     AgentResult result = AgentCall.ask(
@@ -50,52 +47,36 @@ public final class DocumentExtractor {
             Param.DOCUMENT, new Binary(document.getContent()),
             Param.RESULT_TYPE, resultType,
             Param.INSTRUCTIONS, instructions == null ? "" : instructions),
-        Variable.RESULT);
+        Variable.RESULT,
+        ChatbotError.EXTRACT_FAILED,
+        document.getName());
     return switch (result) {
-      case AgentResult.Failed failed -> {
-        Ivy.log().error(String.format(Pattern.FAILED, document.getName()), failed.cause());
-        yield new Failed(ChatbotError.EXTRACT_FAILED, true);
-      }
-      case AgentResult.Blocked blocked -> {
-        Ivy.log().warn(String.format(Pattern.BLOCKED, document.getName(), blocked.reason()));
-        yield new Failed(blockedError(blocked.reason()), true);
-      }
-      case AgentResult.Answered answered -> check(answered.value(), document.getName(), resultType);
+      case AgentResult.Failed failed -> new Failed(toExtractError(failed.error()), true);
+      case AgentResult.Answered answered -> verifyResultType(answered.value(), document.getName(), resultType);
     };
   }
 
-  private static ExtractionResult check(Object extracted, String fileName, Class<?> resultType) {
+  private static Class<?> findWritableType(ELContext context, ValueExpression extractTo) {
+    Class<?> type = extractTo.getType(context);
+    if (type == null) {
+      throw new PropertyNotWritableException("The property has no setter");
+    }
+    return type;
+  }
+
+  private static ExtractionResult verifyResultType(Object extracted, String fileName, Class<?> resultType) {
     if (!resultType.isInstance(extracted)) {
       String returned = extracted == null ? "nothing" : extracted.getClass().getName();
-      Ivy.log().warn(String.format(Pattern.MISMATCH, fileName, resultType.getName(), returned));
+      ChatbotError.EXTRACT_FAILED.log(fileName, "expected " + resultType.getName() + ", but the AI returned " + returned);
       return new Failed(ChatbotError.EXTRACT_FAILED, true);
     }
     return new Extracted(extracted);
   }
 
-  private static ChatbotError blockedError(ChatbotError reason) {
-    return reason == ChatbotError.CIRCUIT_BREAKER ? reason : ChatbotError.EXTRACT_GUARDRAIL;
-  }
-
-  private static Class<?> toClass(Object type) {
-    if (type instanceof Class<?> clazz) {
-      return clazz;
-    }
-    if (type instanceof String name && !name.isBlank()) {
-      return loadClass(name.trim());
-    }
-    throw new IllegalArgumentException("Neither a class nor the name of a class: " + type);
-  }
-
-  private static Class<?> loadClass(String name) {
-    try {
-      return Class.forName(name, true, Thread.currentThread().getContextClassLoader());
-    } catch (ClassNotFoundException | LinkageError notInRequestProject) {
-      try {
-        return Class.forName(name, true, DocumentExtractor.class.getClassLoader());
-      } catch (ClassNotFoundException | LinkageError notFound) {
-        throw new IllegalArgumentException("Class not found: " + name, notFound);
-      }
-    }
+  private static ChatbotError toExtractError(ChatbotError error) {
+    return switch (error) {
+      case INPUT_GUARDRAIL, OUTPUT_GUARDRAIL -> ChatbotError.EXTRACT_GUARDRAIL;
+      default -> error;
+    };
   }
 }

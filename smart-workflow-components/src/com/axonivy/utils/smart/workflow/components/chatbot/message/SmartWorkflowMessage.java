@@ -10,7 +10,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 public final class SmartWorkflowMessage implements Serializable {
   private static final long serialVersionUID = 1L;
 
-  private static final String FILE_CONTENT = "[uploaded document: %s]";
+  private static final String FILE_PLACEHOLDER = "[uploaded document: %s]";
 
   private final MessageRole role;
   private final String content;
@@ -35,7 +35,7 @@ public final class SmartWorkflowMessage implements Serializable {
   }
 
   public static SmartWorkflowMessage userFile(ChatbotFile file) {
-    return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_CONTENT, file.getName()), file);
+    return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_PLACEHOLDER, file.getName()), file);
   }
 
   public static SmartWorkflowMessage ai(String content) {

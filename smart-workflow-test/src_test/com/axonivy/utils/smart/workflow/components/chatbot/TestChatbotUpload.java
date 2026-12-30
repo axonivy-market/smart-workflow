@@ -12,7 +12,6 @@ import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
@@ -33,11 +32,11 @@ import com.axonivy.utils.ai.Invoice;
 import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientFlag;
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
+import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
@@ -59,8 +58,9 @@ class TestChatbotUpload {
   private static final String CONTENT_MISMATCH = "match its file type";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
 
-  private final Map<String, Object> flags = new HashMap<>();
-  private final RecordingListener listener = new RecordingListener();
+  private final Map<String, Object> clientParams = new HashMap<>();
+  private final InvoiceForm form = new InvoiceForm();
+  private final RecordingListener listener = new RecordingListener(form);
   private ChatbotBean bean;
 
   @BeforeEach
@@ -73,13 +73,13 @@ class TestChatbotUpload {
 
     bean = new ChatbotBean() {
       @Override
-      protected void report(String clientFlag, Object value) {
-        flags.put(clientFlag, value);
+      protected void reportToClient(String clientParam, Object value) {
+        clientParams.put(clientParam, value);
       }
 
       @Override
       protected ELContext elContext() {
-        return null;
+        return form.elContext();
       }
     };
   }
@@ -216,7 +216,7 @@ class TestChatbotUpload {
 
     bean.sendFile(attachment("invoice.pdf").getId());
 
-    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, true);
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
     var message = bean.getChatHistory().getLast();
     assertThat(message.isUser()).isTrue();
@@ -229,7 +229,7 @@ class TestChatbotUpload {
 
     bean.sendFile("unknown");
 
-    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, false);
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getChatHistory()).isEmpty();
     assertThat(bean.getAttachments()).hasSize(1);
   }
@@ -237,22 +237,20 @@ class TestChatbotUpload {
   /* read one file */
 
   @Test
-  void answer_extractsFile_sendsObjectInEvent_reportsReadFile() {
+  void answer_extractsFile_fillsForm_callsListener_reportsReadFile() {
     var ai = ChatbotChat.answering(invoiceJson("INV-101"));
     send("invoice.pdf", PDF);
 
     extract();
 
-    assertThat(listener.events).singleElement().satisfies(event -> {
-      assertThat(event.getFileName()).isEqualTo("invoice.pdf");
-      Invoice invoice = event.getObject(Invoice.class);
-      assertThat(invoice.getInvoiceNumber()).isEqualTo("INV-101");
-      assertThat(invoice.getCustomerName()).isEqualTo("Acme Corp");
-      assertThat(invoice.getTotalAmount()).isEqualTo(100.00);
-      assertThat(invoice.getItems()).hasSize(1);
-    });
+    Invoice invoice = form.getInvoice();
+    assertThat(invoice.getInvoiceNumber()).isEqualTo("INV-101");
+    assertThat(invoice.getCustomerName()).isEqualTo("Acme Corp");
+    assertThat(invoice.getTotalAmount()).isEqualTo(100.00);
+    assertThat(invoice.getItems()).hasSize(1);
+    assertThat(listener.invoices).as("the form is filled before the listener is called").containsExactly(invoice);
     assertThat(bean.getError()).isNull();
-    assertThat(flags).containsEntry(ClientFlag.EXTRACTED, true);
+    assertThat(clientParams).containsEntry(ClientParam.EXTRACTED, true);
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getRole, SmartWorkflowMessage::getContent)
         .containsExactly(
@@ -290,7 +288,7 @@ class TestChatbotUpload {
         .as("the request contains the document, not its placeholder")
         .contains(";base64,")
         .doesNotContain("in.document");
-    assertThat(listener.events).hasSize(1);
+    assertThat(listener.invoices).hasSize(1);
   }
 
   static Stream<Arguments> acceptedFormats() {
@@ -302,25 +300,14 @@ class TestChatbotUpload {
   }
 
   @Test
-  void answer_classGivenByName_extractsFile() {
-    ChatbotChat.answering(invoiceJson("INV-103"));
-    send("scan.png", PNG);
-
-    bean.answer(null, null, " com.axonivy.utils.ai.Invoice ", null, listener);
-
-    assertThat(bean.getError()).isNull();
-    assertThat(listener.events).singleElement()
-        .satisfies(event -> assertThat(event.getObject()).isInstanceOf(Invoice.class));
-  }
-
-  @Test
-  void answer_withoutListener_stillExtractsFile() {
+  void answer_withoutListener_fillsForm() {
     ChatbotChat.answering(invoiceJson("INV-104"));
     send("invoice.pdf", PDF);
 
-    bean.answer(null, null, Invoice.class, null, null);
+    bean.answer(null, null, form.expression("invoice"), null, null);
 
     assertThat(bean.getError()).isNull();
+    assertThat(form.getInvoice().getInvoiceNumber()).isEqualTo("INV-104");
     assertThat(bean.getChatHistory().getLast().getReadFiles())
         .extracting(ChatbotFile::getName)
         .containsExactly("invoice.pdf");
@@ -329,14 +316,14 @@ class TestChatbotUpload {
   /* failures the user can retry */
 
   @Test
-  void answer_aiFailure_keepsFileForRetry_sendsNoEvent() {
+  void answer_aiFailure_keepsFileForRetry_doesNotCallListener() {
     MockOpenAI.defineChat(_ -> Response.status(Response.Status.BAD_REQUEST).entity("{}").build());
     send("invoice.pdf", PDF);
 
     extract();
 
-    assertThat(listener.events).isEmpty();
-    assertThat(flags).doesNotContainKey(ClientFlag.EXTRACTED);
+    assertThat(listener.invoices).isEmpty();
+    assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
     assertThat(bean.getError().isRetryAllowed()).isTrue();
     assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
     assertThat(bean.getChatHistory()).hasSize(1);
@@ -347,26 +334,26 @@ class TestChatbotUpload {
     extract();
 
     assertThat(bean.getError()).isNull();
-    assertThat(listener.events).singleElement()
-        .satisfies(event -> assertThat(event.getObject(Invoice.class).getInvoiceNumber()).isEqualTo("INV-105"));
+    assertThat(form.getInvoice().getInvoiceNumber()).isEqualTo("INV-105");
+    assertThat(listener.invoices).hasSize(1);
     assertThat(bean.getChatHistory()).hasSize(2);
   }
 
   @Test
-  void answer_notTheExpectedData_keepsFileForRetry_sendsNoEvent() {
+  void answer_notTheExpectedData_keepsFileForRetry_doesNotCallListener() {
     ChatbotChat.answering("This is not an invoice.");
     send("invoice.pdf", PDF);
 
     extract();
 
-    assertThat(listener.events).isEmpty();
+    assertThat(listener.invoices).isEmpty();
     assertThat(bean.getError().isRetryAllowed()).isTrue();
     assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
     assertThat(bean.getChatHistory()).hasSize(1);
   }
 
   @Test
-  void answer_inputGuardrail_blocksExtraction_sendsNoEvent(AppFixture fixture) {
+  void answer_inputGuardrail_blocksExtraction_doesNotCallListener(AppFixture fixture) {
     fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "DummyInputGuardrail");
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
@@ -374,7 +361,7 @@ class TestChatbotUpload {
     extract();
 
     assertThat(ai.requests()).isEmpty();
-    assertThat(listener.events).isEmpty();
+    assertThat(listener.invoices).isEmpty();
     assertThat(bean.getError().getContent())
         .contains("invoice.pdf")
         .contains("didn't pass a safety check");
@@ -387,14 +374,14 @@ class TestChatbotUpload {
   }
 
   @Test
-  void answer_outputGuardrail_blocksExtraction_sendsNoEvent(AppFixture fixture) {
+  void answer_outputGuardrail_blocksExtraction_doesNotCallListener(AppFixture fixture) {
     fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "SensitiveDataOutputGuardrail");
     ChatbotChat.answering(invoiceJson("sk-proj-abcdefghijklmnopqrstuvwxyz123456"));
     send("invoice.pdf", PDF);
 
     extract();
 
-    assertThat(listener.events).isEmpty();
+    assertThat(listener.invoices).isEmpty();
     assertThat(bean.getError().isRetryAllowed()).isTrue();
     assertThat(bean.getError().getContent()).contains("invoice.pdf").contains("isn't used");
     assertThat(bean.getChatHistory()).hasSize(1);
@@ -404,11 +391,11 @@ class TestChatbotUpload {
     extract();
 
     assertThat(bean.getError()).isNull();
-    assertThat(listener.events).hasSize(1);
+    assertThat(listener.invoices).hasSize(1);
   }
 
   @Test
-  void answer_circuitBreaker_blocksExtraction_sendsNoEvent(AppFixture fixture) {
+  void answer_circuitBreaker_blocksExtraction_doesNotCallListener(AppFixture fixture) {
     fixture.var("AI.CircuitBreaker.Enabled", "true");
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
@@ -416,7 +403,7 @@ class TestChatbotUpload {
     extract();
 
     assertThat(ai.requests()).isEmpty();
-    assertThat(listener.events).isEmpty();
+    assertThat(listener.invoices).isEmpty();
     assertThat(bean.getError().isRetryAllowed()).isTrue();
     assertThat(bean.getError().getContent()).contains("switched off");
     assertThat(bean.getChatHistory()).hasSize(1);
@@ -425,16 +412,15 @@ class TestChatbotUpload {
   /* failures no retry can repair: mistakes in the dialog that uses the chatbot */
 
   @ParameterizedTest
-  @NullSource
-  @MethodSource("valuesThatAreNoClass")
-  void answer_extractToIsNoClass_isNotBlamedOnTheAi_cannotBeRetried(Serializable extractTo) {
+  @ValueSource(strings = {"missing", "readOnlyInvoice"})
+  void answer_propertyCannotBeSet_isNotBlamedOnTheAi_cannotBeRetried(String property) {
     var ai = ChatbotChat.answering(invoiceJson("unused"));
     send("invoice.pdf", PDF);
 
-    bean.answer(null, null, extractTo, null, listener);
+    bean.answer(null, null, form.expression(property), null, listener);
 
     assertThat(ai.requests()).isEmpty();
-    assertThat(listener.events).isEmpty();
+    assertThat(listener.invoices).isEmpty();
     assertThat(bean.getError().getContent())
         .contains("invoice.pdf")
         .contains("isn't set up correctly")
@@ -443,14 +429,10 @@ class TestChatbotUpload {
     assertThat(bean.getChatHistory().getFirst().getFile().getContent()).as("nothing is kept for a retry").isNull();
 
     bean.retry();
-    bean.answer(null, null, extractTo, null, listener);
+    bean.answer(null, null, form.expression(property), null, listener);
 
     assertThat(ai.requests()).isEmpty();
     assertThat(bean.getError().isRetryAllowed()).isFalse();
-  }
-
-  static Stream<Serializable> valuesThatAreNoClass() {
-    return Stream.of("com.acme.Missing", "  ", 42);
   }
 
   @Test
@@ -466,7 +448,7 @@ class TestChatbotUpload {
         .contains("invoice.pdf can't be used")
         .doesNotContain("AI");
     assertThat(bean.getError().isRetryAllowed()).isFalse();
-    assertThat(flags).doesNotContainKey(ClientFlag.EXTRACTED);
+    assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
     assertThat(bean.getChatHistory()).as("the chat does not say that the file was read").hasSize(1);
     assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isNull();
 
@@ -490,7 +472,7 @@ class TestChatbotUpload {
     extract();
 
     assertThat(bean.getChatHistory().getLast().getContent()).isEqualTo("It is in the form.");
-    assertThat(listener.events).hasSize(1);
+    assertThat(listener.invoices).hasSize(1);
   }
 
   @Test
@@ -528,8 +510,8 @@ class TestChatbotUpload {
   }
 
   private void extract() {
-    flags.clear();
-    bean.answer(null, null, Invoice.class, INSTRUCTIONS, listener);
+    clientParams.clear();
+    bean.answer(null, null, form.expression("invoice"), INSTRUCTIONS, listener);
   }
 
   /** a file as the upload hands it over; one without content fails when it is read */
@@ -583,21 +565,26 @@ class TestChatbotUpload {
   private static class RecordingListener extends MethodExpression {
     private static final long serialVersionUID = 1L;
 
-    private final transient List<DocumentExtractedEvent> events = new ArrayList<>();
+    private final transient InvoiceForm form;
+    private final transient List<Invoice> invoices = new ArrayList<>();
     private RuntimeException failure;
+
+    RecordingListener(InvoiceForm form) {
+      this.form = form;
+    }
 
     @Override
     public Object invoke(ELContext context, Object[] params) {
       if (failure != null) {
         throw failure;
       }
-      events.add((DocumentExtractedEvent) params[0]);
+      invoices.add(form.getInvoice());
       return null;
     }
 
     @Override
     public MethodInfo getMethodInfo(ELContext context) {
-      return new MethodInfo("fillInvoice", void.class, new Class<?>[] {DocumentExtractedEvent.class});
+      return new MethodInfo("fillInvoice", void.class, new Class<?>[0]);
     }
 
     @Override

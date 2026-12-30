@@ -10,7 +10,6 @@ import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
@@ -23,10 +22,12 @@ import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
+import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import jakarta.el.ELContext;
 import jakarta.el.MethodExpression;
+import jakarta.el.ValueExpression;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
@@ -44,7 +45,7 @@ public class ChatbotBean implements Serializable {
     String CUSTOM_SYSTEM_PROMPT = "customSystemPrompt";
   }
 
-  public interface ClientFlag {
+  public interface ClientParam {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
     String BLOCKED_QUESTION = "blockedQuestion";
@@ -52,13 +53,6 @@ public class ChatbotBean implements Serializable {
 
   interface Variable {
     String ANSWER = "answer";
-  }
-
-  interface Message {
-    String ANSWER_FAILED = "Chatbot failed to answer the question.";
-    String EMPTY_ANSWER = "Chatbot received an empty answer from the AI.";
-    String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
-    String LISTENER_FAILED = "Chatbot extracted the data of '%s', but its 'extractListener' %s failed.";
   }
 
   interface MessageUri {
@@ -128,11 +122,11 @@ public class ChatbotBean implements Serializable {
   }
 
   protected void reportAccepted(boolean accepted) {
-    report(ClientFlag.ACCEPTED, accepted);
+    reportToClient(ClientParam.ACCEPTED, accepted);
   }
 
-  protected void report(String clientFlag, Object value) {
-    PrimeFaces.current().ajax().addCallbackParam(clientFlag, value);
+  protected void reportToClient(String clientParam, Object value) {
+    PrimeFaces.current().ajax().addCallbackParam(clientParam, value);
   }
 
   protected ELContext elContext() {
@@ -153,7 +147,7 @@ public class ChatbotBean implements Serializable {
     answer(tools, customSystemPrompt, null, null, null);
   }
 
-  public void answer(List<String> tools, String customSystemPrompt, Object extractTo, String extractInstructions,
+  public void answer(List<String> tools, String customSystemPrompt, ValueExpression extractTo, String extractInstructions,
       MethodExpression extractListener) {
     if (!isAnswerPending()) {
       return;
@@ -180,30 +174,26 @@ public class ChatbotBean implements Serializable {
             Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
             Param.TOOLS, toolNames,
             Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt),
-        Variable.ANSWER);
+        Variable.ANSWER,
+        ChatbotError.ANSWER_FAILED);
     switch (result) {
-      case AgentResult.Failed failed -> {
-        Ivy.log().error(Message.ANSWER_FAILED, failed.cause());
-        showError(ChatbotError.ANSWER_FAILED, true);
-      }
-      case AgentResult.Blocked blocked -> handleBlocked(blocked.reason());
+      case AgentResult.Failed failed -> handleFailure(failed.error());
       case AgentResult.Answered answered -> handleAnswer(answered.value());
     }
   }
 
-  private void handleBlocked(ChatbotError reason) {
-    Ivy.log().warn(String.format(Message.ANSWER_BLOCKED, reason));
+  private void handleFailure(ChatbotError reason) {
     boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
     if (questionRejected) {
       userMessage = chatHistory.removeLast().getContent();
-      report(ClientFlag.BLOCKED_QUESTION, userMessage);
+      reportToClient(ClientParam.BLOCKED_QUESTION, userMessage);
     }
     showError(reason, !questionRejected);
   }
 
   private void handleAnswer(Object value) {
     if (!(value instanceof String answer) || answer.isBlank()) {
-      Ivy.log().warn(Message.EMPTY_ANSWER);
+      ChatbotError.EMPTY_ANSWER.log();
       showError(ChatbotError.EMPTY_ANSWER, true);
       return;
     }
@@ -226,15 +216,17 @@ public class ChatbotBean implements Serializable {
     error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
   }
 
-  private void extract(ChatbotFile document, Object extractTo, String instructions, MethodExpression listener) {
-    switch (DocumentExtractor.extract(document, extractTo, instructions)) {
-      case Failed failed -> fail(document, failed.error(), failed.retryAllowed());
+  private void extract(ChatbotFile document, ValueExpression extractTo, String instructions, MethodExpression listener) {
+    switch (DocumentExtractor.extract(elContext(), document, extractTo, instructions)) {
+      case Failed failed -> failExtraction(document, failed.error(), failed.retryAllowed());
       case Extracted extracted -> {
         try {
-          notifyListener(listener, document, extracted.object());
+          extractTo.setValue(elContext(), extracted.object());
+          notifyListener(listener);
         } catch (Exception e) {
-          Ivy.log().error(String.format(Message.LISTENER_FAILED, document.getName(), listener.getExpressionString()), e);
-          fail(document, ChatbotError.EXTRACT_SETUP, false);
+          ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo.getExpressionString(),
+              "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
+          failExtraction(document, ChatbotError.EXTRACT_SETUP, false);
           return;
         }
         completeExtraction(document);
@@ -242,13 +234,13 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void notifyListener(MethodExpression listener, ChatbotFile document, Object extracted) {
+  private void notifyListener(MethodExpression listener) {
     if (listener != null) {
-      listener.invoke(elContext(), new Object[] {new DocumentExtractedEvent(extracted, document.getName())});
+      listener.invoke(elContext(), new Object[0]);
     }
   }
 
-  private void fail(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
+  private void failExtraction(ChatbotFile document, ChatbotError reason, boolean retryAllowed) {
     if (!retryAllowed) {
       document.release();
     }
@@ -256,11 +248,11 @@ public class ChatbotBean implements Serializable {
   }
 
   private void completeExtraction(ChatbotFile document) {
-    document.storeInCase();
+    IvyDocumentService.storeInCaseFolder(ChatbotConstant.UPLOAD_FOLDER, document.getName(), document.getContent());
     document.release();
     String content = Ivy.cms().co(MessageUri.READ_FILES, List.of(1)) + "\n• " + document.getName();
     chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));
-    report(ClientFlag.EXTRACTED, true);
+    reportToClient(ClientParam.EXTRACTED, true);
   }
 
   private void postFile(ChatbotFile file) {

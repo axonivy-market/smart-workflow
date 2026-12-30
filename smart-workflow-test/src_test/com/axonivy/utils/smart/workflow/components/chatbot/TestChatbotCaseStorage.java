@@ -11,25 +11,31 @@ import org.junit.jupiter.api.Test;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFiles;
 
-import com.axonivy.utils.ai.Invoice;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.TestChatbotUpload.ChosenFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.environment.IvyTest;
-import ch.ivyteam.ivy.workflow.document.IDocument;
+import jakarta.el.ELContext;
 import jakarta.faces.component.UIOutput;
 
 @IvyTest(enableWebServer = true)
 class TestChatbotCaseStorage {
 
+  private final InvoiceForm form = new InvoiceForm();
   private final ChatbotBean bean = new ChatbotBean() {
     @Override
-    protected void report(String clientFlag, Object value) {}
+    protected void reportToClient(String clientParam, Object value) {}
+
+    @Override
+    protected ELContext elContext() {
+      return form.elContext();
+    }
   };
 
   @BeforeEach
@@ -56,10 +62,12 @@ class TestChatbotCaseStorage {
     read();
 
     assertThat(bean.getError()).isNull();
-    assertThat(Ivy.wfCase().documents().getAll()).extracting(IDocument::getName).containsExactly("invoice.pdf");
+    assertThat(Ivy.wfCase().documents().getAll())
+        .extracting(document -> document.getRelativePath().asString())
+        .containsExactly("Chat Upload/" + Ivy.wfTask().getId() + "/invoice.pdf");
   }
 
   private void read() {
-    bean.answer(null, null, Invoice.class, null, null);
+    bean.answer(null, null, form.expression("invoice"), null, null);
   }
 }
