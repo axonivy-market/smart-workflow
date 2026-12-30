@@ -7,6 +7,8 @@ import java.util.Locale;
 import java.util.Optional;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
+import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 /** A "read all": its files, read one after the other. */
 public final class ChatbotReading implements Serializable {
@@ -95,7 +97,8 @@ public final class ChatbotReading implements Serializable {
 
   public void finish() {
     finished = true;
-    items.stream().filter(item -> item.state == State.READ).forEach(item -> item.file.storeInCase());
+    items.stream().filter(item -> item.state == State.READ).map(item -> item.file).forEach(file ->
+        IvyDocumentService.storeInCaseFolder(ChatbotConstant.UPLOAD_FOLDER, file.getName(), file.getContent()));
     items.stream().filter(item -> !item.kept).forEach(item -> item.file.release());
   }
 

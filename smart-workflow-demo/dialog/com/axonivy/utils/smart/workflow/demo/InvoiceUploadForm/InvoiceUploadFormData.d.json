@@ -3,6 +3,11 @@
   "simpleName" : "InvoiceUploadFormData",
   "namespace" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm",
   "fields" : [ {
+    "name" : "document",
+    "type" : "com.axonivy.utils.ai.PurchaseDocument",
+    "comment" : "The document that was read last: an invoice or the details of one of its items",
+    "modifiers" : [ ]
+  }, {
     "name" : "invoice",
     "type" : "com.axonivy.utils.ai.Invoice",
     "comment" : "The invoice in the form: the one that was read last",

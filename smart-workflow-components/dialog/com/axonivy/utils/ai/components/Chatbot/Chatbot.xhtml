@@ -22,12 +22,12 @@
   <cc:attribute name="customSystemPrompt" type="java.lang.String"
     shortDescription="Instructions appended to the chatbot's system message, e.g. the steps to follow and the tools to use for them." />
   <cc:attribute name="extractTo" type="java.lang.Object"
-    shortDescription="Class of the extracted object, as a name such as com.acme.Invoice or a java.lang.Class. Setting it adds the upload button." />
+    shortDescription="Property that receives the extracted object, e.g. data.invoice. Its class tells the AI what to extract." />
   <cc:attribute name="extractInstructions" type="java.lang.String"
     shortDescription="Instructions for the AI that reads an uploaded document, e.g. what a field of the class means." />
   <cc:attribute name="extractListener"
     method-signature="void listener(com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent)"
-    shortDescription="Method that receives the extracted object. Not called when the extraction fails." />
+    shortDescription="Method called after a document was read successfully and extractTo was set." />
   <cc:attribute name="extractUpdate" type="java.lang.String"
     shortDescription="Components to update after an extraction, e.g. :form:invoice or @(.invoice)." />
 </cc:interface>
@@ -35,7 +35,7 @@
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields.
      The id must be a valid JavaScript name and unique on the page, because the remote commands are named after it. -->
 <cc:implementation>
-  <ui:param name="uploadEnabled" value="#{not empty cc.attrs.extractTo}" />
+  <ui:param name="uploadEnabled" value="#{cc.getValueExpression('extractTo') != null}" />
   <h:outputStylesheet library="css" name="chatbot.css" />
   <h:outputScript library="js" name="chatbot-drop.js" target="body" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
@@ -92,7 +92,7 @@
     </div>
 
     <p:remoteCommand name="#{cc.id}_getAnswer"
-      action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt, cc.attrs.extractTo, cc.attrs.extractInstructions, cc.attrs.extractListener)}"
+      action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt, cc.getValueExpression('extractTo'), cc.attrs.extractInstructions, cc.attrs.extractListener)}"
       process="@this" update="thread attachments" global="false"
       onerror="AiChatbot.requestFailed('#{cc.clientId}', 'getAnswer');"
       oncomplete="AiChatbot.afterAnswer('#{cc.clientId}', args);" />

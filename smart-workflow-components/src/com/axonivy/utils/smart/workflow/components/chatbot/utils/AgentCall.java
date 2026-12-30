@@ -11,15 +11,18 @@ public final class AgentCall {
   private AgentCall() {
   }
 
-  public static AgentResult ask(String signature, Map<String, Object> params, String resultVariable) {
+  public static AgentResult ask(String signature, Map<String, Object> params, String resultVariable,
+      ChatbotError failure, String... logDetails) {
     try {
       Map<String, Object> result = SubProcessCaller.call(signature, params);
       if (result.get(BLOCK_REASON) instanceof ChatbotError reason) {
-        return new AgentResult.Blocked(reason);
+        reason.log(logDetails);
+        return new AgentResult.Failed(reason);
       }
       return new AgentResult.Answered(result.get(resultVariable));
     } catch (Exception e) {
-      return new AgentResult.Failed(e);
+      failure.log(e, logDetails);
+      return new AgentResult.Failed(failure);
     }
   }
 }

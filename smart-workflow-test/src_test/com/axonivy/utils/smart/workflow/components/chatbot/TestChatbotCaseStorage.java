@@ -13,26 +13,32 @@ import org.junit.jupiter.api.Test;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFiles;
 
-import com.axonivy.utils.ai.Invoice;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.TestChatbotUpload.ChosenFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.environment.IvyTest;
-import ch.ivyteam.ivy.workflow.document.IDocument;
+import jakarta.el.ELContext;
 import jakarta.faces.component.UIOutput;
 
 @IvyTest(enableWebServer = true)
 class TestChatbotCaseStorage {
 
+  private final InvoiceForm form = new InvoiceForm();
   private final ChatbotBean bean = new ChatbotBean() {
     @Override
-    protected void report(String clientFlag, Object value) {}
+    protected void reportToClient(String clientParam, Object value) {}
+
+    @Override
+    protected ELContext elContext() {
+      return form.elContext();
+    }
   };
 
   @BeforeEach
@@ -63,7 +69,7 @@ class TestChatbotCaseStorage {
     read("");
 
     assertThat(bean.getError()).isNull();
-    assertThat(storedFiles()).containsExactly("invoice.pdf");
+    assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
   }
 
   @Test
@@ -79,7 +85,7 @@ class TestChatbotCaseStorage {
 
     assertThat(ai.requests()).as("item.pdf is read again with the changed instructions").hasSize(3);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("failed.pdf");
-    assertThat(storedFiles()).containsExactly("item.pdf");
+    assertThat(storedFiles()).containsExactly(folder() + "item.pdf");
   }
 
   private void attach(String... fileNames) {
@@ -88,10 +94,16 @@ class TestChatbotCaseStorage {
   }
 
   private void read(String instructions) {
-    bean.answer(null, null, Invoice.class, instructions, null);
+    bean.answer(null, null, form.expression("invoice"), instructions, null);
   }
 
   private static List<String> storedFiles() {
-    return Ivy.wfCase().documents().getAll().stream().map(IDocument::getName).toList();
+    return Ivy.wfCase().documents().getAll().stream()
+        .map(document -> document.getRelativePath().asString())
+        .toList();
+  }
+
+  private static String folder() {
+    return "Chat Upload/" + Ivy.wfTask().getId() + "/";
   }
 }
