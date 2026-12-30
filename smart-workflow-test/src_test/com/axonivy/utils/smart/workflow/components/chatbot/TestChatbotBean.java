@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientFlag;
+import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
@@ -34,7 +34,7 @@ class TestChatbotBean {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  private final Map<String, Object> flags = new HashMap<>();
+  private final Map<String, Object> clientParams = new HashMap<>();
   private ChatbotBean bean;
 
   @BeforeEach
@@ -47,8 +47,8 @@ class TestChatbotBean {
 
     bean = new ChatbotBean() {
       @Override
-      protected void report(String clientFlag, Object value) {
-        flags.put(clientFlag, value);
+      protected void reportToClient(String clientParam, Object value) {
+        clientParams.put(clientParam, value);
       }
     };
   }
@@ -181,7 +181,7 @@ class TestChatbotBean {
     assertThat(ai.requests()).hasSize(1);
     assertThat(bean.getError().isRetryAllowed()).isFalse();
     assertThat(bean.getUserMessage()).isEqualTo(REJECTED_QUESTION);
-    assertThat(flags).containsEntry(ClientFlag.BLOCKED_QUESTION, REJECTED_QUESTION);
+    assertThat(clientParams).containsEntry(ClientParam.BLOCKED_QUESTION, REJECTED_QUESTION);
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getContent)
         .containsExactly("Hi", "Hello!");
@@ -242,6 +242,6 @@ class TestChatbotBean {
   }
 
   private void verifyAccepted(boolean expected) {
-    assertThat(flags).containsEntry(ClientFlag.ACCEPTED, expected);
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, expected);
   }
 }

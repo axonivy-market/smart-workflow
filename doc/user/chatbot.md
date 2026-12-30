@@ -41,9 +41,9 @@ The chatbot's requests only process the chatbot's own fields, so other fields of
 | `introText` | "Ask a question about your work, and I'll do my best to answer it." | The text under the heading. The `intro` facet replaces it, see [Introduce the chat](#introduce-the-chat). |
 | `tools` | none | Names of the [tools](tools.md) the agent may call, for example `#{['createTicket', 'findCustomer']}`. The tools can live in your project. |
 | `customSystemPrompt` | none | Instructions added to the agent's system message, for example the steps to follow and the tools to use for them. |
-| `extractTo` | none | The class of the object extracted from an uploaded document. Setting it adds the upload button. See [Extract data from uploaded documents](#extract-data-from-uploaded-documents). |
+| `extractTo` | none | The property that receives the object extracted from an uploaded document, for example `#{data.invoice}`. |
 | `extractInstructions` | none | Instructions for the agent that reads an uploaded document, for example what a field means. |
-| `extractListener` | none | The method that receives the extracted object. |
+| `extractListener` | none | The method that is called after a document was read. |
 | `extractUpdate` | none | The components to update after data was extracted from a document. |
 | `minHeight` | `22rem` | CSS minimum height. The chatbot fills the height of its parent; this applies when the parent has none. |
 | `maxHeight` | none | CSS maximum height, for example `40rem`. |
@@ -62,7 +62,7 @@ For more than a text, such as steps or a button, put the content into the `intro
 
 ```xml
 <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat" introTitle="Let's read your invoices"
-  extractTo="com.acme.Invoice" extractListener="#{logic.fillInvoice}">
+  extractTo="#{data.invoice}" extractUpdate="@(.invoice-data)">
   <f:facet name="intro">
     <ol>
       <li>Drop or attach an invoice.</li>
@@ -76,13 +76,12 @@ The facet needs the namespace `xmlns:f="jakarta.faces.core"`.
 
 ## Extract data from uploaded documents
 
-Users can upload a document in the chat, for example an invoice or a filled-in form. A built-in agent reads the document and extracts its data into a Java object of a class you choose. The chatbot then calls a method of your dialog with that object, so the dialog can fill a form with it or save it to its process data.
+Users can upload a document in the chat, for example an invoice or a filled-in form. A built-in agent reads the document and extracts its data into a Java object. The chatbot sets this object in your dialog data, so that your form shows it.
 
 ```xml
 <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat"
-  extractTo="com.acme.Invoice"
+  extractTo="#{data.invoice}"
   extractInstructions="totalAmount is the gross total including tax, not the net subtotal."
-  extractListener="#{logic.fillInvoice}"
   extractUpdate="@(.invoice-data)" />
 ```
 
@@ -96,7 +95,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 3. The files that are sent appear in the chat as a message of the user. With **Read all**, that message lists all of them and shows which one is being read, which wait, and which are done.
 4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. Files that could not be read are listed separately. A card opens the details of its file: its name and size, a download of the file, and the extracted data, or the reason why the file could not be read. A long list shows two cards and a button for the rest.
 
-Your listener receives the object of each file as soon as that file was read, so a form can fill up while the other files are still being read.
+The object of each file is set as soon as that file was read, so a form can fill up while the other files are still being read.
 
 The user can keep chatting while files are listed. The chat agent sees in its history which documents were uploaded and which could not be read, but not what was in them. While files are being uploaded or the AI is working, nothing else can be sent, and dropped files are not taken.
 
@@ -114,15 +113,17 @@ A file that does not fit is not listed, and a notice says why. The chatbot check
 
 > **Important:** As everywhere in Smart Workflow, the chatbot does not check whether your model can read PDFs or images. An unsupported combination fails at the provider, and the user sees the error described in [When an extraction fails](#when-an-extraction-fails). Check the [file extraction support matrix](reference/capabilities.md#file-extraction) for your provider.
 
-### Choose the target class
+### Choose where the object goes
 
-`extractTo` is the class of the object you want, usually a data class of your own project:
+`extractTo` is the property that receives the extracted object, usually a field of your dialog data:
 
 ```xml
-extractTo="com.acme.Invoice"
+extractTo="#{data.invoice}"
 ```
 
-It accepts the name of a class, or a `java.lang.Class` from an expression such as `#{invoiceBean.invoiceType}`. The class supplies the structure: the agent knows its field names and types, so you do not list them.
+The class of the property supplies the structure: the agent knows its field names and types, so you do not list them. The property may be `null` before the first document is read.
+
+Each document that is read sets a new object. It replaces the one before, including what the user typed into its fields. To check, merge or collect the objects instead, use an [`extractListener`](#decide-what-happens-with-the-object).
 
 Use `extractInstructions` for what the class cannot express: what a field means, how to choose between several candidates in the document, and which format a value should have.
 
@@ -130,36 +131,36 @@ The agent is told to use only what the document states, to leave a value empty w
 
 To accept documents of several kinds, give the class one field per kind and let the agent fill the one that matches. The demo extracts a `PurchaseDocument` that has an `invoice` and an `itemDetails` field; for each document, the AI fills one of them and leaves the other one empty.
 
-### Receive the object
+### Decide what happens with the object
 
-`extractListener` names the method that is called after a document was read. It receives a `DocumentExtractedEvent`:
+`extractListener` is optional. It names a method that is called after a document was read and the object was set, once per file. If your form must not be overwritten, point `extractTo` to a field of its own and let the listener copy what you need.
+
+The method receives a `DocumentExtractedEvent`:
 
 | Method | Returns |
 | --- | --- |
-| `getObject()` | The extracted object, an instance of the class set in `extractTo`. |
-| `getObject(Class)` | The same object, cast to the class. |
 | `getFileName()` | The name of the uploaded file. |
 | `isReadAgain()` | `true` when the file was read before in the same **Read all**. See [Instructions that depend on earlier files](#instructions-that-depend-on-earlier-files). |
 
-In a dialog with a logic process, add a method start with one parameter of the type `com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent` and map the object to your dialog data:
+In a dialog with a logic process, add a method start with one parameter of the type `com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent` and use the object from `extractTo` in its code, for example to collect all invoices:
 
 ```
-out.invoice = param.event.getObject() as com.acme.Invoice
+out.invoices.add(out.invoice);
 ```
 
 A method of a Java bean works the same way:
 
 ```java
-public void fillInvoice(DocumentExtractedEvent event) {
-  this.invoice = event.getObject(Invoice.class);
+public void addInvoice(DocumentExtractedEvent event) {
+  invoices.add(invoice);
 }
 ```
 
-The listener is called once per file that was read. With **Read all** and three files it is called three times, in the order of the files.
+With **Read all** and three files, the listener is called three times, in the order of the files.
 
 ### Show the object
 
-The chatbot only updates itself. To show what your listener changed, name the components in `extractUpdate`. Because they are outside of the chatbot, use one of these:
+The chatbot only updates itself. To show the extracted data, name the components in `extractUpdate`. Because they are outside of the chatbot, use one of these:
 
 - a PrimeFaces selector, for example `@(.invoice-data)` for the component with that style class. The component needs an `id`.
 - a client id with a leading colon, for example `:form:invoice`.
@@ -168,7 +169,7 @@ The update runs after each successful extraction, in a request of its own. Chat 
 
 ### Instructions that depend on earlier files
 
-`extractInstructions` is evaluated again for every file, so it can use what your listener received from earlier files. The demo lists the items of the invoices read so far, so that the AI writes the name of an item exactly as the invoice does:
+`extractInstructions` is evaluated again for every file, so it can use what your listener kept from earlier files. The demo lists the items of the invoices read so far, so that the AI writes the name of an item exactly as the invoice does:
 
 ```xml
 extractInstructions="... write as itemName the description of the invoice item the document is about,
@@ -177,7 +178,7 @@ extractInstructions="... write as itemName the description of the invoice item t
 
 With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once, with the data of the last read.
 
-Your listener receives the object of the new read with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
+The new object is set in `extractTo`, and your listener is called with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
 
 ```
 if (!param.event.isReadAgain()) {
@@ -189,7 +190,7 @@ A file is read again at most once, and only when the instructions differ. Instru
 
 ### When an extraction fails
 
-Your listener only receives objects of successful extractions.
+After a failure, `extractTo` keeps its value and your listener is not called.
 
 **The user can retry** when:
 
@@ -203,12 +204,12 @@ With **Read all**, a failure does not stop the other files. The answer lists the
 
 **The user cannot retry** when the mistake is in the dialog and a retry would end the same way:
 
-- `extractTo` is missing or names a class that cannot be found. The AI is not called.
+- the property in `extractTo` does not exist or has no setter. The AI is not called.
 - your listener throws an exception. The AI is not called again for it.
 
 The error then has no button and asks the user to contact an administrator. With **Read all**, such a file is listed as not read and is not attached again. Both cases are written to the log as errors.
 
-A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: your listener receives the empty object and decides what to do with it. The demo ignores an invoice without a number or items.
+A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: `extractTo` is set to the empty object. Use a listener if your form must keep its values then. The demo ignores an invoice without a number or items.
 
 ### What happens to the files
 

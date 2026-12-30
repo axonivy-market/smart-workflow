@@ -87,7 +87,7 @@ var AiChatbot = (function() {
   }
 
   function afterAnswer(chat, args) {
-    // before setAnswering, which enables Send only when there is text; newer text of the user stays
+    // before setAnswering, which updates the send button
     if (args?.blockedQuestion && !chat.input.value.trim()) {
       chat.input.value = args.blockedQuestion;
     }
@@ -116,7 +116,7 @@ var AiChatbot = (function() {
 
   function retryRequest(chat) {
     var sendFailed = chat.requestError.getAttribute('data-failed-request') === 'send';
-    // Send is disabled when the user has cleared the text: nothing left to send
+    // Send is disabled when the text was cleared
     if (sendFailed && !chat.send.disabled) {
       chat.send.click();
     } else {
@@ -252,14 +252,14 @@ var AiChatbot = (function() {
   function runSendCommand(chat, command, params) {
     if (isBusy(chat)) { return; }
     clearClientNotices(chat);
-    // busy from the click on, so that no second file is sent while this one is on its way
+    // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
     setAnswering(chat, true);
     runCommand(chat, command, params);
   }
 
   function afterSendFile(chat, args) {
-    // not accepted: the file is no longer attached, or the request failed and args is undefined
+    // the file is no longer attached, or the request failed
     if (args?.accepted !== true) {
       setReadingFiles(chat, false);
       setAnswering(chat, false);
@@ -276,7 +276,6 @@ var AiChatbot = (function() {
     runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
   }
 
-  /* an upload, or a request to send or remove a file, did not reach the server */
   function fileRequestFailed(chat) {
     chat.clientNotices.replaceChildren(chat.uploadFailed.content.cloneNode(true));
   }

@@ -6,7 +6,5 @@ public sealed interface AgentResult {
 
   record Answered(Object value) implements AgentResult {}
 
-  record Blocked(ChatbotError reason) implements AgentResult {}
-
-  record Failed(Exception cause) implements AgentResult {}
+  record Failed(ChatbotError error) implements AgentResult {}
 }
