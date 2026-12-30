@@ -108,7 +108,6 @@ public class ChatbotPage {
     return $$(Css.USER_MESSAGES);
   }
 
-  /** the files the user sent: one per message of a single file, one per file of a "read all" */
   public ElementsCollection fileMessages() {
     return $$(Css.FILE_MESSAGES);
   }
@@ -117,7 +116,6 @@ public class ChatbotPage {
     return $$(Css.AI_ANSWERS);
   }
 
-  /** the files that an answer reports as read or failed */
   public ElementsCollection fileCards() {
     return $$(Css.FILE_CARDS);
   }
@@ -138,7 +136,6 @@ public class ChatbotPage {
     return $(Css.RETRY);
   }
 
-  /** shown when a request did not reach the server */
   public SelenideElement retryRequest() {
     return $(Css.RETRY_REQUEST);
   }
