@@ -7,6 +7,7 @@ import static com.codeborne.selenide.CollectionCondition.allMatch;
 import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.CollectionCondition.sizeGreaterThan;
 import static com.codeborne.selenide.CollectionCondition.texts;
+import static com.codeborne.selenide.CollectionCondition.textsInAnyOrder;
 import static com.codeborne.selenide.Condition.disabled;
 import static com.codeborne.selenide.Condition.enabled;
 import static com.codeborne.selenide.Condition.exactValue;
@@ -39,6 +40,7 @@ import com.axonivy.utils.smart.workflow.demo.webtest.fixture.MockAiFixture;
 import com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.Failure;
 import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage;
 import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
+import com.axonivy.utils.smart.workflow.webtest.utils.EngineUrlGenerator;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 
@@ -47,6 +49,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   private static final String UPLOAD_PROCESS = "/smart-workflow-demo/19C4072A47E6F420/extractInChat.ivp";
   private static final Duration ANSWER_TIMEOUT = Duration.ofSeconds(30);
+  private static final Duration PAGE_LOAD_TIMEOUT = Duration.ofSeconds(30);
 
   private static final Path SAMPLES = Path.of("..", "smart-workflow-demo", "cms", "Features", "FileExtractionDemo");
   private static final File INVOICE_PDF = sample("InvoicePdf.pdf");
@@ -123,7 +126,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void readsAllFiles_showsThemInOneMessage_andAnswersOnce() {
+  void readsAllFiles_showsThemInOneMessage_answersOnce_andStoresThemInTheCase() {
     mockAi(
         whenRequestContains(PNG_REQUEST).thenAnswer(invoice("INV-PNG", "Image Corp")),
         whenRequestContains(PDF_REQUEST).thenAnswer(invoice("INV-PDF", "Paper Corp")));
@@ -144,6 +147,9 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     invoiceNumber().shouldHave(value("INV-PDF"));
     $("[id$=':customerName']").shouldHave(value("Paper Corp"));
+
+    openCaseDetails();
+    $$(".document-entry").shouldHave(textsInAnyOrder("InvoiceImage.png", "InvoicePdf.pdf"), PAGE_LOAD_TIMEOUT);
   }
 
   @Test
@@ -398,6 +404,11 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot = new ChatbotPage();
     chatbot.question().shouldBe(visible);
     chatbot.attach().shouldBe(visible);
+  }
+
+  private static void openCaseDetails() {
+    open(EngineUrlGenerator.createWorkflowUiUrl("cases.xhtml"));
+    $("[id$=':cases_data'] tr").shouldHave(text("File Extraction Demo (Chatbot)")).click();
   }
 
   private static void loseConnectionOfNextAnswer() {
