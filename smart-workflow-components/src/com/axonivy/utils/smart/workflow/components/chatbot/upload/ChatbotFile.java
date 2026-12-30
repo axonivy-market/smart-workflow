@@ -46,10 +46,6 @@ public final class ChatbotFile implements Serializable {
     }
   }
 
-  File getTempFile() {
-    return tempFile;
-  }
-
   public void release() {
     if (tempFile != null) {
       tempFile.delete();

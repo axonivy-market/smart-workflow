@@ -1,12 +1,11 @@
-package com.axonivy.utils.smart.workflow.components.chatbot.upload;
+package com.axonivy.utils.smart.workflow.components.service;
 
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.FilenameUtils;
 
-import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
-
 import ch.ivyteam.ivy.environment.Ivy;
+import ch.ivyteam.ivy.scripting.objects.Binary;
 import ch.ivyteam.ivy.workflow.ICase;
 import ch.ivyteam.ivy.workflow.document.IDocumentService;
 import ch.ivyteam.ivy.workflow.document.Path;
@@ -18,17 +17,17 @@ public final class IvyDocumentService {
   private IvyDocumentService() {
   }
 
-  public static void storeInCase(ChatbotFile file) {
+  public static void storeInCaseFolder(String folder, String fileName, byte[] content) {
     ICase currentCase = ICase.current();
     if (currentCase == null) {
       return;
     }
     var documents = currentCase.documents();
-    documents.add(uniquePath(documents, file.getName())).write().withContentFrom(file.getTempFile());
+    documents.add(uniquePath(documents, folder, fileName)).write().withContentFrom(new Binary(content));
   }
 
-  private static Path uniquePath(IDocumentService documents, String fileName) {
-    var taskFolder = Path.of(ChatbotConstant.UPLOAD_FOLDER, String.valueOf(Ivy.wfTask().getId()));
+  private static Path uniquePath(IDocumentService documents, String folder, String fileName) {
+    var taskFolder = Path.of(folder, String.valueOf(Ivy.wfTask().getId()));
     var usedNames = documents.getAllDirectBelow(taskFolder).stream()
         .map(document -> document.getName().toLowerCase())
         .collect(Collectors.toSet());

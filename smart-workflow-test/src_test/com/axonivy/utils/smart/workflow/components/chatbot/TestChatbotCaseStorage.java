@@ -21,7 +21,6 @@ import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConne
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.environment.IvyTest;
-import ch.ivyteam.ivy.workflow.document.IDocument;
 import jakarta.el.ELContext;
 import jakarta.faces.component.UIOutput;
 
@@ -63,7 +62,9 @@ class TestChatbotCaseStorage {
     read();
 
     assertThat(bean.getError()).isNull();
-    assertThat(Ivy.wfCase().documents().getAll()).extracting(IDocument::getName).containsExactly("invoice.pdf");
+    assertThat(Ivy.wfCase().documents().getAll())
+        .extracting(document -> document.getRelativePath().asString())
+        .containsExactly("Chat Upload/" + Ivy.wfTask().getId() + "/invoice.pdf");
   }
 
   private void read() {

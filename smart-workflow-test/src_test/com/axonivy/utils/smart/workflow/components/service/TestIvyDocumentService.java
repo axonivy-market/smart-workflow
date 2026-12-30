@@ -1,4 +1,4 @@
-package com.axonivy.utils.smart.workflow.components.chatbot.upload;
+package com.axonivy.utils.smart.workflow.components.service;
 
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PDF;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PNG;
@@ -15,16 +15,11 @@ import ch.ivyteam.ivy.workflow.document.IDocument;
 class TestIvyDocumentService {
 
   @Test
-  void storeInCase_keepsFileInFolderOfTask_numbersSameName() {
-    var contract = new ChatbotFile("contract.pdf", PDF);
-    var sameName = new ChatbotFile("Contract.pdf", PNG);
+  void storeInCaseFolder_keepsFileInFolderOfTask_numbersSameName() {
+    IvyDocumentService.storeInCaseFolder("Contracts", "contract.pdf", PDF);
+    IvyDocumentService.storeInCaseFolder("Contracts", "Contract.pdf", PNG);
 
-    IvyDocumentService.storeInCase(contract);
-    IvyDocumentService.storeInCase(sameName);
-    contract.release();
-    sameName.release();
-
-    var folder = "Chat Upload/" + Ivy.wfTask().getId() + "/";
+    var folder = "Contracts/" + Ivy.wfTask().getId() + "/";
     assertThat(Ivy.wfCase().documents().getAll())
         .extracting(document -> document.getRelativePath().asString(), TestIvyDocumentService::contentOf)
         .containsExactlyInAnyOrder(
