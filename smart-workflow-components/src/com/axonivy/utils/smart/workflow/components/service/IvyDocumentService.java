@@ -17,11 +17,7 @@ public final class IvyDocumentService {
   private IvyDocumentService() {
   }
 
-  public static void storeInCaseFolder(String folder, String fileName, byte[] content) {
-    ICase currentCase = ICase.current();
-    if (currentCase == null) {
-      return;
-    }
+  public static void storeInCaseFolder(ICase currentCase, String folder, String fileName, byte[] content) {
     var documents = currentCase.documents();
     documents.add(uniquePath(documents, folder, fileName)).write().withContentFrom(new Binary(content));
   }
