@@ -180,7 +180,26 @@
         "at" : { "x" : 96, "y" : 336 }
       },
       "connect" : [
-        { "id" : "f4", "to" : "f9" }
+        { "id" : "f4", "to" : "f12" }
+      ]
+    }, {
+      "id" : "f12",
+      "type" : "TaskSwitchEvent",
+      "name" : "Upload invoices",
+      "config" : {
+        "task" : {
+          "name" : "Upload invoices",
+          "skipTasklist" : true
+        },
+        "case" : {
+          "name" : "File Extraction Demo (Chatbot)"
+        }
+      },
+      "visual" : {
+        "at" : { "x" : 200, "y" : 336 }
+      },
+      "connect" : [
+        { "id" : "f24", "to" : "f9" }
       ]
     }, {
       "id" : "f9",
@@ -190,7 +209,7 @@
         "dialog" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm:start()"
       },
       "visual" : {
-        "at" : { "x" : 312, "y" : 336 },
+        "at" : { "x" : 360, "y" : 336 },
         "size" : { "width" : 152, "height" : 62 }
       },
       "connect" : [
