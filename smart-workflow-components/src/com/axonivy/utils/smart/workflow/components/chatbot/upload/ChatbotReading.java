@@ -10,6 +10,8 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
+import ch.ivyteam.ivy.workflow.ICase;
+
 /** A "read all": its files, read one after the other. */
 public final class ChatbotReading implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -97,9 +99,18 @@ public final class ChatbotReading implements Serializable {
 
   public void finish() {
     finished = true;
-    items.stream().filter(item -> item.state == State.READ).map(item -> item.file).forEach(file ->
-        IvyDocumentService.storeInCaseFolder(ChatbotConstant.UPLOAD_FOLDER, file.getName(), file.getContent()));
+    storeReadFilesInCase();
     items.stream().filter(item -> !item.kept).forEach(item -> item.file.release());
+  }
+
+  private void storeReadFilesInCase() {
+    ICase currentCase = ICase.current();
+    if (currentCase == null) {
+      return;
+    }
+    items.stream().filter(item -> item.state == State.READ).map(item -> item.file).forEach(file ->
+        IvyDocumentService.storeInCaseFolder(
+            currentCase, ChatbotConstant.UPLOAD_FOLDER, file.getName(), file.getContent()));
   }
 
   public boolean isCurrentReadAgain() {
