@@ -207,23 +207,24 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void failedExtraction_sendsNoData_canBeRetried() {
+  void failedExtraction_sendsNoData_fileCanBeAttachedAgain() {
     mockAi(always().thenFail(Failure.SERVER_ERROR));
     openChatbot();
     chatbot.upload(INVOICE_PDF);
     chatbot.read("InvoicePdf.pdf");
 
     chatbot.error().shouldBe(visible, ANSWER_TIMEOUT).shouldHave(text("couldn't read InvoicePdf.pdf"));
+    chatbot.retry().shouldNot(exist);
     chatbot.answers().shouldHave(size(0));
     chatbot.fileMessages().shouldHave(size(1));
     invoiceNumber().shouldHave(exactValue(""));
 
     mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
-    chatbot.retry().click();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
 
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.error().shouldNot(exist);
-    chatbot.fileMessages().shouldHave(size(1));
     invoiceNumber().shouldHave(value("INV-101"));
   }
 
