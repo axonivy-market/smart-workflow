@@ -41,10 +41,6 @@ import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
 import com.codeborne.selenide.ElementsCollection;
 import com.codeborne.selenide.SelenideElement;
 
-/**
- * Uploads documents in the chat of the File Extraction Demo (Chatbot): the chatbot extracts a PurchaseDocument from
- * each file, an invoice or the details of one of its items, and the dialog fills its form from it.
- */
 @IvyWebTest(browser = "chrome")
 class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
@@ -56,9 +52,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static final File INVOICE_PNG = sample("InvoiceImage.png");
   private static final File FEATURE_PNG = sample("FeatureDevelopmentImage.png");
 
-  /** a field of PurchaseDocument: only the requests of the extraction agent ask for it */
   private static final String EXTRACTION = "itemDetails";
-  /** the request of an extraction names the format of its document */
   private static final String PDF_REQUEST = "application/pdf";
 
   private static final String TYPED_TEXT = "not sent yet";
@@ -242,7 +236,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.read("InvoicePdf.pdf");
 
-    // Ivy's own dialog about the lost connection covers the button
     chatbot.retryRequest().shouldBe(visible, enabled).click(usingJavaScript());
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
@@ -302,7 +295,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     var question = "What can you do?";
     mockAi(whenRequestContains(question).thenAnswer("I read invoices."));
     openChatbot();
-    // sends no change event: the server does not know the value, so updating the form would lose it
     executeJavaScript("arguments[0].value = 'typed by hand';", invoiceNumber());
 
     chatbot.ask(question);
@@ -342,7 +334,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     return $("[id$=':dueDate']");
   }
 
-  /** the rows of the items table of the invoice */
   private static ElementsCollection items() {
     return $$("[id$=':items_data'] tr");
   }
