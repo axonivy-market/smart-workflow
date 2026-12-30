@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
@@ -35,7 +35,7 @@ public final class ChatbotReading implements Serializable {
     private final ChatbotFile file;
     private State state = State.WAITING;
     private boolean kept;
-    private ReadFile done;
+    private FileResult done;
     private int reads;
     private String instructionsAfter;
 
@@ -130,11 +130,11 @@ public final class ChatbotReading implements Serializable {
     finishCurrent(State.FAILED, reason, keep);
   }
 
-  public List<ReadFile> readFiles() {
+  public List<FileResult> readFiles() {
     return files(State.READ);
   }
 
-  public List<ReadFile> failedFiles() {
+  public List<FileResult> failedFiles() {
     return files(State.FAILED);
   }
 
@@ -157,8 +157,8 @@ public final class ChatbotReading implements Serializable {
       item.reads++;
       item.instructionsAfter = null;
       item.done = state == State.READ
-          ? ReadFile.read(item.file)
-          : ReadFile.failed(item.file, reason);
+          ? FileResult.read(item.file)
+          : FileResult.failed(item.file, reason);
       lastRead = item;
       startNext();
     });
@@ -177,7 +177,7 @@ public final class ChatbotReading implements Serializable {
     return instructions == null ? "" : instructions;
   }
 
-  private List<ReadFile> files(State state) {
+  private List<FileResult> files(State state) {
     return items.stream().filter(item -> item.state == state).map(item -> item.done).toList();
   }
 }

@@ -7,7 +7,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
@@ -102,7 +102,7 @@ class TestChatbotUtils {
     var history = List.of(
         SmartWorkflowMessage.userFile(invoice),
         SmartWorkflowMessage.aiFileReport("Processed 1 file(s)\n• invoice.pdf",
-            List.of(ReadFile.read(invoice)), List.of()),
+            List.of(FileResult.read(invoice)), List.of()),
         SmartWorkflowMessage.userFiles(new ChatbotReading(List.of(scan, pdf("notes.pdf")))),
         SmartWorkflowMessage.user("What did you read?"));
 

@@ -17,7 +17,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.extraction.Extraction
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
@@ -300,7 +300,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void completeExtraction(ChatbotFile document) {
-    var read = ReadFile.read(document);
+    var read = FileResult.read(document);
     ICase currentCase = ICase.current();
     if (currentCase != null) {
       IvyDocumentService.storeInCaseFolder(
@@ -332,7 +332,7 @@ public class ChatbotBean implements Serializable {
     reportToClient(ClientParam.READING_FINISHED, true);
   }
 
-  private static SmartWorkflowMessage fileReport(List<ReadFile> read, List<ReadFile> failed) {
+  private static SmartWorkflowMessage fileReport(List<FileResult> read, List<FileResult> failed) {
     List<String> parts = new ArrayList<>();
     if (!read.isEmpty()) {
       parts.add(Ivy.cms().co(MessageUri.READ_FILES, List.of(read.size())) + "\n" + lines(read));
@@ -343,8 +343,8 @@ public class ChatbotBean implements Serializable {
     return SmartWorkflowMessage.aiFileReport(String.join("\n\n", parts), read, failed);
   }
 
-  private static String lines(List<ReadFile> files) {
-    return files.stream().map(ReadFile::toLine).collect(Collectors.joining("\n"));
+  private static String lines(List<FileResult> files) {
+    return files.stream().map(FileResult::toLine).collect(Collectors.joining("\n"));
   }
 
   private void postFile(ChatbotFile file) {

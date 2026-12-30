@@ -7,7 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
@@ -48,14 +48,13 @@ class TestChatbotReading {
     reading.finish();
 
     var read = reading.readFiles().getFirst();
-    assertThat(read.isRead()).isTrue();
+    assertThat(read.isFailed()).isFalse();
     assertThat(read.getName()).isEqualTo("a.pdf");
     assertThat(read.getSize()).isEqualTo(1);
-    assertThat(read.hasReason()).isFalse();
     assertThat(read.toLine()).isEqualTo("• a.pdf");
 
     var failed = reading.failedFiles().getFirst();
-    assertThat(failed.isRead()).isFalse();
+    assertThat(failed.isFailed()).isTrue();
     assertThat(failed.getReason()).isEqualTo("AI down");
     assertThat(failed.toLine()).isEqualTo("• b.pdf: AI down");
   }
@@ -74,9 +73,9 @@ class TestChatbotReading {
     assertThat(reading.isFinished()).isTrue();
     assertThat(reading.currentFile()).isEmpty();
     assertThat(states(reading)).containsExactly("read", "failed", "failed");
-    assertThat(reading.readFiles()).extracting(ReadFile::getName).containsExactly("a.pdf");
+    assertThat(reading.readFiles()).extracting(FileResult::getName).containsExactly("a.pdf");
     assertThat(reading.failedFiles())
-        .extracting(ReadFile::getName, ReadFile::getReason)
+        .extracting(FileResult::getName, FileResult::getReason)
         .containsExactly(tuple("b.pdf", "AI down"), tuple("c.pdf", "setup"));
     assertThat(reading.keptFiles()).containsExactly(files.get(1));
     assertThat(files.get(1).getContent()).as("a kept file can be read again").isNotNull();
@@ -100,7 +99,7 @@ class TestChatbotReading {
 
     reading.markRead();
     assertThat(reading.rereadChanged("items: Hosting; ")).as("once is enough").isFalse();
-    assertThat(reading.readFiles()).extracting(ReadFile::getName).containsExactly("item.pdf", "invoice.pdf");
+    assertThat(reading.readFiles()).extracting(FileResult::getName).containsExactly("item.pdf", "invoice.pdf");
   }
 
   @Test

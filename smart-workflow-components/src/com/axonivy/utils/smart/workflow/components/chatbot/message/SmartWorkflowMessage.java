@@ -18,8 +18,8 @@ public final class SmartWorkflowMessage implements Serializable {
   private final String content;
   private final ChatbotFile file;
   private final ChatbotReading reading;
-  private final List<ReadFile> readFiles;
-  private final List<ReadFile> failedFiles;
+  private final List<FileResult> readFiles;
+  private final List<FileResult> failedFiles;
   private final Instant timestamp;
 
   private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file) {
@@ -27,7 +27,7 @@ public final class SmartWorkflowMessage implements Serializable {
   }
 
   private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file, ChatbotReading reading,
-      List<ReadFile> readFiles, List<ReadFile> failedFiles) {
+      List<FileResult> readFiles, List<FileResult> failedFiles) {
     this.role = role;
     this.content = content;
     this.file = file;
@@ -54,7 +54,7 @@ public final class SmartWorkflowMessage implements Serializable {
     return new SmartWorkflowMessage(MessageRole.AI, content, null);
   }
 
-  public static SmartWorkflowMessage aiFileReport(String content, List<ReadFile> readFiles, List<ReadFile> failedFiles) {
+  public static SmartWorkflowMessage aiFileReport(String content, List<FileResult> readFiles, List<FileResult> failedFiles) {
     return new SmartWorkflowMessage(MessageRole.AI, content, null, null, readFiles, failedFiles);
   }
 
@@ -66,11 +66,11 @@ public final class SmartWorkflowMessage implements Serializable {
     return reading != null;
   }
 
-  public List<ReadFile> getReadFiles() {
+  public List<FileResult> getReadFiles() {
     return readFiles;
   }
 
-  public List<ReadFile> getFailedFiles() {
+  public List<FileResult> getFailedFiles() {
     return failedFiles;
   }
 
