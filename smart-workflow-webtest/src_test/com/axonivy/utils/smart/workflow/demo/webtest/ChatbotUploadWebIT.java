@@ -155,12 +155,12 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.attachmentToggle().shouldBe(visible).shouldHave(text("3 files attached"));
     chatbot.attachments().shouldHave(size(3)).filterBy(visible).shouldHave(size(0));
-    chatbot.readAllFiles().shouldNotBe(visible);
+    chatbot.readAllFiles().shouldBe(visible).shouldHave(text("Read all (3)"));
 
     chatbot.attachmentToggle().click();
 
     chatbot.attachments().filterBy(visible).shouldHave(size(3));
-    chatbot.readAllFiles().shouldBe(visible).shouldHave(text("Read all (3)")).click();
+    chatbot.readAllFiles().click();
 
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
     chatbot.answers().first().shouldHave(text("Processed 3 file(s)"));
