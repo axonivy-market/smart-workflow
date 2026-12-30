@@ -30,115 +30,35 @@ class TestChatbotReading {
 
   @Test
   void markRead_movesOnToNextFile() {
-    var files = files("a.pdf", "b.pdf");
-    var reading = new ChatbotReading(files);
+    var reading = new ChatbotReading(files("a.pdf", "b.pdf"));
 
     reading.markRead();
 
     assertThat(states(reading)).containsExactly(State.READ, State.READING);
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("b.pdf");
-    assertThat(files.getFirst().getContent()).as("kept until the end, in case it is read again").isNotNull();
   }
 
   @Test
-  void readFiles_describeTheFiles() {
-    var reading = new ChatbotReading(files("a.pdf", "b.pdf"));
-
-    reading.markRead();
-    reading.markFailed("AI down", false);
-    reading.finish();
-
-    var read = reading.readFiles().getFirst();
-    assertThat(read.isFailed()).isFalse();
-    assertThat(read.getName()).isEqualTo("a.pdf");
-    assertThat(read.getSize()).isEqualTo(1);
-    assertThat(read.toLine()).isEqualTo("• a.pdf");
-
-    var failed = reading.failedFiles().getFirst();
-    assertThat(failed.isFailed()).isTrue();
-    assertThat(failed.getReason()).isEqualTo("AI down");
-    assertThat(failed.toLine()).isEqualTo("• b.pdf: AI down");
-  }
-
-  @Test
-  void allDone_isNoLongerInProgress() {
+  void allDone_reportsResultOfEachFile() {
     var files = files("a.pdf", "b.pdf", "c.pdf");
     var reading = new ChatbotReading(files);
 
     reading.markRead();
     reading.markFailed("AI down", true);
     reading.markFailed("setup", false);
-    reading.finish();
 
     assertThat(reading.isInProgress()).isFalse();
-    assertThat(reading.isFinished()).isTrue();
     assertThat(reading.currentFile()).isEmpty();
     assertThat(states(reading)).containsExactly(State.READ, State.FAILED, State.FAILED);
-    assertThat(reading.readFiles()).extracting(FileResult::getName).containsExactly("a.pdf");
+    assertThat(reading.readFiles())
+        .extracting(FileResult::getName, FileResult::getSize, FileResult::isFailed, FileResult::toLine)
+        .containsExactly(tuple("a.pdf", 1L, false, "• a.pdf"));
     assertThat(reading.failedFiles())
-        .extracting(FileResult::getName, FileResult::getReason)
-        .containsExactly(tuple("b.pdf", "AI down"), tuple("c.pdf", "setup"));
-    assertThat(reading.keptFiles()).containsExactly(files.get(1));
-    assertThat(files.get(1).getContent()).as("a kept file can be read again").isNotNull();
-    assertThat(files.get(2).getContent()).isNull();
-  }
-
-  @Test
-  void rereadChanged_readsAgainWhatLaterFilesChangedTheInstructionsFor() {
-    var reading = new ChatbotReading(files("item.pdf", "invoice.pdf"));
-
-    reading.noteInstructions("items: ");
-    reading.markRead();
-    reading.noteInstructions("items: ");
-    assertThat(reading.isCurrentReadAgain()).isFalse();
-    reading.markRead();
-
-    assertThat(reading.rereadChanged("items: Hosting; ")).isTrue();
-    assertThat(states(reading)).containsExactly(State.READING, State.READ);
-    assertThat(reading.isCurrentReadAgain()).isTrue();
-    assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("item.pdf");
-
-    reading.markRead();
-    assertThat(reading.rereadChanged("items: Hosting; ")).as("once is enough").isFalse();
-    assertThat(reading.readFiles()).extracting(FileResult::getName).containsExactly("item.pdf", "invoice.pdf");
-  }
-
-  @Test
-  void rereadChanged_inTheRightOrder_readsNothingAgain() {
-    var reading = new ChatbotReading(files("invoice.pdf", "item.pdf"));
-
-    reading.noteInstructions("items: ");
-    reading.markRead();
-    reading.noteInstructions("items: Hosting; ");
-    reading.markRead();
-
-    assertThat(reading.rereadChanged("items: Hosting; ")).isFalse();
-    assertThat(reading.isInProgress()).isFalse();
-  }
-
-  @Test
-  void rereadChanged_skipsFailedFiles() {
-    var reading = new ChatbotReading(files("a.pdf", "b.pdf"));
-
-    reading.noteInstructions("");
-    reading.markFailed("AI down", true);
-    reading.noteInstructions("");
-    reading.markRead();
-
-    assertThat(reading.rereadChanged("changed")).isFalse();
-  }
-
-  @Test
-  void finish_releasesAllButKeptFiles() {
-    var files = files("a.pdf", "b.pdf");
-    var reading = new ChatbotReading(files);
-    reading.markFailed("AI down", true);
-    reading.markRead();
-
-    reading.finish();
-
-    assertThat(files.get(0).getContent()).isNotNull();
-    assertThat(files.get(1).getContent()).isNull();
+        .extracting(FileResult::getName, FileResult::isFailed, FileResult::getReason, FileResult::toLine)
+        .containsExactly(
+            tuple("b.pdf", true, "AI down", "• b.pdf: AI down"),
+            tuple("c.pdf", true, "setup", "• c.pdf: setup"));
+    assertThat(reading.filesToRetry()).containsExactly(files.get(1));
   }
 
   @Test

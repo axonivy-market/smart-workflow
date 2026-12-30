@@ -54,13 +54,10 @@
     }, {
       "id" : "f6",
       "type" : "HtmlDialogMethodStart",
-      "name" : "fillForm(DocumentExtractedEvent)",
+      "name" : "fillForm()",
       "config" : {
         "signature" : "fillForm",
         "input" : {
-          "params" : [
-            { "name" : "event", "type" : "com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent", "desc" : "Sent by the chatbot after it read an uploaded document" }
-          ],
           "map" : { },
           "code" : [
             "import com.axonivy.utils.ai.Invoice;",
@@ -76,10 +73,8 @@
             "out.justFilledItem = \"\";",
             "if (invoice != null && invoice.invoiceNumber != null && !invoice.invoiceNumber.isBlank() && invoice.items != null && !invoice.items.isEmpty()) {",
             "  // the form shows the invoice that was read last",
-            "  if (!param.event.isReadAgain()) {",
-            "    out.invoice = invoice;",
-            "    out.justFilledInvoice = true;",
-            "  }",
+            "  out.invoice = invoice;",
+            "  out.justFilledInvoice = true;",
             "  for (InvoiceItem item : invoice.items) {",
             "    if (!(\"; \" + out.knownItems).contains(\"; \" + item.description + \"; \")) {",
             "      out.knownItems = out.knownItems + item.description + \"; \";",
