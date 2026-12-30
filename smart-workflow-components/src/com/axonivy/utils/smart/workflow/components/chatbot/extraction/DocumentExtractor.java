@@ -10,10 +10,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 
 import ch.ivyteam.ivy.scripting.objects.Binary;
-import jakarta.el.ELContext;
-import jakarta.el.ELException;
-import jakarta.el.PropertyNotWritableException;
-import jakarta.el.ValueExpression;
 
 public final class DocumentExtractor {
 
@@ -32,42 +28,26 @@ public final class DocumentExtractor {
   private DocumentExtractor() {
   }
 
-  public static ExtractionResult extract(ELContext context, ChatbotFile document, ValueExpression extractTo,
-      String instructions) {
-    Class<?> resultType;
-    try {
-      resultType = findWritableType(context, extractTo);
-    } catch (ELException e) {
-      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo.getExpressionString());
-      return new Failed(ChatbotError.EXTRACT_SETUP, false);
-    }
+  public static ExtractionResult extract(ChatbotFile document, Class<?> targetType, String instructions) {
     AgentResult result = AgentCall.ask(
         SIGNATURE,
         Map.of(
             Param.DOCUMENT, new Binary(document.getContent()),
-            Param.RESULT_TYPE, resultType,
+            Param.RESULT_TYPE, targetType,
             Param.INSTRUCTIONS, instructions == null ? "" : instructions),
         Variable.RESULT,
         ChatbotError.EXTRACT_FAILED,
         document.getName());
     return switch (result) {
       case AgentResult.Failed failed -> new Failed(toExtractError(failed.error()), true);
-      case AgentResult.Answered answered -> verifyResultType(answered.value(), document.getName(), resultType);
+      case AgentResult.Answered answered -> verifyTargetType(answered.value(), document.getName(), targetType);
     };
   }
 
-  private static Class<?> findWritableType(ELContext context, ValueExpression extractTo) {
-    Class<?> type = extractTo.getType(context);
-    if (type == null) {
-      throw new PropertyNotWritableException("The property has no setter");
-    }
-    return type;
-  }
-
-  private static ExtractionResult verifyResultType(Object extracted, String fileName, Class<?> resultType) {
-    if (!resultType.isInstance(extracted)) {
+  private static ExtractionResult verifyTargetType(Object extracted, String fileName, Class<?> targetType) {
+    if (!targetType.isInstance(extracted)) {
       String returned = extracted == null ? "nothing" : extracted.getClass().getName();
-      ChatbotError.EXTRACT_FAILED.log(fileName, "expected " + resultType.getName() + ", but the AI returned " + returned);
+      ChatbotError.EXTRACT_FAILED.log(fileName, "expected " + targetType.getName() + ", but the AI returned " + returned);
       return new Failed(ChatbotError.EXTRACT_FAILED, true);
     }
     return new Extracted(extracted);
