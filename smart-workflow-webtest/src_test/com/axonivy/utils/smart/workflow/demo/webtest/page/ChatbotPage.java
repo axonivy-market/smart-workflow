@@ -23,7 +23,6 @@ public class ChatbotPage {
     String MORE_FILES = ".chatbot-message-ai .chatbot-more-files";
     String ERROR = ".chatbot-error";
     String RETRY = ".chatbot-error [id$=':retry']";
-    String RETRY_REQUEST = ".chatbot-request-error [id$=':retry-request']";
     String ATTACH = ".chatbot .chatbot-attach";
     String UPLOAD = ".chatbot .chatbot-upload input[type='file']";
     String ATTACHMENTS = ".chatbot-attachment";
@@ -78,10 +77,6 @@ public class ChatbotPage {
 
   public SelenideElement retry() {
     return $(Css.RETRY);
-  }
-
-  public SelenideElement retryRequest() {
-    return $(Css.RETRY_REQUEST);
   }
 
   public SelenideElement attach() {

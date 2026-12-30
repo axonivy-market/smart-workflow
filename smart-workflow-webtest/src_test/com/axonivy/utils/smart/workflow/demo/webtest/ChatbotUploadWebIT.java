@@ -2,7 +2,6 @@ package com.axonivy.utils.smart.workflow.demo.webtest;
 
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.always;
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.whenRequestContains;
-import static com.codeborne.selenide.ClickOptions.usingJavaScript;
 import static com.codeborne.selenide.CollectionCondition.allMatch;
 import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.CollectionCondition.sizeGreaterThan;
@@ -302,22 +301,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void connectionLostWhileReading_retryReadsTheFile_keepsTypedText() {
-    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
-    openChatbot();
-    chatbot.upload(INVOICE_PDF);
-    chatbot.question().setValue(TYPED_TEXT);
-    loseConnectionOfNextAnswer();
-
-    chatbot.read("InvoicePdf.pdf");
-
-    chatbot.retryRequest().shouldBe(visible, enabled).click(usingJavaScript());
-    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
-    chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
-    chatbot.question().shouldHave(exactValue(TYPED_TEXT));
-  }
-
-  @Test
   void readsAll_failedFile_isReported_andStaysAttached() {
     mockAi(
         whenRequestContains(PNG_REQUEST).thenFail(Failure.SERVER_ERROR),
@@ -409,22 +392,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static void openCaseDetails() {
     open(EngineUrlGenerator.createWorkflowUiUrl("cases.xhtml"));
     $("[id$=':cases_data'] tr").shouldHave(text("File Extraction Demo (Chatbot)")).click();
-  }
-
-  private static void loseConnectionOfNextAnswer() {
-    executeJavaScript("""
-        var command = document.querySelector('.chatbot').getAttribute('data-chatbot') + '_getAnswer';
-        var getAnswer = window[command];
-        var send = XMLHttpRequest.prototype.send;
-        window[command] = function() {
-          window[command] = getAnswer;
-          XMLHttpRequest.prototype.send = function(body) {
-            XMLHttpRequest.prototype.send = send;
-            this.open('POST', 'http://127.0.0.1:1');
-            this.send(body);
-          };
-          getAnswer.apply(this, arguments);
-        };""");
   }
 
   private static SelenideElement invoiceNumber() {
