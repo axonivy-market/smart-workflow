@@ -319,10 +319,6 @@
   display: none !important;
 }
 
-.chatbot:not(.chatbot-attachments-open) .chatbot-attachment-bar .chatbot-send-all-files {
-  display: none;
-}
-
 .chatbot-attachment-chevron {
   transition: transform 0.15s;
 }

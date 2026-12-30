@@ -25,12 +25,14 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.ValueExpressionUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
+import jakarta.el.ELException;
 import jakarta.el.MethodExpression;
 import jakarta.el.ValueExpression;
 import jakarta.faces.context.FacesContext;
@@ -269,25 +271,34 @@ public class ChatbotBean implements Serializable {
   }
 
   private ExtractionResult read(ChatbotFile document, Extraction extraction) {
-    return switch (DocumentExtractor.extract(elContext(), document, extraction.to(), extraction.instructions())) {
+    Class<?> targetType;
+    try {
+      targetType = ValueExpressionUtils.findWritableType(elContext(), extraction.to());
+    } catch (ELException e) {
+      return failSetup(e, document, extraction);
+    }
+    return switch (DocumentExtractor.extract(document, targetType, extraction.instructions())) {
       case Failed failed -> failed;
       case Extracted extracted -> setExtractedObject(extracted, document, extraction);
     };
   }
 
   private ExtractionResult setExtractedObject(Extracted extracted, ChatbotFile document, Extraction extraction) {
-    ValueExpression extractTo = extraction.to();
-    MethodExpression listener = extraction.listener();
     try {
-      extractTo.setValue(elContext(), extracted.object());
-      notifyListener(listener);
+      extraction.to().setValue(elContext(), extracted.object());
+      notifyListener(extraction.listener());
     } catch (Exception e) {
-      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo.getExpressionString(),
-          "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
-      return new Failed(ChatbotError.EXTRACT_SETUP, false);
+      return failSetup(e, document, extraction);
     }
     reportToClient(ClientParam.EXTRACTED, true);
     return extracted;
+  }
+
+  private static Failed failSetup(Exception cause, ChatbotFile document, Extraction extraction) {
+    MethodExpression listener = extraction.listener();
+    ChatbotError.EXTRACT_SETUP.log(cause, document.getName(), "extractTo " + extraction.to().getExpressionString(),
+        "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
+    return new Failed(ChatbotError.EXTRACT_SETUP, false);
   }
 
   private void notifyListener(MethodExpression listener) {
