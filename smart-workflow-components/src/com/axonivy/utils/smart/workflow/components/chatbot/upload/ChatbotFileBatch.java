@@ -20,7 +20,6 @@ public final class ChatbotFileBatch implements Serializable {
     private final ChatbotFile file;
     private FileStatus status = FileStatus.WAITING;
     private String reason = "";
-    private boolean retryAllowed;
 
     private BatchFile(ChatbotFile file) {
       this.file = file;
@@ -70,10 +69,9 @@ public final class ChatbotFileBatch implements Serializable {
     current().ifPresent(batchFile -> finish(batchFile, FileStatus.READ));
   }
 
-  public void markFailed(String reason, boolean retryAllowed) {
+  public void markFailed(String reason) {
     current().ifPresent(batchFile -> {
       batchFile.reason = reason;
-      batchFile.retryAllowed = retryAllowed;
       finish(batchFile, FileStatus.FAILED);
     });
   }
@@ -84,10 +82,6 @@ public final class ChatbotFileBatch implements Serializable {
 
   public List<BatchFile> getFailedFiles() {
     return filesWithStatus(FileStatus.FAILED);
-  }
-
-  public List<ChatbotFile> filesToRetry() {
-    return files.stream().filter(batchFile -> batchFile.retryAllowed).map(batchFile -> batchFile.file).toList();
   }
 
   public List<String> names() {
