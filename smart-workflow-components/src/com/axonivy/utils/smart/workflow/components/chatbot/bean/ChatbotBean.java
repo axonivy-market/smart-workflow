@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
@@ -29,7 +28,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.utils.ValueExpression
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
-import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
 import jakarta.el.ELException;
@@ -62,11 +60,6 @@ public class ChatbotBean implements Serializable {
 
   interface Variable {
     String ANSWER = "answer";
-  }
-
-  interface MessageUri {
-    String READ_FILES = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage";
-    String READ_FILES_FAILED = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesFailedMessage";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -312,7 +305,7 @@ public class ChatbotBean implements Serializable {
     var result = FileResult.read(document);
     storeInCase(document);
     document.release();
-    chatHistory.add(fileReport(List.of(result), List.of()));
+    chatHistory.add(SmartWorkflowMessage.aiFileReport(List.of(result), List.of()));
   }
 
   private void storeInCase(ChatbotFile document) {
@@ -351,24 +344,9 @@ public class ChatbotBean implements Serializable {
   }
 
   private void finishReading() {
-    post(fileReport(reading.readFiles(), reading.failedFiles()));
+    post(SmartWorkflowMessage.aiFileReport(reading.readFiles(), reading.failedFiles()));
     reading.filesToRetry().forEach(attachments::restore);
     reportToClient(ClientParam.READING_FINISHED, true);
-  }
-
-  private static SmartWorkflowMessage fileReport(List<FileResult> read, List<FileResult> failed) {
-    List<String> parts = new ArrayList<>();
-    if (!read.isEmpty()) {
-      parts.add(Ivy.cms().co(MessageUri.READ_FILES, List.of(read.size())) + "\n" + lines(read));
-    }
-    if (!failed.isEmpty()) {
-      parts.add(Ivy.cms().co(MessageUri.READ_FILES_FAILED) + "\n" + lines(failed));
-    }
-    return SmartWorkflowMessage.aiFileReport(String.join("\n\n", parts), read, failed);
-  }
-
-  private static String lines(List<FileResult> files) {
-    return files.stream().map(FileResult::toLine).collect(Collectors.joining("\n"));
   }
 
   private void postFile(ChatbotFile file) {

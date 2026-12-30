@@ -3,16 +3,25 @@ package com.axonivy.utils.smart.workflow.components.chatbot.message;
 import java.io.Serializable;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
+
+import ch.ivyteam.ivy.environment.Ivy;
 
 public final class SmartWorkflowMessage implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final String FILE_PLACEHOLDER = "[uploaded document: %s]";
   private static final String FILES_PLACEHOLDER = "[uploaded documents: %s]";
+
+  interface MessageUri {
+    String READ_FILES = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage";
+    String READ_FILES_FAILED = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesFailedMessage";
+  }
 
   private final MessageRole role;
   private final String content;
@@ -54,8 +63,19 @@ public final class SmartWorkflowMessage implements Serializable {
     return new SmartWorkflowMessage(MessageRole.AI, content, null);
   }
 
-  public static SmartWorkflowMessage aiFileReport(String content, List<FileResult> readFiles, List<FileResult> failedFiles) {
-    return new SmartWorkflowMessage(MessageRole.AI, content, null, null, readFiles, failedFiles);
+  public static SmartWorkflowMessage aiFileReport(List<FileResult> readFiles, List<FileResult> failedFiles) {
+    List<String> parts = new ArrayList<>();
+    if (!readFiles.isEmpty()) {
+      parts.add(Ivy.cms().co(MessageUri.READ_FILES, List.of(readFiles.size())) + "\n" + toLines(readFiles));
+    }
+    if (!failedFiles.isEmpty()) {
+      parts.add(Ivy.cms().co(MessageUri.READ_FILES_FAILED) + "\n" + toLines(failedFiles));
+    }
+    return new SmartWorkflowMessage(MessageRole.AI, String.join("\n\n", parts), null, null, readFiles, failedFiles);
+  }
+
+  private static String toLines(List<FileResult> files) {
+    return files.stream().map(FileResult::toLine).collect(Collectors.joining("\n"));
   }
 
   public ChatbotReading getReading() {

@@ -101,8 +101,7 @@ class TestChatbotUtils {
     var scan = pdf("scan.pdf");
     var history = List.of(
         SmartWorkflowMessage.userFile(invoice),
-        SmartWorkflowMessage.aiFileReport("Processed 1 file(s)\n• invoice.pdf",
-            List.of(FileResult.read(invoice)), List.of()),
+        SmartWorkflowMessage.aiFileReport(List.of(FileResult.read(invoice)), List.of()),
         SmartWorkflowMessage.userFiles(new ChatbotReading(List.of(scan, pdf("notes.pdf")))),
         SmartWorkflowMessage.user("What did you read?"));
 
