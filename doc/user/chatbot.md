@@ -219,7 +219,7 @@ Once a file was read and your listener accepted its data, the chatbot stores the
 
 ### Example
 
-The `smart-workflow-demo` project contains the process **File Extraction Demo (Chatbot)**. The chat introduces the steps in its `intro` facet, with a button that downloads demo documents. The user uploads an invoice and documents about its items. An invoice fills the form next to the chat; an item document adds details to its item in the table. See [`InvoiceUploadForm`](https://github.com/axonivy-market/smart-workflow/tree/master/smart-workflow-demo/dialog/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm) for the dialog and its `fillForm` method.
+In the process **File Extraction Demo (Chatbot)** of the `smart-workflow-demo` project, the user uploads an invoice and documents about its items, and the chatbot fills the form next to the chat. See [`InvoiceUploadForm`](https://github.com/axonivy-market/smart-workflow/tree/master/smart-workflow-demo/dialog/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm) for the dialog and its `fillForm` method.
 
 The extraction agent itself is the callable sub process `extractData(Binary,Class,String)` of `ChatbotAgents`. For extractions outside of a chat, use the agent element directly as described in [File Extraction](file-extraction.md).
 
