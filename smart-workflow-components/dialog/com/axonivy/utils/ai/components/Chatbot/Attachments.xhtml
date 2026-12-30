@@ -29,9 +29,9 @@
         </div>
       </ui:repeat>
       <ui:param name="attachmentCount" value="#{chat.attachments.size()}" />
-      <div class="chatbot-attachment-list #{attachmentCount ge 3 ? 'chatbot-attachment-list-collapsible' : ''} flex flex-column gap-1">
+      <div class="chatbot-attachment-list #{attachmentCount ge 3 ? 'chatbot-attachment-list-collapsible max-h-15rem overflow-y-auto' : ''} flex flex-column gap-1">
         <ui:fragment rendered="#{attachmentCount ge 3}">
-          <div class="chatbot-attachment-bar flex align-items-center gap-2">
+          <div class="chatbot-attachment-bar sticky top-0 z-1 surface-card flex align-items-center gap-2">
             <button type="button" class="chatbot-attachment-toggle chatbot-text-button chatbot-icon-button min-w-0 align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
               aria-expanded="false" onclick="AiChatbot.toggleAttachments(this);">
               <span class="white-space-nowrap overflow-hidden text-overflow-ellipsis">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AttachedFiles', [attachmentCount])}</span>

@@ -10,7 +10,7 @@
         <ui:fragment rendered="#{msg.hasReading()}">
           <ul class="chatbot-bubble chatbot-files flex flex-column gap-1 m-0 list-none white-space-normal">
             <ui:repeat value="#{msg.reading.items}" var="item">
-              <li class="chatbot-file chatbot-file-#{item.state.name().toLowerCase()} flex align-items-center gap-2"
+              <li class="chatbot-file chatbot-file-#{item.state.name().toLowerCase()} flex align-items-center gap-2 border-round-lg"
                 title="#{ivy.cms.co(fileDisplayBean.readingStatusUri(item.state))}">
                 <i class="#{fileDisplayBean.readingIcon(item.name, item.state)} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
                 <span class="flex-1 min-w-0"><h:outputText value="#{item.name}" /></span>
