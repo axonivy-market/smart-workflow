@@ -39,7 +39,7 @@ public final class DocumentExtractor {
         ChatbotError.EXTRACT_FAILED,
         document.getName());
     return switch (result) {
-      case AgentResult.Failed failed -> new Failed(toExtractError(failed.error()), true);
+      case AgentResult.Failed failed -> new Failed(failed.error(), true);
       case AgentResult.Answered answered -> verifyTargetType(answered.value(), document.getName(), targetType);
     };
   }
@@ -51,12 +51,5 @@ public final class DocumentExtractor {
       return new Failed(ChatbotError.EXTRACT_FAILED, true);
     }
     return new Extracted(extracted);
-  }
-
-  private static ChatbotError toExtractError(ChatbotError error) {
-    return switch (error) {
-      case INPUT_GUARDRAIL, OUTPUT_GUARDRAIL -> ChatbotError.EXTRACT_GUARDRAIL;
-      default -> error;
-    };
   }
 }
