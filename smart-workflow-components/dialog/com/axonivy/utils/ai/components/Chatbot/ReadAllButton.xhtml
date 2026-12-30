@@ -1,0 +1,9 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:ui="jakarta.faces.facelets">
+  <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button flex-none align-items-center gap-1 ml-auto py-1 px-2 border-round text-primary font-semibold"
+    title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
+    onclick="AiChatbot.sendAllFiles('#{chatId}');">
+    <i class="ti ti-files" aria-hidden="true" />
+    #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{fileCount})
+  </button>
+</ui:composition>

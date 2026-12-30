@@ -143,7 +143,6 @@ public class ChatbotPage {
     return $$(Css.ATTACHMENTS);
   }
 
-  /** opens and closes the list of attached files, from three files on */
   public SelenideElement attachmentToggle() {
     return $(Css.ATTACHMENT_TOGGLE);
   }

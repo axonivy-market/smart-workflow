@@ -319,18 +319,6 @@
   display: none !important;
 }
 
-.chatbot-attachment-list-collapsible {
-  max-height: 15rem;
-  overflow-y: auto;
-}
-
-.chatbot-attachment-bar {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--chatbot-surface);
-}
-
 .chatbot:not(.chatbot-attachments-open) .chatbot-attachment-bar .chatbot-send-all-files {
   display: none;
 }
@@ -390,7 +378,6 @@
 .chatbot-files .chatbot-file {
   margin-inline: -0.375rem;
   padding: 0.125rem 0.375rem;
-  border-radius: 0.5rem;
   transition: opacity 0.3s;
 }
 

@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
+
 class TestFileDisplayBean {
 
   private final FileDisplayBean bean = new FileDisplayBean();
@@ -42,11 +44,12 @@ class TestFileDisplayBean {
 
   @ParameterizedTest
   @CsvSource({
-      "waiting, ti ti-file-type-pdf",
-      "reading, ti ti-loader-2",
-      "read, ti ti-file-type-pdf",
-      "failed, ti ti-alert-circle"})
-  void readingIcon_showsState_orFileType(String state, String icon) {
-    assertThat(new FileDisplayBean().readingIcon("invoice.pdf", state)).isEqualTo(icon);
+      "WAITING, ti ti-file-type-pdf, ReadingWaiting",
+      "READING, ti ti-loader-2, ReadingInProgress",
+      "READ, ti ti-file-type-pdf, ReadingDone",
+      "FAILED, ti ti-alert-circle, ReadingFailed"})
+  void readingIconAndStatus_followState(State state, String icon, String cmsKey) {
+    assertThat(bean.readingIcon("invoice.pdf", state)).isEqualTo(icon);
+    assertThat(bean.readingStatusUri(state)).endsWith("/" + cmsKey);
   }
 }

@@ -18,7 +18,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.TestChatbotUpload.Cho
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
@@ -59,33 +58,32 @@ class TestChatbotCaseStorage {
     attach("invoice.pdf", "neverRead.pdf");
     bean.sendFile(bean.getAttachments().getFirst().getId());
 
-    read("");
+    read();
 
     assertThat(bean.getError()).isNotNull();
     assertThat(storedFiles()).isEmpty();
 
     ChatbotChat.answering(invoiceJson("INV-108"));
     bean.retry();
-    read("");
+    read();
 
     assertThat(bean.getError()).isNull();
     assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
   }
 
   @Test
-  void readAll_storesFileReadTwiceOnlyOnce_andNoFailedFile() {
-    var ai = ChatbotChat.answering(invoiceJson("ITEM-1"), "not an invoice", invoiceJson("ITEM-2"));
-    attach("item.pdf", "failed.pdf");
+  void readAll_storesEachFileOnceItIsRead_andNoFailedFile() {
+    ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice");
+    attach("invoice.pdf", "failed.pdf");
     bean.sendAllFiles();
 
-    read("items: ");
-    read("items: ");
-    read("items: Widget; ");
-    read("items: Widget; ");
+    read();
 
-    assertThat(ai.requests()).as("item.pdf is read again with the changed instructions").hasSize(3);
-    assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("failed.pdf");
-    assertThat(storedFiles()).containsExactly(folder() + "item.pdf");
+    assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
+
+    read();
+
+    assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
   }
 
   private void attach(String... fileNames) {
@@ -93,8 +91,8 @@ class TestChatbotCaseStorage {
     bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(List.of(files))));
   }
 
-  private void read(String instructions) {
-    bean.answer(null, null, form.expression("invoice"), instructions, null);
+  private void read() {
+    bean.answer(null, null, form.expression("invoice"), null, null);
   }
 
   private static List<String> storedFiles() {

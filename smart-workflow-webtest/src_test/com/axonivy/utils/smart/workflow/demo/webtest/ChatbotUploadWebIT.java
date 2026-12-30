@@ -151,7 +151,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.attachments().shouldHave(size(0));
     chatbot.error().shouldNot(exist);
 
-    // the form shows the invoice that was read last
     invoiceNumber().shouldHave(value("INV-PDF"));
     $("[id$=':customerName']").shouldHave(value("Paper Corp"));
   }
@@ -206,19 +205,14 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     dueDate().shouldHave(value("2024-10-15"));
   }
 
-  /**
-   * The extract instructions name the items of the invoices read so far. An item document read before its invoice
-   * is read again once the invoice named its item.
-   */
   @Test
-  void readsAll_itemDocumentBeforeItsInvoice_readsItAgain() {
+  void readsAll_itemDocumentAfterItsInvoice_linksItsDetails() {
     mockAi(
         whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
-        whenRequestContains(ITEM + "; ").thenAnswer(itemDetails(ITEM, "Servers set up and configured.")),
-        whenRequestContains(EXTRACTION).thenAnswer("{}"));
+        whenRequestContains(ITEM + "; ").thenAnswer(itemDetails(ITEM, "Servers set up and configured.")));
     openChatbot();
 
-    chatbot.upload(FEATURE_PNG, INVOICE_PDF);
+    chatbot.upload(INVOICE_PDF, FEATURE_PNG);
     chatbot.readAllFiles().click();
 
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);

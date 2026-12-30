@@ -28,11 +28,11 @@ public class InvoiceDemoDocumentsBean {
 
   private static final List<DemoDocument> DOCUMENTS = List.of(
       new DemoDocument("InvoicePdf", "invoice.pdf"),
-      new DemoDocument("CloudSubscriptionPdf", "cloud-subscription.pdf"),
-      new DemoDocument("FeatureDevelopmentImage", "feature-development.png"),
-      new DemoDocument("SystemIntegrationPdf", "system-integration.pdf"),
-      new DemoDocument("TechnicalDocumentationImage", "technical-documentation.jpg"),
-      new DemoDocument("HostingSetupPdf", "hosting-setup.pdf"));
+      new DemoDocument("CloudSubscriptionPdf", "item-cloud-subscription.pdf"),
+      new DemoDocument("FeatureDevelopmentImage", "item-feature-development.png"),
+      new DemoDocument("SystemIntegrationPdf", "item-system-integration.pdf"),
+      new DemoDocument("TechnicalDocumentationImage", "item-technical-documentation.jpg"),
+      new DemoDocument("HostingSetupPdf", "item-hosting-setup.pdf"));
 
   public StreamedContent downloadAll() throws IOException {
     byte[] zip = zipDocuments();

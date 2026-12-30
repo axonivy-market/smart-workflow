@@ -7,11 +7,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 
@@ -24,121 +25,40 @@ class TestChatbotReading {
 
     assertThat(reading.isInProgress()).isTrue();
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("a.pdf");
-    assertThat(states(reading)).containsExactly("reading", "waiting", "waiting");
+    assertThat(states(reading)).containsExactly(State.READING, State.WAITING, State.WAITING);
   }
 
   @Test
   void markRead_movesOnToNextFile() {
-    var files = files("a.pdf", "b.pdf");
-    var reading = new ChatbotReading(files);
-
-    reading.markRead();
-
-    assertThat(states(reading)).containsExactly("read", "reading");
-    assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("b.pdf");
-    assertThat(files.getFirst().getContent()).as("kept until the end, in case it is read again").isNotNull();
-  }
-
-  @Test
-  void readFiles_describeTheFiles() {
     var reading = new ChatbotReading(files("a.pdf", "b.pdf"));
 
     reading.markRead();
-    reading.markFailed("AI down", false);
-    reading.finish();
 
-    var read = reading.readFiles().getFirst();
-    assertThat(read.isRead()).isTrue();
-    assertThat(read.getName()).isEqualTo("a.pdf");
-    assertThat(read.getSize()).isEqualTo(1);
-    assertThat(read.hasReason()).isFalse();
-    assertThat(read.toLine()).isEqualTo("• a.pdf");
-
-    var failed = reading.failedFiles().getFirst();
-    assertThat(failed.isRead()).isFalse();
-    assertThat(failed.getReason()).isEqualTo("AI down");
-    assertThat(failed.toLine()).isEqualTo("• b.pdf: AI down");
+    assertThat(states(reading)).containsExactly(State.READ, State.READING);
+    assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("b.pdf");
   }
 
   @Test
-  void allDone_isNoLongerInProgress() {
+  void allDone_reportsResultOfEachFile() {
     var files = files("a.pdf", "b.pdf", "c.pdf");
     var reading = new ChatbotReading(files);
 
     reading.markRead();
     reading.markFailed("AI down", true);
     reading.markFailed("setup", false);
-    reading.finish();
 
     assertThat(reading.isInProgress()).isFalse();
-    assertThat(reading.isFinished()).isTrue();
     assertThat(reading.currentFile()).isEmpty();
-    assertThat(states(reading)).containsExactly("read", "failed", "failed");
-    assertThat(reading.readFiles()).extracting(ReadFile::getName).containsExactly("a.pdf");
+    assertThat(states(reading)).containsExactly(State.READ, State.FAILED, State.FAILED);
+    assertThat(reading.readFiles())
+        .extracting(FileResult::getName, FileResult::getSize, FileResult::isFailed, FileResult::toLine)
+        .containsExactly(tuple("a.pdf", 1L, false, "• a.pdf"));
     assertThat(reading.failedFiles())
-        .extracting(ReadFile::getName, ReadFile::getReason)
-        .containsExactly(tuple("b.pdf", "AI down"), tuple("c.pdf", "setup"));
-    assertThat(reading.keptFiles()).containsExactly(files.get(1));
-    assertThat(files.get(1).getContent()).as("a kept file can be read again").isNotNull();
-    assertThat(files.get(2).getContent()).isNull();
-  }
-
-  @Test
-  void rereadChanged_readsAgainWhatLaterFilesChangedTheInstructionsFor() {
-    var reading = new ChatbotReading(files("item.pdf", "invoice.pdf"));
-
-    reading.noteInstructions("items: ");
-    reading.markRead();
-    reading.noteInstructions("items: ");
-    assertThat(reading.isCurrentReadAgain()).isFalse();
-    reading.markRead();
-
-    assertThat(reading.rereadChanged("items: Hosting; ")).isTrue();
-    assertThat(states(reading)).containsExactly("reading", "read");
-    assertThat(reading.isCurrentReadAgain()).isTrue();
-    assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("item.pdf");
-
-    reading.markRead();
-    assertThat(reading.rereadChanged("items: Hosting; ")).as("once is enough").isFalse();
-    assertThat(reading.readFiles()).extracting(ReadFile::getName).containsExactly("item.pdf", "invoice.pdf");
-  }
-
-  @Test
-  void rereadChanged_inTheRightOrder_readsNothingAgain() {
-    var reading = new ChatbotReading(files("invoice.pdf", "item.pdf"));
-
-    reading.noteInstructions("items: ");
-    reading.markRead();
-    reading.noteInstructions("items: Hosting; ");
-    reading.markRead();
-
-    assertThat(reading.rereadChanged("items: Hosting; ")).isFalse();
-    assertThat(reading.isInProgress()).isFalse();
-  }
-
-  @Test
-  void rereadChanged_skipsFailedFiles() {
-    var reading = new ChatbotReading(files("a.pdf", "b.pdf"));
-
-    reading.noteInstructions("");
-    reading.markFailed("AI down", true);
-    reading.noteInstructions("");
-    reading.markRead();
-
-    assertThat(reading.rereadChanged("changed")).isFalse();
-  }
-
-  @Test
-  void finish_releasesAllButKeptFiles() {
-    var files = files("a.pdf", "b.pdf");
-    var reading = new ChatbotReading(files);
-    reading.markFailed("AI down", true);
-    reading.markRead();
-
-    reading.finish();
-
-    assertThat(files.get(0).getContent()).isNotNull();
-    assertThat(files.get(1).getContent()).isNull();
+        .extracting(FileResult::getName, FileResult::isFailed, FileResult::getReason, FileResult::toLine)
+        .containsExactly(
+            tuple("b.pdf", true, "AI down", "• b.pdf: AI down"),
+            tuple("c.pdf", true, "setup", "• c.pdf: setup"));
+    assertThat(reading.filesToRetry()).containsExactly(files.get(1));
   }
 
   @Test
@@ -152,7 +72,7 @@ class TestChatbotReading {
     assertThat(message.getContent()).isEqualTo("[uploaded documents: a.pdf, b.pdf]");
   }
 
-  private static List<String> states(ChatbotReading reading) {
+  private static List<State> states(ChatbotReading reading) {
     return reading.getItems().stream().map(Item::getState).toList();
   }
 
