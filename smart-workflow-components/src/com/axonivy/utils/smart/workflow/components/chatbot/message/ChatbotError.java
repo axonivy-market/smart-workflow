@@ -25,4 +25,17 @@ public enum ChatbotError {
   public String getMessage(Object... params) {
     return Ivy.cms().co(cmsPath, List.of(params));
   }
+
+  public void log(String... details) {
+    Ivy.log().warn(toLogText(details));
+  }
+
+  public void log(Throwable cause, String... details) {
+    Ivy.log().error(toLogText(details), cause);
+  }
+
+  private String toLogText(String... details) {
+    String error = "Chatbot error " + name();
+    return details.length == 0 ? error : error + ": " + String.join(", ", details);
+  }
 }

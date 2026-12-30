@@ -11,8 +11,8 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading
 public final class SmartWorkflowMessage implements Serializable {
   private static final long serialVersionUID = 1L;
 
-  private static final String FILE_CONTENT = "[uploaded document: %s]";
-  private static final String FILES_CONTENT = "[uploaded documents: %s]";
+  private static final String FILE_PLACEHOLDER = "[uploaded document: %s]";
+  private static final String FILES_PLACEHOLDER = "[uploaded documents: %s]";
 
   private final MessageRole role;
   private final String content;
@@ -42,11 +42,11 @@ public final class SmartWorkflowMessage implements Serializable {
   }
 
   public static SmartWorkflowMessage userFile(ChatbotFile file) {
-    return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_CONTENT, file.getName()), file);
+    return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_PLACEHOLDER, file.getName()), file);
   }
 
   public static SmartWorkflowMessage userFiles(ChatbotReading reading) {
-    String content = String.format(FILES_CONTENT, String.join(", ", reading.names()));
+    String content = String.format(FILES_PLACEHOLDER, String.join(", ", reading.names()));
     return new SmartWorkflowMessage(MessageRole.USER, content, null, reading, List.of(), List.of());
   }
 
