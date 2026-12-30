@@ -190,7 +190,7 @@
             "errorCode" : "smartworkflow:guardrail:input:violation",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.INPUT_GUARDRAIL"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.EXTRACT_GUARDRAIL"
               }
             }
           },
@@ -210,7 +210,7 @@
             "errorCode" : "smartworkflow:guardrail:output:violation",
             "output" : {
               "map" : {
-                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.OUTPUT_GUARDRAIL"
+                "out.blockReason" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError.EXTRACT_GUARDRAIL"
               }
             }
           },
