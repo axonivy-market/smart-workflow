@@ -2,9 +2,6 @@ package com.axonivy.utils.smart.workflow.components.chatbot.extraction;
 
 import java.util.Map;
 
-import org.apache.commons.lang3.ClassUtils;
-import org.apache.commons.lang3.StringUtils;
-
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
@@ -13,6 +10,10 @@ import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 
 import ch.ivyteam.ivy.scripting.objects.Binary;
+import jakarta.el.ELContext;
+import jakarta.el.ELException;
+import jakarta.el.PropertyNotWritableException;
+import jakarta.el.ValueExpression;
 
 public final class DocumentExtractor {
 
@@ -31,12 +32,13 @@ public final class DocumentExtractor {
   private DocumentExtractor() {
   }
 
-  public static ExtractionResult extract(ChatbotFile document, String extractClassName, String instructions) {
+  public static ExtractionResult extract(ELContext context, ChatbotFile document, ValueExpression extractTo,
+      String instructions) {
     Class<?> resultType;
     try {
-      resultType = ClassUtils.getClass(StringUtils.trimToEmpty(extractClassName));
-    } catch (ClassNotFoundException | IllegalArgumentException | LinkageError e) {
-      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractClassName " + extractClassName);
+      resultType = findWritableType(context, extractTo);
+    } catch (ELException e) {
+      ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo.getExpressionString());
       return new Failed(ChatbotError.EXTRACT_SETUP, false);
     }
     AgentResult result = AgentCall.ask(
@@ -52,6 +54,14 @@ public final class DocumentExtractor {
       case AgentResult.Failed failed -> new Failed(toExtractError(failed.error()), true);
       case AgentResult.Answered answered -> verifyResultType(answered.value(), document.getName(), resultType);
     };
+  }
+
+  private static Class<?> findWritableType(ELContext context, ValueExpression extractTo) {
+    Class<?> type = extractTo.getType(context);
+    if (type == null) {
+      throw new PropertyNotWritableException("The property has no setter");
+    }
+    return type;
   }
 
   private static ExtractionResult verifyResultType(Object extracted, String fileName, Class<?> resultType) {

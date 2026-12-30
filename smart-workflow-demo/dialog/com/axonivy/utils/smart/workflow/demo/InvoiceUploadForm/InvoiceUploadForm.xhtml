@@ -10,7 +10,7 @@
         <div class="flex flex-column gap-3">
           <ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat"
             assistantName="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/AssistantName')}"
-            extractClassName="com.axonivy.utils.ai.Invoice"
+            extractTo="#{data.invoice}"
             introTitle="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/IntroTitle')}"
             minHeight="24rem">
             <f:facet name="intro">

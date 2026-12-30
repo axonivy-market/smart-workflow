@@ -1,5 +1,11 @@
 {
   "$schema" : "https://json-schema.axonivy.com/14.0/project/data-class.json",
   "simpleName" : "InvoiceUploadFormData",
-  "namespace" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm"
+  "namespace" : "com.axonivy.utils.smart.workflow.demo.InvoiceUploadForm",
+  "fields" : [ {
+    "name" : "invoice",
+    "type" : "com.axonivy.utils.ai.Invoice",
+    "comment" : "The invoice that was read last",
+    "modifiers" : [ ]
+  } ]
 }

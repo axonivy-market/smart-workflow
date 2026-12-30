@@ -10,7 +10,6 @@ import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Extracted;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractionResult.Failed;
@@ -27,6 +26,7 @@ import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import ch.ivyteam.ivy.environment.Ivy;
 import jakarta.el.ELContext;
 import jakarta.el.MethodExpression;
+import jakarta.el.ValueExpression;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
@@ -146,14 +146,14 @@ public class ChatbotBean implements Serializable {
     answer(tools, customSystemPrompt, null, null, null);
   }
 
-  public void answer(List<String> tools, String customSystemPrompt, String extractClassName, String extractInstructions,
+  public void answer(List<String> tools, String customSystemPrompt, ValueExpression extractTo, String extractInstructions,
       MethodExpression extractListener) {
     if (!isAnswerPending()) {
       return;
     }
     SmartWorkflowMessage latest = chatHistory.getLast();
     if (latest.hasFile()) {
-      extract(latest.getFile(), extractClassName, extractInstructions, extractListener);
+      extract(latest.getFile(), extractTo, extractInstructions, extractListener);
     } else {
       chat(tools, customSystemPrompt);
     }
@@ -215,14 +215,16 @@ public class ChatbotBean implements Serializable {
     error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
   }
 
-  private void extract(ChatbotFile document, String extractClassName, String instructions, MethodExpression listener) {
-    switch (DocumentExtractor.extract(document, extractClassName, instructions)) {
+  private void extract(ChatbotFile document, ValueExpression extractTo, String instructions, MethodExpression listener) {
+    switch (DocumentExtractor.extract(elContext(), document, extractTo, instructions)) {
       case Failed failed -> failExtraction(document, failed.error(), failed.retryAllowed());
       case Extracted extracted -> {
         try {
-          notifyListener(listener, document, extracted.object());
+          extractTo.setValue(elContext(), extracted.object());
+          notifyListener(listener);
         } catch (Exception e) {
-          ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractListener " + listener.getExpressionString());
+          ChatbotError.EXTRACT_SETUP.log(e, document.getName(), "extractTo " + extractTo.getExpressionString(),
+              "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
           failExtraction(document, ChatbotError.EXTRACT_SETUP, false);
           return;
         }
@@ -231,9 +233,9 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void notifyListener(MethodExpression listener, ChatbotFile document, Object extracted) {
+  private void notifyListener(MethodExpression listener) {
     if (listener != null) {
-      listener.invoke(elContext(), new Object[] {new DocumentExtractedEvent(extracted, document.getName())});
+      listener.invoke(elContext(), new Object[0]);
     }
   }
 
