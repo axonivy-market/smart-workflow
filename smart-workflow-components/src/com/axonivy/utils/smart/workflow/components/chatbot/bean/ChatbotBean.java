@@ -113,7 +113,7 @@ public class ChatbotBean implements Serializable {
   }
 
   public void removeFile(String id) {
-    attachments.remove(id);
+    attachments.deleteFile(id);
   }
 
   public void sendFile(String id) {
