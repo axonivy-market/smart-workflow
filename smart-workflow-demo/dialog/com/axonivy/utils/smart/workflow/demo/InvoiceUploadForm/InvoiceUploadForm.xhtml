@@ -82,8 +82,7 @@
                       emptyMessage="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/NoItems')}"
                       rowStyleClass="#{data.justFilledInvoice or item.description eq data.justFilledItem ? 'invoice-just-filled' : ''}">
                       <p:column headerText="#{ivy.cms.co('/Dialogs/com/axonivy/utils/smart/workflow/demo/InvoiceUploadForm/ItemDescription')}" styleClass="w-5">
-                        <ui:param name="details"
-                          value="#{data.itemDetails.stream().filter(d -> d.itemName eq item.description).findFirst().orElse(null)}" />
+                        <ui:param name="details" value="#{data.itemDetails[item.description]}" />
                         <p:commandLink rendered="#{not empty details}" process="@this" update="@form:itemDetailsDialog"
                           styleClass="flex align-items-center gap-1 min-w-0 max-w-full"
                           oncomplete="PF('itemDetailsDialog').show();"

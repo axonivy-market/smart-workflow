@@ -14,8 +14,8 @@
     "modifiers" : [ ]
   }, {
     "name" : "itemDetails",
-    "type" : "List<com.axonivy.utils.ai.ItemDetails>",
-    "comment" : "Every description of an invoice item that was read in the chat",
+    "type" : "java.util.Map<String,com.axonivy.utils.ai.ItemDetails>",
+    "comment" : "The item details read in the chat, by item name",
     "modifiers" : [ ]
   }, {
     "name" : "selectedItemDetails",
