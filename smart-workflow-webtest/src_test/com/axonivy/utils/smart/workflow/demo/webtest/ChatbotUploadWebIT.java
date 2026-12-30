@@ -173,22 +173,24 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   @Test
   void readsItemDocument_linksItsDetailsToTheInvoiceItem() {
+    var otherItem = "Premium " + ITEM;
     mockAi(
-        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
-        whenRequestContains(EXTRACTION).thenAnswer(itemDetails(ITEM, "Servers set up and configured.")));
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE.replace("[{", "[{\"description\": \"%s\"}, {".formatted(otherItem))),
+        whenRequestContains(otherItem + "; " + ITEM + "; ").thenAnswer(itemDetails(ITEM, "Servers set up and configured.")));
     openChatbot();
     chatbot.upload(INVOICE_PDF);
     chatbot.read("InvoicePdf.pdf");
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
-    items().first().shouldHave(text("No details yet"));
+    items().shouldHave(size(2)).last().shouldHave(text("No details yet"));
     dueDate().setValue(withDate(LocalDate.of(2024, 10, 15)));
 
     chatbot.upload(FEATURE_PNG);
     chatbot.read("FeatureDevelopmentImage.png");
 
     chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
-    items().first().shouldNotHave(text("No details yet"));
-    items().first().$("a").shouldHave(text(ITEM)).click();
+    items().first().shouldHave(text(otherItem), text("No details yet"));
+    items().last().shouldNotHave(text("No details yet"));
+    items().last().$("a").shouldHave(text(ITEM)).click();
     $(".item-details-dialog").shouldBe(visible)
         .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
     invoiceNumber().shouldHave(value("INV-101"));
