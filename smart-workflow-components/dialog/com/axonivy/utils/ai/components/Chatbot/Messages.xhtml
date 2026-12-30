@@ -40,44 +40,15 @@
             <div class="chatbot-answer chatbot-file-report text-color flex flex-column gap-2 white-space-normal" data-copy-text="#{msg.content}">
               <ui:fragment rendered="#{not empty msg.readFiles}">
                 <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage', [msg.readFiles.size()])}</span>
-                <div class="chatbot-file-cards flex flex-column gap-1">
-                  <ui:repeat value="#{msg.readFiles}" var="file" varStatus="status">
-                    <div class="chatbot-file-card #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round">
-                      <i class="#{fileDisplayBean.icon(file.name)} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
-                      <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
-                      <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(file.size)}</span>
-                    </div>
-                  </ui:repeat>
-                  <ui:fragment rendered="#{msg.readFiles.size() gt 2}">
-                    <button type="button" class="chatbot-more-files chatbot-text-button chatbot-icon-button align-self-start align-items-center gap-1 py-1 px-2 border-round text-sm text-primary font-semibold"
-                      aria-expanded="false" onclick="AiChatbot.toggleMoreFiles(this);">
-                      <span class="chatbot-more-files-show">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowMoreFiles', [msg.readFiles.size() - 2])}</span>
-                      <span class="chatbot-more-files-hide">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowFewerFiles')}</span>
-                      <i class="ti ti-chevron-down" aria-hidden="true" />
-                    </button>
-                  </ui:fragment>
-                </div>
+                <ui:include src="FileCards.xhtml">
+                  <ui:param name="files" value="#{msg.readFiles}" />
+                </ui:include>
               </ui:fragment>
               <ui:fragment rendered="#{not empty msg.failedFiles}">
                 <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesFailedMessage')}</span>
-                <div class="chatbot-file-cards flex flex-column gap-1">
-                  <ui:repeat value="#{msg.failedFiles}" var="file" varStatus="status">
-                    <div class="chatbot-file-card chatbot-file-card-failed #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round"
-                      title="#{file.reason}">
-                      <i class="ti ti-alert-circle chatbot-file-icon flex-none text-lg" aria-hidden="true" />
-                      <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
-                      <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(file.size)}</span>
-                    </div>
-                  </ui:repeat>
-                  <ui:fragment rendered="#{msg.failedFiles.size() gt 2}">
-                    <button type="button" class="chatbot-more-files chatbot-text-button chatbot-icon-button align-self-start align-items-center gap-1 py-1 px-2 border-round text-sm text-primary font-semibold"
-                      aria-expanded="false" onclick="AiChatbot.toggleMoreFiles(this);">
-                      <span class="chatbot-more-files-show">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowMoreFiles', [msg.failedFiles.size() - 2])}</span>
-                      <span class="chatbot-more-files-hide">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowFewerFiles')}</span>
-                      <i class="ti ti-chevron-down" aria-hidden="true" />
-                    </button>
-                  </ui:fragment>
-                </div>
+                <ui:include src="FileCards.xhtml">
+                  <ui:param name="files" value="#{msg.failedFiles}" />
+                </ui:include>
               </ui:fragment>
             </div>
           </ui:fragment>
