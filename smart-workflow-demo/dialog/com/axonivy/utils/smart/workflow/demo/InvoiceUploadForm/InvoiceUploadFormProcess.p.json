@@ -75,7 +75,7 @@
             "  out.invoice = invoice;",
             "  out.justFilledInvoice = true;",
             "  for (InvoiceItem item : invoice.items) {",
-            "    if (!out.knownItems.contains(item.description + \"; \")) {",
+            "    if (!(\"; \" + out.knownItems).contains(\"; \" + item.description + \"; \")) {",
             "      out.knownItems = out.knownItems + item.description + \"; \";",
             "    }",
             "  }",
