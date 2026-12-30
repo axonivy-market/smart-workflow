@@ -42,6 +42,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
@@ -489,14 +490,14 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).isEmpty();
     var files = bean.getChatHistory().getLast();
     assertThat(files.getContent()).isEqualTo("[uploaded documents: first.pdf, second.png, third.jpg]");
-    assertThat(states(files)).containsExactly("reading", "waiting", "waiting");
+    assertThat(states(files)).containsExactly(State.READING, State.WAITING, State.WAITING);
 
     assertThat(extractWhileNextFileIsPending()).as("one answer per file, and one for the report").isEqualTo(4);
 
     assertThat(ai.requests()).hasSize(3);
     assertThat(clientParams).containsEntry(ClientParam.READING_FINISHED, true);
     assertThat(bean.getError()).isNull();
-    assertThat(states(files)).containsExactly("read", "read", "read");
+    assertThat(states(files)).containsExactly(State.READ, State.READ, State.READ);
     assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-2", "INV-3");
     assertThat(listener.events)
         .extracting(DocumentExtractedEvent::getFileName, DocumentExtractedEvent::isReadAgain)
@@ -666,7 +667,7 @@ class TestChatbotUpload {
         .orElseThrow();
   }
 
-  private static List<String> states(SmartWorkflowMessage files) {
+  private static List<State> states(SmartWorkflowMessage files) {
     return files.getReading().getItems().stream().map(Item::getState).toList();
   }
 

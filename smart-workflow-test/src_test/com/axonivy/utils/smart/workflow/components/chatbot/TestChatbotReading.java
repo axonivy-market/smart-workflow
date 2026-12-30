@@ -12,6 +12,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 
@@ -24,7 +25,7 @@ class TestChatbotReading {
 
     assertThat(reading.isInProgress()).isTrue();
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("a.pdf");
-    assertThat(states(reading)).containsExactly("reading", "waiting", "waiting");
+    assertThat(states(reading)).containsExactly(State.READING, State.WAITING, State.WAITING);
   }
 
   @Test
@@ -34,7 +35,7 @@ class TestChatbotReading {
 
     reading.markRead();
 
-    assertThat(states(reading)).containsExactly("read", "reading");
+    assertThat(states(reading)).containsExactly(State.READ, State.READING);
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("b.pdf");
     assertThat(files.getFirst().getContent()).as("kept until the end, in case it is read again").isNotNull();
   }
@@ -72,7 +73,7 @@ class TestChatbotReading {
     assertThat(reading.isInProgress()).isFalse();
     assertThat(reading.isFinished()).isTrue();
     assertThat(reading.currentFile()).isEmpty();
-    assertThat(states(reading)).containsExactly("read", "failed", "failed");
+    assertThat(states(reading)).containsExactly(State.READ, State.FAILED, State.FAILED);
     assertThat(reading.readFiles()).extracting(FileResult::getName).containsExactly("a.pdf");
     assertThat(reading.failedFiles())
         .extracting(FileResult::getName, FileResult::getReason)
@@ -93,7 +94,7 @@ class TestChatbotReading {
     reading.markRead();
 
     assertThat(reading.rereadChanged("items: Hosting; ")).isTrue();
-    assertThat(states(reading)).containsExactly("reading", "read");
+    assertThat(states(reading)).containsExactly(State.READING, State.READ);
     assertThat(reading.isCurrentReadAgain()).isTrue();
     assertThat(reading.currentFile()).map(ChatbotFile::getName).contains("item.pdf");
 
@@ -151,7 +152,7 @@ class TestChatbotReading {
     assertThat(message.getContent()).isEqualTo("[uploaded documents: a.pdf, b.pdf]");
   }
 
-  private static List<String> states(ChatbotReading reading) {
+  private static List<State> states(ChatbotReading reading) {
     return reading.getItems().stream().map(Item::getState).toList();
   }
 

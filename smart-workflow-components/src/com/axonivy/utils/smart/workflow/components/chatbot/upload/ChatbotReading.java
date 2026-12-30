@@ -3,7 +3,6 @@ package com.axonivy.utils.smart.workflow.components.chatbot.upload;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
@@ -17,16 +16,10 @@ public final class ChatbotReading implements Serializable {
   private static final long serialVersionUID = 1L;
 
   public enum State {
-    WAITING("ReadingWaiting"),
-    READING("ReadingInProgress"),
-    READ("ReadingDone"),
-    FAILED("ReadingFailed");
-
-    private final String cmsKey;
-
-    State(String cmsKey) {
-      this.cmsKey = cmsKey;
-    }
+    WAITING,
+    READING,
+    READ,
+    FAILED
   }
 
   public static final class Item implements Serializable {
@@ -47,12 +40,8 @@ public final class ChatbotReading implements Serializable {
       return file.getName();
     }
 
-    public String getState() {
-      return state.name().toLowerCase(Locale.ROOT);
-    }
-
-    public String getStatusCmsKey() {
-      return state.cmsKey;
+    public State getState() {
+      return state;
     }
   }
 
