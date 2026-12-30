@@ -52,7 +52,7 @@ public final class ChatbotAttachments implements Serializable {
         && totalSize + size <= ChatbotConstant.MAX_TOTAL_SIZE;
   }
 
-  public void remove(String id) {
+  public void deleteFile(String id) {
     files.stream().filter(file -> file.getId().equals(id)).findFirst().ifPresent(file -> {
       files.remove(file);
       file.release();
