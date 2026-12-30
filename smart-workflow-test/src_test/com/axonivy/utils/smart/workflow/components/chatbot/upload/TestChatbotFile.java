@@ -4,12 +4,11 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.ivy.scripting.objects.File;
@@ -25,7 +24,7 @@ class TestChatbotFile {
       "photo.jpg, image/jpeg",
       "photo.jpeg, image/jpeg"})
   void mimeType_followsFileExtension(String fileName, String mimeType) {
-    var file = FileResult.read(new ChatbotFile(fileName, PDF), "");
+    var file = new ChatbotFileBatch(List.of(new ChatbotFile(fileName, PDF))).getFiles().getFirst();
 
     assertThat(file.getMimeType()).isEqualTo(mimeType);
   }

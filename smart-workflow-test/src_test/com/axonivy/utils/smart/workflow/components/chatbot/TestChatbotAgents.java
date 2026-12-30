@@ -176,9 +176,9 @@ class TestChatbotAgents {
   static Stream<Arguments> blockedExtractions() {
     return Stream.of(
         Arguments.of(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "DummyInputGuardrail",
-            SampleDocuments.invoiceJson("unused"), ChatbotError.INPUT_GUARDRAIL),
+            SampleDocuments.invoiceJson("unused"), ChatbotError.EXTRACT_GUARDRAIL),
         Arguments.of(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "SensitiveDataOutputGuardrail",
-            SampleDocuments.invoiceJson("sk-proj-abcdefghijklmnopqrstuvwxyz123456"), ChatbotError.OUTPUT_GUARDRAIL),
+            SampleDocuments.invoiceJson("sk-proj-abcdefghijklmnopqrstuvwxyz123456"), ChatbotError.EXTRACT_GUARDRAIL),
         Arguments.of(CIRCUIT_BREAKER_ENABLED, "true",
             SampleDocuments.invoiceJson("unused"), ChatbotError.CIRCUIT_BREAKER));
   }
