@@ -28,7 +28,7 @@ public final class DocumentExtractor {
   private DocumentExtractor() {
   }
 
-  public static ExtractionResult extract(ChatbotFile document, Class<?> targetType, String instructions) {
+  public static ExtractionResult performExtract(ChatbotFile document, Class<?> targetType, String instructions) {
     AgentResult result = AgentCall.ask(
         SIGNATURE,
         Map.of(

@@ -227,7 +227,7 @@ public class ChatbotBean implements Serializable {
       failSetup(e, document, extractTo, listener);
       return;
     }
-    switch (DocumentExtractor.extract(document, targetType, instructions)) {
+    switch (DocumentExtractor.performExtract(document, targetType, instructions)) {
       case Failed failed -> failExtraction(document, failed.error(), failed.retryAllowed());
       case Extracted extracted -> {
         try {
