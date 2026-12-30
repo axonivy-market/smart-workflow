@@ -9,36 +9,33 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 
 import ch.ivyteam.ivy.scripting.objects.File;
 
-/** A file shown in a chat message; keeps its content for download. */
-public final class ReadFile implements Serializable {
+public final class FileResult implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private final String id;
   private final String name;
   private final String mimeType;
   private final long size;
-  private final boolean read;
   private final String reason;
   private final String extractedData;
   private final File content;
 
-  private ReadFile(ChatbotFile file, boolean read, String reason, String extractedData) {
+  private FileResult(ChatbotFile file, String reason, String extractedData) {
     this.id = file.getId();
     this.name = file.getName();
     this.mimeType = URLConnection.guessContentTypeFromName("." + FilenameUtils.getExtension(name));
     this.size = file.getSize();
-    this.read = read;
-    this.reason = reason == null ? "" : reason;
-    this.extractedData = extractedData == null ? "" : extractedData;
+    this.reason = reason;
+    this.extractedData = extractedData;
     this.content = file.keepForDownload();
   }
 
-  public static ReadFile read(ChatbotFile file, String extractedData) {
-    return new ReadFile(file, true, "", extractedData);
+  public static FileResult read(ChatbotFile file, String extractedData) {
+    return new FileResult(file, "", extractedData);
   }
 
-  public static ReadFile failed(ChatbotFile file, String reason) {
-    return new ReadFile(file, false, reason, "");
+  public static FileResult failed(ChatbotFile file, String reason) {
+    return new FileResult(file, reason, "");
   }
 
   public String getId() {
@@ -57,16 +54,12 @@ public final class ReadFile implements Serializable {
     return size;
   }
 
-  public boolean isRead() {
-    return read;
-  }
-
   public String getReason() {
     return reason;
   }
 
-  public boolean hasReason() {
-    return !reason.isBlank();
+  public boolean isFailed() {
+    return !reason.isEmpty();
   }
 
   public String getExtractedData() {
@@ -85,8 +78,7 @@ public final class ReadFile implements Serializable {
     return content != null;
   }
 
-  /** a line of the text the AI gets */
   public String toLine() {
-    return hasReason() ? "• " + name + ": " + reason : "• " + name;
+    return isFailed() ? "• " + name + ": " + reason : "• " + name;
   }
 }

@@ -87,13 +87,13 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 ### What the user does
 
-1. The user selects the paperclip button and chooses one or several files, or drags them from the computer onto the chat. While files are dragged over it, the chat shows where to drop them and which files it takes. The files are uploaded and listed above the message box. Nothing is sent to the AI yet. From three files on, the list is collapsed to a line such as "3 files attached", which opens it.
+1. The user selects the paperclip button and chooses one or several files, or drags them from the computer onto the chat. While files are dragged over it, the chat shows where to drop them and which files it takes. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
 2. The user decides what the AI reads:
    - **Read** next to a file sends that one file.
-   - **Read all** sends all listed files. It shows up with two files, and with three or more once the list is open. Each file is read on its own and gives one object.
+   - **Read all** sends all listed files, when there are at least two. Each file is read on its own and gives one object.
    - The **x** next to a file removes it.
-3. The files that are sent appear in the chat as a message of the user. With **Read all**, that message lists all of them and shows which one is being read, which wait, and which are done.
-4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. Files that could not be read are listed separately. A card opens the details of its file: its name and size, a download of the file, and the extracted data, or the reason why the file could not be read. A long list shows two cards and a button for the rest.
+3. The files that are sent appear in the chat as a message of the user.
+4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. A card opens the details of its file: its name and size, a download of the file, and the extracted data, or the reason why the file could not be read.
 
 The object of each file is set as soon as that file was read, so a form can fill up while the other files are still being read.
 
@@ -133,16 +133,9 @@ To accept documents of several kinds, give the class one field per kind and let 
 
 ### Decide what happens with the object
 
-`extractListener` is optional. It names a method that is called after a document was read and the object was set, once per file. If your form must not be overwritten, point `extractTo` to a field of its own and let the listener copy what you need.
+`extractListener` is optional. It names a method without parameters that is called after a document was read and the object was set, once per file. If your form must not be overwritten, point `extractTo` to a field of its own and let the listener copy what you need.
 
-The method receives a `DocumentExtractedEvent`:
-
-| Method | Returns |
-| --- | --- |
-| `getFileName()` | The name of the uploaded file. |
-| `isReadAgain()` | `true` when the file was read before in the same **Read all**. See [Instructions that depend on earlier files](#instructions-that-depend-on-earlier-files). |
-
-In a dialog with a logic process, add a method start with one parameter of the type `com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent` and use the object from `extractTo` in its code, for example to collect all invoices:
+In a dialog with a logic process, add a method start without parameters and use the object from `extractTo` in its code, for example to collect all invoices:
 
 ```
 out.invoices.add(out.invoice);
@@ -151,7 +144,7 @@ out.invoices.add(out.invoice);
 A method of a Java bean works the same way:
 
 ```java
-public void addInvoice(DocumentExtractedEvent event) {
+public void addInvoice() {
   invoices.add(invoice);
 }
 ```
@@ -169,26 +162,9 @@ The update runs after each successful extraction, in a request of its own. Chat 
 
 ### Instructions that depend on earlier files
 
-`extractInstructions` is evaluated again for every file, so it can use what your listener kept from earlier files. The demo lists the items of the invoices read so far, so that the AI writes the name of an item exactly as the invoice does:
+`extractInstructions` is evaluated for every file, so it can use data from earlier files, like `#{data.knownItems}` in the demo. Files are read in the order they were attached, so attach the invoice first.
 
-```xml
-extractInstructions="... write as itemName the description of the invoice item the document is about,
-  exactly as in this list of invoice items: #{data.knownItems}"
-```
-
-> **Important:** Text from a document becomes part of the agent's instructions this way, so a manipulated document can influence how the next files are read. Pass on only what the AI needs.
-
-With **Read all**, the order of the files then matters: a document about an item that is read before its invoice does not know the item names yet. The chatbot handles this for you. When the instructions have changed since a file was read, it reads that file once more after the others, with the new instructions. The answer still lists the file once, with the data of the last read.
-
-The new object is set in `extractTo`, and your listener is called with `isReadAgain()` returning `true`. Use it when the first read already changed your data and should not do so twice. The demo shows the invoice that was read last, so it does not let a file that is read again replace it:
-
-```
-if (!param.event.isReadAgain()) {
-  out.invoice = invoice;
-}
-```
-
-A file is read again at most once, and only when the instructions differ. Instructions that never change, such as a fixed text, never cause a second read.
+> **Important:** Text from a document then becomes part of the agent's instructions. Pass on only what the AI needs.
 
 ### When an extraction fails
 
@@ -217,7 +193,7 @@ A model can also return an object without any value, for example for a holiday p
 
 An attached file is a temporary file. The chat keeps it for as long as the user can still do something with it: while it is attached, while a failed read can be retried, and, once an answer lists it, for the download in its details. A removed file is deleted at once, everything else at the latest when the user's session ends.
 
-Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. With **Read all**, this happens when all files are done. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
+Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
 
 ### Example
 

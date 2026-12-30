@@ -29,20 +29,18 @@
         </div>
       </ui:repeat>
       <ui:param name="attachmentCount" value="#{chat.attachments.size()}" />
-      <div class="chatbot-attachment-list #{attachmentCount ge 3 ? 'chatbot-attachment-list-collapsible' : ''} flex flex-column gap-1">
+      <div class="chatbot-attachment-list #{attachmentCount ge 3 ? 'chatbot-attachment-list-collapsible max-h-15rem overflow-y-auto' : ''} flex flex-column gap-1">
         <ui:fragment rendered="#{attachmentCount ge 3}">
-          <div class="chatbot-attachment-bar flex align-items-center gap-2">
+          <div class="chatbot-attachment-bar sticky top-0 z-1 surface-card flex align-items-center gap-2">
             <button type="button" class="chatbot-attachment-toggle chatbot-text-button chatbot-icon-button min-w-0 align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
               aria-expanded="false" onclick="AiChatbot.toggleAttachments(this);">
               <span class="white-space-nowrap overflow-hidden text-overflow-ellipsis">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AttachedFiles', [attachmentCount])}</span>
               <i class="ti ti-chevron-down chatbot-attachment-chevron flex-none" aria-hidden="true" />
             </button>
-            <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button flex-none align-items-center gap-1 ml-auto py-1 px-2 border-round text-primary font-semibold"
-              title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
-              onclick="AiChatbot.sendAllFiles('#{chatId}');">
-              <i class="ti ti-files" aria-hidden="true" />
-              #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{attachmentCount})
-            </button>
+            <ui:include src="ReadAllButton.xhtml">
+              <ui:param name="chatId" value="#{chatId}" />
+              <ui:param name="fileCount" value="#{attachmentCount}" />
+            </ui:include>
           </div>
         </ui:fragment>
         <ui:repeat value="#{chat.attachments}" var="attachment">
@@ -61,13 +59,11 @@
           </div>
         </ui:repeat>
         <ui:fragment rendered="#{attachmentCount eq 2}">
-          <div class="flex justify-content-end">
-            <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button flex-none align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
-              title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
-              onclick="AiChatbot.sendAllFiles('#{chatId}');">
-              <i class="ti ti-files" aria-hidden="true" />
-              #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{attachmentCount})
-            </button>
+          <div class="flex">
+            <ui:include src="ReadAllButton.xhtml">
+              <ui:param name="chatId" value="#{chatId}" />
+              <ui:param name="fileCount" value="#{attachmentCount}" />
+            </ui:include>
           </div>
         </ui:fragment>
       </div>

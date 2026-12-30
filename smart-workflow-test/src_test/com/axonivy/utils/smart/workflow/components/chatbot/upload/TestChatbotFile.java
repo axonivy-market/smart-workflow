@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.ivy.scripting.objects.File;
@@ -25,7 +25,7 @@ class TestChatbotFile {
       "photo.jpg, image/jpeg",
       "photo.jpeg, image/jpeg"})
   void mimeType_followsFileExtension(String fileName, String mimeType) {
-    var file = ReadFile.read(new ChatbotFile(fileName, PDF), "");
+    var file = FileResult.read(new ChatbotFile(fileName, PDF), "");
 
     assertThat(file.getMimeType()).isEqualTo(mimeType);
   }

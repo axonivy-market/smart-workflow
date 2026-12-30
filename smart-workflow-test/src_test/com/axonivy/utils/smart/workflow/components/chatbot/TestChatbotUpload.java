@@ -33,15 +33,15 @@ import com.axonivy.utils.ai.mock.MockOpenAI;
 import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractedEvent;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.FileResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ReadFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.Item;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotReading.State;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
@@ -267,9 +267,6 @@ class TestChatbotUpload {
     assertThat(invoice.getTotalAmount()).isEqualTo(100.00);
     assertThat(invoice.getItems()).hasSize(1);
     assertThat(listener.invoices).as("the form is filled before the listener is called").containsExactly(invoice);
-    assertThat(listener.events)
-        .extracting(DocumentExtractedEvent::getFileName, DocumentExtractedEvent::isReadAgain)
-        .containsExactly(tuple("invoice.pdf", false));
     assertThat(bean.getError()).isNull();
     assertThat(clientParams)
         .containsEntry(ClientParam.EXTRACTED, true)
@@ -337,7 +334,7 @@ class TestChatbotUpload {
     assertThat(bean.getError()).isNull();
     assertThat(form.getInvoice().getInvoiceNumber()).isEqualTo("INV-104");
     assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .extracting(ReadFile::getName)
+        .extracting(FileResult::getName)
         .containsExactly("invoice.pdf");
   }
 
@@ -500,25 +497,22 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).isEmpty();
     var files = bean.getChatHistory().getLast();
     assertThat(files.getContent()).isEqualTo("[uploaded documents: first.pdf, second.png, third.jpg]");
-    assertThat(states(files)).containsExactly("reading", "waiting", "waiting");
+    assertThat(states(files)).containsExactly(State.READING, State.WAITING, State.WAITING);
 
-    assertThat(extractWhileNextFileIsPending()).as("one answer per file, and one for the report").isEqualTo(4);
+    assertThat(extractWhileNextFileIsPending()).as("one answer per file").isEqualTo(3);
 
     assertThat(ai.requests()).hasSize(3);
     assertThat(clientParams).containsEntry(ClientParam.READING_FINISHED, true);
     assertThat(bean.getError()).isNull();
-    assertThat(states(files)).containsExactly("read", "read", "read");
+    assertThat(states(files)).containsExactly(State.READ, State.READ, State.READ);
     assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-2", "INV-3");
-    assertThat(listener.events)
-        .extracting(DocumentExtractedEvent::getFileName, DocumentExtractedEvent::isReadAgain)
-        .containsExactly(tuple("first.pdf", false), tuple("second.png", false), tuple("third.jpg", false));
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getContent)
         .containsExactly(
             "[uploaded documents: first.pdf, second.png, third.jpg]",
             "Processed 3 file(s)\n• first.pdf\n• second.png\n• third.jpg");
     assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .extracting(ReadFile::getName)
+        .extracting(FileResult::getName)
         .containsExactly("first.pdf", "second.png", "third.jpg");
   }
 
@@ -528,12 +522,12 @@ class TestChatbotUpload {
     upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
 
     bean.sendAllFiles();
-    assertThat(extractWhileNextFileIsPending()).as("a failure does not stop the others").isEqualTo(4);
+    assertThat(extractWhileNextFileIsPending()).as("a failure does not stop the others").isEqualTo(3);
 
     assertThat(bean.getError()).as("the report tells about the failure").isNull();
-    assertThat(listener.events).extracting(DocumentExtractedEvent::getFileName).containsExactly("first.pdf", "third.jpg");
+    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-3");
     var report = bean.getChatHistory().getLast();
-    assertThat(report.getReadFiles()).extracting(ReadFile::getName).containsExactly("first.pdf", "third.jpg");
+    assertThat(report.getReadFiles()).extracting(FileResult::getName).containsExactly("first.pdf", "third.jpg");
     assertThat(report.getFailedFiles()).singleElement().satisfies(failed -> {
       assertThat(failed.getName()).isEqualTo("second.png");
       assertThat(failed.getReason()).contains("couldn't read second.png");
@@ -549,9 +543,7 @@ class TestChatbotUpload {
     extract();
 
     assertThat(bean.getError()).isNull();
-    assertThat(listener.events)
-        .extracting(DocumentExtractedEvent::getFileName)
-        .containsExactly("first.pdf", "third.jpg", "second.png");
+    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-3", "INV-2");
   }
 
   @Test
@@ -566,39 +558,9 @@ class TestChatbotUpload {
     assertThat(ai.requests()).hasSize(2);
     assertThat(bean.getError()).isNull();
     assertThat(bean.getChatHistory().getLast().getFailedFiles())
-        .extracting(ReadFile::getName, failed -> failed.getReason().contains("can't be used"))
+        .extracting(FileResult::getName, failed -> failed.getReason().contains("can't be used"))
         .containsExactly(tuple("first.pdf", true), tuple("second.png", true));
     assertThat(bean.getAttachments()).isEmpty();
-  }
-
-  /**
-   * The instructions of a host dialog can depend on what it received from earlier files, e.g. the names of the items
-   * of an invoice. A file that was read before they changed is read once more, after the others.
-   */
-  @Test
-  void sendAllFiles_instructionsChangedByALaterFile_readsTheEarlierFileAgain() {
-    var ai = ChatbotChat.answering(invoiceJson("ITEM-1"), invoiceJson("INV-1"), invoiceJson("ITEM-2"));
-    upload(file("item.pdf", PDF), file("invoice.pdf", PDF));
-    bean.sendAllFiles();
-
-    extract("items: ");
-    extract("items: ");
-    assertThat(clientParams).containsEntry(ClientParam.NEXT_FILE_PENDING, true);
-    extract("items: Widget; ");
-    assertThat(clientParams).containsEntry(ClientParam.NEXT_FILE_PENDING, true);
-    assertThat(ai.lastSystemMessage()).contains("items: Widget; ");
-    extract("items: Widget; ");
-
-    assertThat(clientParams).containsEntry(ClientParam.READING_FINISHED, true).doesNotContainKey(ClientParam.NEXT_FILE_PENDING);
-    assertThat(ai.requests()).hasSize(3);
-    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("ITEM-1", "INV-1", "ITEM-2");
-    assertThat(listener.events)
-        .extracting(DocumentExtractedEvent::getFileName, DocumentExtractedEvent::isReadAgain)
-        .containsExactly(tuple("item.pdf", false), tuple("invoice.pdf", false), tuple("item.pdf", true));
-    assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .as("each file once, with the data of its last read")
-        .extracting(ReadFile::getName, read -> read.getExtractedData().contains("ITEM-2"))
-        .containsExactly(tuple("item.pdf", true), tuple("invoice.pdf", false));
   }
 
   @Test
@@ -624,7 +586,9 @@ class TestChatbotUpload {
     assertThat(extractWhileNextFileIsPending()).isEqualTo(1);
 
     assertThat(ai.requests()).hasSize(1);
-    assertThat(listener.events).extracting(DocumentExtractedEvent::getFileName).containsExactly("second.png");
+    assertThat(bean.getChatHistory().getLast().getReadFiles())
+        .extracting(FileResult::getName)
+        .containsExactly("second.png");
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("first.pdf");
   }
 
@@ -708,24 +672,15 @@ class TestChatbotUpload {
         .orElseThrow();
   }
 
-  private static List<String> states(SmartWorkflowMessage files) {
+  private static List<State> states(SmartWorkflowMessage files) {
     return files.getReading().getItems().stream().map(Item::getState).toList();
   }
 
   private void extract() {
-    extract(INSTRUCTIONS);
-  }
-
-  private void extract(String instructions) {
     clientParams.clear();
-    bean.answer(null, null, form.expression("invoice"), instructions, listener);
+    bean.answer(null, null, form.expression("invoice"), INSTRUCTIONS, listener);
   }
 
-  /**
-   * Answers like chatbot.js does: again for as long as the bean reports that the next file is pending.
-   *
-   * @return the number of answer requests
-   */
   private int extractWhileNextFileIsPending() {
     int answers = 0;
     do {
@@ -788,7 +743,6 @@ class TestChatbotUpload {
 
     private final transient InvoiceForm form;
     private final transient List<Invoice> invoices = new ArrayList<>();
-    private final transient List<DocumentExtractedEvent> events = new ArrayList<>();
     private RuntimeException failure;
 
     RecordingListener(InvoiceForm form) {
@@ -801,13 +755,12 @@ class TestChatbotUpload {
         throw failure;
       }
       invoices.add(form.getInvoice());
-      events.add((DocumentExtractedEvent) params[0]);
       return null;
     }
 
     @Override
     public MethodInfo getMethodInfo(ELContext context) {
-      return new MethodInfo("fillInvoice", void.class, new Class<?>[] {DocumentExtractedEvent.class});
+      return new MethodInfo("fillInvoice", void.class, new Class<?>[0]);
     }
 
     @Override
