@@ -142,7 +142,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
     items().first().shouldNotHave(text("No details yet"));
-    items().first().$("a.invoice-item").shouldHave(text(ITEM)).click();
+    items().first().$("a").shouldHave(text(ITEM)).click();
     $(".item-details-dialog").shouldBe(visible)
         .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
     invoiceNumber().shouldHave(value("INV-101"));

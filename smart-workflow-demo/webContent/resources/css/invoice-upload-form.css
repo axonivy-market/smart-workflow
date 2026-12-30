@@ -3,25 +3,12 @@
     box-sizing: border-box;
     height: max(var(--invoice-layout-height, 40rem), 30rem);
   }
-
-  .invoice-chat-column,
-  .invoice-form-column {
-    height: 100%;
-  }
 }
 
 @media (max-width: 991px) {
   .invoice-chat-column {
     height: 36rem;
   }
-}
-
-.invoice-column {
-  height: 100%;
-}
-
-.invoice-scroll {
-  min-height: 0;
 }
 
 .invoice-master {
@@ -36,20 +23,10 @@
   grid-column: 2 / -1;
 }
 
-.invoice-total-amount {
-  justify-self: start;
-  font-weight: 600;
-  color: var(--primary-color);
-}
-
 @media (max-width: 575px) {
   .invoice-master {
     grid-template-columns: max-content minmax(0, 1fr);
   }
-}
-
-.invoice-intro-steps {
-  text-align: center;
 }
 
 .invoice-intro-step {
@@ -65,25 +42,6 @@
   vertical-align: 0.0625rem;
   color: var(--primary-color);
   background: color-mix(in srgb, var(--primary-color) 14%, var(--surface-card, #ffffff));
-}
-
-.invoice-item {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.invoice-item-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.invoice-no-details {
-  flex: none;
-  color: var(--text-color-secondary);
-  background: var(--surface-ground, #f4f4f5);
-  white-space: nowrap;
 }
 
 .invoice-just-filled,
@@ -108,35 +66,9 @@ tr.invoice-just-filled > td {
 .item-details-icon {
   width: 2.25rem;
   height: 2.25rem;
-  font-size: 1.25rem;
-  color: var(--primary-color);
   background: color-mix(in srgb, var(--primary-color) 12%, var(--surface-card, #ffffff));
 }
 
-.item-details-summary {
-  font-size: 1.0625rem;
-  color: var(--text-color);
-}
-
-.item-details-fact {
-  background: var(--surface-ground, #f4f4f5);
-}
-
-.item-details-fact .ti {
-  color: var(--primary-color);
-}
-
 .item-details-conditions {
-  color: var(--text-color);
   background: color-mix(in srgb, var(--primary-color) 7%, var(--surface-card, #ffffff));
-  border-left: 3px solid var(--primary-color);
-}
-
-.item-details-conditions .ti {
-  color: var(--primary-color);
-}
-
-.invoice-tax-amount {
-  justify-self: start;
-  font-weight: 600;
 }
