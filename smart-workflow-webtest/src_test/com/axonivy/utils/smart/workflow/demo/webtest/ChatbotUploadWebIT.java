@@ -4,6 +4,7 @@ import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.whenRequestContains;
 import static com.codeborne.selenide.ClickOptions.usingJavaScript;
 import static com.codeborne.selenide.CollectionCondition.size;
+import static com.codeborne.selenide.CollectionCondition.sizeGreaterThan;
 import static com.codeborne.selenide.CollectionCondition.texts;
 import static com.codeborne.selenide.Condition.disabled;
 import static com.codeborne.selenide.Condition.enabled;
@@ -250,16 +251,23 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
   @Test
   void documentOfAnotherKind_leavesTheFormAsItIs() {
-    mockAi(whenRequestContains(EXTRACTION).thenAnswer("{}"));
+    mockAi(
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
+        whenRequestContains(EXTRACTION).thenAnswer("{}"));
     openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    $$(".invoice-just-filled").shouldHave(sizeGreaterThan(0));
     invoiceNumber().setValue("typed by hand");
 
     chatbot.upload(INVOICE_PNG);
     chatbot.read("InvoiceImage.png");
 
-    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
+    $$(".invoice-just-filled").shouldHave(size(0));
     invoiceNumber().shouldHave(value("typed by hand"));
-    items().shouldHave(size(1)).first().shouldHave(text("No items"));
+    items().shouldHave(size(1)).first().shouldHave(text(ITEM));
   }
 
   /**

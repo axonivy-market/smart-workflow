@@ -57,6 +57,7 @@
       "config" : {
         "signature" : "fillForm",
         "input" : {
+          "map" : { },
           "code" : [
             "import com.axonivy.utils.ai.Invoice;",
             "import com.axonivy.utils.ai.InvoiceItem;",
@@ -67,11 +68,12 @@
             "PurchaseDocument document = out.document;",
             "Invoice invoice = document.invoice;",
             "ItemDetails details = document.itemDetails;",
+            "out.justFilledInvoice = false;",
+            "out.justFilledItem = \"\";",
             "if (invoice != null && invoice.invoiceNumber != null && !invoice.invoiceNumber.isBlank() && invoice.items != null && !invoice.items.isEmpty()) {",
             "  // the form shows the invoice that was read last",
             "  out.invoice = invoice;",
             "  out.justFilledInvoice = true;",
-            "  out.justFilledItem = \"\";",
             "  for (InvoiceItem item : invoice.items) {",
             "    if (!out.knownItems.contains(item.description + \"; \")) {",
             "      out.knownItems = out.knownItems + item.description + \"; \";",
@@ -86,7 +88,6 @@
             "  }",
             "  others.add(details);",
             "  out.itemDetails = others;",
-            "  out.justFilledInvoice = false;",
             "  out.justFilledItem = details.itemName;",
             "}"
           ]
