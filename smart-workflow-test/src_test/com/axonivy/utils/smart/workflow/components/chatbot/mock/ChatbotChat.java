@@ -10,9 +10,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/**
- * Answers chat completions with fixed assistant texts and records the received requests.
- */
 public class ChatbotChat {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -24,9 +21,6 @@ public class ChatbotChat {
     this.answers = answers;
   }
 
-  /**
-   * @param answers the answers to the requests, in their order; the last one answers all further requests
-   */
   public static ChatbotChat answering(String... answers) {
     var chat = new ChatbotChat(List.of(answers));
     MockOpenAI.defineChat(chat::respond);
@@ -37,9 +31,6 @@ public class ChatbotChat {
     return requests;
   }
 
-  /**
-   * @return the content of the last user message the AI received
-   */
   public String lastUserMessage() {
     return lastUserContent().get(0).get("text").asString();
   }
