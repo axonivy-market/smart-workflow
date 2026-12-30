@@ -16,8 +16,8 @@ class TestIvyDocumentService {
 
   @Test
   void storeInCaseFolder_keepsFileInFolderOfTask_numbersSameName() {
-    IvyDocumentService.storeInCaseFolder("Contracts", "contract.pdf", PDF);
-    IvyDocumentService.storeInCaseFolder("Contracts", "Contract.pdf", PNG);
+    IvyDocumentService.storeInCaseFolder(Ivy.wfCase(), "Contracts", "contract.pdf", PDF);
+    IvyDocumentService.storeInCaseFolder(Ivy.wfCase(), "Contracts", "Contract.pdf", PNG);
 
     var folder = "Contracts/" + Ivy.wfTask().getId() + "/";
     assertThat(Ivy.wfCase().documents().getAll())

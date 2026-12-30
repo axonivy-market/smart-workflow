@@ -188,7 +188,7 @@ A file is read again at most once, and only when the instructions differ. Instru
 
 ### When an extraction fails
 
-After a failure, `extractTo` keeps its value and your listener is not called.
+When a document cannot be read, `extractTo` keeps its value and your listener is not called.
 
 **The user can retry** when:
 
@@ -203,7 +203,7 @@ With **Read all**, a failure does not stop the other files. The answer lists the
 **The user cannot retry** when the mistake is in the dialog and a retry would end the same way:
 
 - the property in `extractTo` does not exist or has no setter. The AI is not called.
-- your listener throws an exception. The AI is not called again for it.
+- your listener throws an exception. `extractTo` already contains the new object then, and the AI is not called again.
 
 The error then has no button and asks the user to contact an administrator. With **Read all**, such a file is listed as not read and is not attached again. Both cases are written to the log as errors.
 
