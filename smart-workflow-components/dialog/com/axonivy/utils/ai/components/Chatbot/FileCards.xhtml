@@ -6,7 +6,7 @@
         title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ShowFileDetails')}"
         onclick="AiChatbot.openFile('#{chatId}', '#{file.id}', this);">
         <i class="#{file.failed ? 'ti ti-alert-circle' : fileDisplayBean.icon(file.name)} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
-        <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"><h:outputText value="#{file.name}" /></span>
+        <h:outputText value="#{file.name}" styleClass="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis" />
         <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(file.size)}</span>
         <i class="ti ti-chevron-right flex-none text-color-secondary" aria-hidden="true" />
       </button>
