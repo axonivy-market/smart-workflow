@@ -50,6 +50,5 @@ Dialogs:
               ShowFileDetails: Ver detalles del archivo
               FileDetailsTitle: Detalles del archivo
               CloseFileDetails: Cerrar y volver al chat
-              DownloadFile: Descargar
               FileNotRead: Por qué no pude leerlo
               FileExtractedData: Datos extraídos

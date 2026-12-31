@@ -1,6 +1,5 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 
-import java.io.ByteArrayInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -9,8 +8,6 @@ import java.util.Optional;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
-import org.primefaces.model.DefaultStreamedContent;
-import org.primefaces.model.StreamedContent;
 import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
@@ -174,19 +171,6 @@ public class ChatbotBean implements Serializable {
     reportAccepted(openFile != null);
   }
 
-  public StreamedContent downloadOpenFile() {
-    if (openFile == null) {
-      return null;
-    }
-    byte[] content = openFile.getContent();
-    return DefaultStreamedContent.builder()
-        .name(openFile.getName())
-        .contentType(openFile.getMimeType())
-        .contentLength((long) content.length)
-        .stream(() -> new ByteArrayInputStream(content))
-        .build();
-  }
-
   protected void reportAccepted(boolean accepted) {
     reportToClient(ClientParam.ACCEPTED, accepted);
   }
@@ -334,6 +318,7 @@ public class ChatbotBean implements Serializable {
 
   private void completeExtraction(ChatbotFile document, Object extracted) {
     storeInCase(document);
+    document.release();
     var singleFileBatch = new ChatbotFileBatch(List.of(document));
     singleFileBatch.markRead(ExtractedData.toDisplayJson(extracted));
     chatHistory.add(SmartWorkflowMessage.aiFileReport(singleFileBatch));
@@ -353,6 +338,7 @@ public class ChatbotBean implements Serializable {
         case AgentResult.Failed failed -> batch.markFailed(failed.error().getMessage(file.getName()));
         case AgentResult.Answered answered -> completeReading(file, answered.value());
       }
+      file.release();
     });
     if (batch.isInProgress()) {
       reportToClient(ClientParam.NEXT_FILE_PENDING, true);

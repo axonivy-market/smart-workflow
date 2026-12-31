@@ -1,11 +1,8 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.upload;
 
 import java.io.Serializable;
-import java.net.URLConnection;
 import java.util.List;
 import java.util.Optional;
-
-import org.apache.commons.io.FilenameUtils;
 
 public final class ChatbotFileBatch implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -37,10 +34,6 @@ public final class ChatbotFileBatch implements Serializable {
       return file.getName();
     }
 
-    public String getMimeType() {
-      return URLConnection.guessContentTypeFromName("." + FilenameUtils.getExtension(getName()));
-    }
-
     public long getSize() {
       return file.getSize();
     }
@@ -63,10 +56,6 @@ public final class ChatbotFileBatch implements Serializable {
 
     public boolean hasExtractedData() {
       return !extractedData.isBlank();
-    }
-
-    public byte[] getContent() {
-      return file.getContent();
     }
   }
 

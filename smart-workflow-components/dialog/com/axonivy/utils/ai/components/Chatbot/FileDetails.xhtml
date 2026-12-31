@@ -1,6 +1,6 @@
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
   xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
-  xmlns:p="primefaces" xmlns:pt="jakarta.faces.passthrough">
+  xmlns:pt="jakarta.faces.passthrough">
   <!-- shown over the chat by chatbot.js -->
   <h:panelGroup id="file-details" layout="block"
     styleClass="chatbot-file-details absolute top-0 right-0 bottom-0 left-0 z-1 flex-column"
@@ -16,18 +16,10 @@
       </div>
 
       <div class="chatbot-file-details-body flex flex-column flex-1 gap-4 overflow-auto">
-        <div class="flex align-items-center gap-3">
-          <div class="flex flex-1 align-items-baseline gap-2 min-w-0">
-            <span class="min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis text-lg font-semibold text-color"
-              title="#{openFile.name}"><h:outputText value="#{openFile.name}" /></span>
-            <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(openFile.size)}</span>
-          </div>
-          <p:commandButton id="download-file"
-            icon="ti ti-download" value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/DownloadFile')}"
-            styleClass="chatbot-file-download ui-button-outlined flex-none"
-            ajax="false" immediate="true">
-            <p:fileDownload value="#{chat.downloadOpenFile()}" />
-          </p:commandButton>
+        <div class="flex align-items-baseline gap-2">
+          <span class="min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis text-lg font-semibold text-color"
+            title="#{openFile.name}"><h:outputText value="#{openFile.name}" /></span>
+          <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(openFile.size)}</span>
         </div>
 
         <ui:fragment rendered="#{openFile.failed}">

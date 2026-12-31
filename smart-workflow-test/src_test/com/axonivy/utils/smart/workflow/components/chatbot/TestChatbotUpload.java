@@ -283,8 +283,8 @@ class TestChatbotUpload {
     assertThat(report.getBatch().getReadFiles()).singleElement().satisfies(read -> {
       assertThat(read.getName()).isEqualTo("invoice.pdf");
       assertThat(read.getExtractedData()).contains("\"invoiceNumber\"").contains("INV-101");
-      assertThat(read.getContent()).as("kept for the download").isEqualTo(PDF);
     });
+    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).as("the upload is released after the extraction").isNull();
 
     assertThat(ai.requests()).hasSize(1);
     assertThat(ai.lastSystemMessage()).contains(INSTRUCTIONS);
@@ -450,7 +450,6 @@ class TestChatbotUpload {
     assertThat(report.getBatch().getFailedFiles()).singleElement().satisfies(failed -> {
       assertThat(failed.getName()).isEqualTo("second.png");
       assertThat(failed.getReason()).contains("couldn't read second.png");
-      assertThat(failed.getContent()).as("kept for the download").isEqualTo(PNG);
     });
     assertThat(report.getContent())
         .startsWith("Processed 2 file(s)\n• first.pdf\n• third.jpg\n\n")
@@ -490,7 +489,7 @@ class TestChatbotUpload {
   /* file details */
 
   @Test
-  void openFile_showsAReadFile_offersItsDownload() throws Exception {
+  void openFile_showsAReadFile() {
     ChatbotChat.answering(invoiceJson("INV-1"));
     send("invoice.pdf", PDF);
     extract();
@@ -500,12 +499,6 @@ class TestChatbotUpload {
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getOpenFile()).isSameAs(read);
-    var download = bean.downloadOpenFile();
-    assertThat(download.getName()).isEqualTo("invoice.pdf");
-    assertThat(download.getContentType()).isEqualTo("application/pdf");
-    try (var stream = download.getStream().get()) {
-      assertThat(stream.readAllBytes()).isEqualTo(PDF);
-    }
   }
 
   @Test
@@ -514,7 +507,6 @@ class TestChatbotUpload {
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getOpenFile()).isNull();
-    assertThat(bean.downloadOpenFile()).isNull();
   }
 
   /* chat and files */

@@ -4,30 +4,14 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import ch.ivyteam.ivy.environment.IvyTest;
 import ch.ivyteam.ivy.scripting.objects.File;
 
 @IvyTest
 class TestChatbotFile {
-
-  /** the download of a read file announces this type */
-  @ParameterizedTest
-  @CsvSource({
-      "Invoice #5.PDF, application/pdf",
-      "scan.png, image/png",
-      "photo.jpg, image/jpeg",
-      "photo.jpeg, image/jpeg"})
-  void mimeType_followsFileExtension(String fileName, String mimeType) {
-    var file = new ChatbotFileBatch(List.of(new ChatbotFile(fileName, PDF))).getFiles().getFirst();
-
-    assertThat(file.getMimeType()).isEqualTo(mimeType);
-  }
 
   @Test
   void content_isStoredInTemporaryFile_untilReleased() throws IOException {

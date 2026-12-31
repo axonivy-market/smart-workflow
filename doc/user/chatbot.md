@@ -93,7 +93,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
    - **Read all** sends all listed files, when there are at least two. Each file is read on its own and gives one object.
    - The **x** next to a file removes it.
 3. The files that are sent appear in the chat as a message of the user.
-4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. A card opens the details of its file: its name and size, a download of the file, and the extracted data, or the reason why the file could not be read.
+4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. A card opens the details of its file: its name and size, and the extracted data, or the reason why the file could not be read.
 
 The object of each file is set as soon as that file was read, so a form can fill up while the other files are still being read.
 
@@ -181,7 +181,7 @@ A model can also return an object without any value, for example for a holiday p
 
 ### What happens to the files
 
-An attached file is a temporary file. It is deleted when the user removes it. A file that an answer lists is kept for the download in its details. All files are deleted at the latest when the user's session ends.
+An attached file is a temporary file. It is deleted when the user removes it or when the AI is done with it, at the latest when the user's session ends.
 
 Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
 
