@@ -16,6 +16,7 @@ import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static com.codeborne.selenide.Selenide.actions;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.SetValueOptions.withDate;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.openqa.selenium.Keys;
+
 import com.axonivy.ivy.webtest.IvyWebTest;
 import com.axonivy.ivy.webtest.engine.EngineUrl;
 import com.axonivy.ivy.webtest.engine.WebAppFixture;
@@ -142,8 +145,8 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.fileDetails().shouldNotBe(visible);
 
     chatbot.openFile("InvoicePdf.pdf");
-    chatbot.fileDetails().shouldBe(visible);
-    $(".chatbot-file-details-close").pressEscape();
+    $(".chatbot-file-details-data").shouldBe(visible).click();
+    actions().sendKeys(Keys.ESCAPE).perform();
     chatbot.fileDetails().shouldNotBe(visible);
   }
 
