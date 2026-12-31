@@ -11,15 +11,15 @@ import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
@@ -186,7 +186,7 @@ public class ChatbotBean implements Serializable {
     // Callable processes only accept Ivy's own List type for List parameters.
     List<String> toolNames = ch.ivyteam.ivy.scripting.objects.List.create(
         String.class, tools == null ? List.of() : tools);
-    AgentResult result = AgentCall.ask(
+    AgentResult result = SubProcessCaller.callAgent(
         CHAT_SIGNATURE,
         Map.of(
             Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
