@@ -15,7 +15,7 @@
     "name" : "answer"
   }, {
     "name" : "blockReason",
-    "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason",
+    "type" : "com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError",
     "modifiers" : [ ]
   } ]
 }

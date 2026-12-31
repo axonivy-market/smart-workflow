@@ -9,6 +9,13 @@ Dialogs:
                 AxonIvySupport: Support Axon Ivy
                 InputPlaceholder: Tapez votre question... (Shift+Entrée pour envoyer)
                 Send: Envoyer
+              InvoiceUploadForm:
+                AssistantName: Assistant de facturation
+                Close: Fermer
+                DownloadDemoDocuments: Télécharger les documents de démonstration
+                IntroStepAttach: Joignez une facture.
+                IntroTitle: Lisons vos factures
+                Title: Import de factures
               shopping:
                 product:
                   ProductCreation:

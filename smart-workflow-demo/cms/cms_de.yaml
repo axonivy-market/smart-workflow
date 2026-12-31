@@ -9,6 +9,13 @@ Dialogs:
                 AxonIvySupport: Axon Ivy Support
                 InputPlaceholder: Tippe deine Frage... (Umschalt+Eingabetaste zum Senden)
                 Send: Senden
+              InvoiceUploadForm:
+                AssistantName: Rechnungsassistent
+                Close: Schließen
+                DownloadDemoDocuments: Demodokumente herunterladen
+                IntroStepAttach: Hängen Sie eine Rechnung an.
+                IntroTitle: Lesen wir Ihre Rechnungen
+                Title: Rechnungs-Upload
               shopping:
                 product:
                   ProductCreation:

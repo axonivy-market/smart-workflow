@@ -6,12 +6,17 @@ import java.util.List;
 import java.util.Map;
 
 import org.primefaces.PrimeFaces;
+import org.primefaces.event.FilesUploadEvent;
+import org.primefaces.model.file.UploadedFile;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.message.AnswerBlockReason;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import jakarta.faces.view.ViewScoped;
@@ -23,8 +28,6 @@ public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final String CHAT_SIGNATURE = "askChatbotAgent(String,List<String>,String)";
-
-  static final int MAX_MESSAGE_LENGTH = 2000;
 
   interface Param {
     String QUERY = "query";
@@ -41,16 +44,14 @@ public class ChatbotBean implements Serializable {
   interface Message {
     String ANSWER_FAILED = "Chatbot failed to answer the question.";
     String EMPTY_ANSWER = "Chatbot received an empty answer from the AI.";
-  }
-
-  interface Pattern {
     String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
-    String CMS = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/%s";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
   private String userMessage;
   private SmartWorkflowErrorMessage error;
+
+  private final ChatbotAttachments attachments = new ChatbotAttachments();
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -69,7 +70,7 @@ public class ChatbotBean implements Serializable {
   }
 
   public int getMaxMessageLength() {
-    return MAX_MESSAGE_LENGTH;
+    return ChatbotConstant.MAX_MESSAGE_LENGTH;
   }
 
   public void sendMessage() {
@@ -82,6 +83,25 @@ public class ChatbotBean implements Serializable {
     chatHistory.add(SmartWorkflowMessage.user(question));
     userMessage = "";
     reportAccepted(true);
+  }
+
+  public List<ChatbotFile> getAttachments() {
+    return attachments.getFiles();
+  }
+
+  public List<String> getUploadNotices() {
+    return attachments.getNotices();
+  }
+
+  public void uploadFiles(FilesUploadEvent event) {
+    attachments.clearNotices();
+    for (UploadedFile file : event.getFiles().getFiles()) {
+      attachments.add(file.getFileName(), file.getSize(), file::getContent);
+    }
+  }
+
+  public void removeFile(String id) {
+    attachments.deleteFile(id);
   }
 
   protected void reportAccepted(boolean accepted) {
@@ -120,7 +140,7 @@ public class ChatbotBean implements Serializable {
       handleResults(result);
     } catch (Exception e) {
       Ivy.log().error(Message.ANSWER_FAILED, e);
-      error = new SmartWorkflowErrorMessage(cmsText("ErrorMessage"));
+      error = new SmartWorkflowErrorMessage(ChatbotError.ANSWER_FAILED.getMessage());
     }
   }
 
@@ -131,25 +151,21 @@ public class ChatbotBean implements Serializable {
   }
 
   private void handleResults(Map<String, Object> result) {
-    if (result.get(Variable.BLOCK_REASON) instanceof AnswerBlockReason reason) {
-      Ivy.log().warn(String.format(Pattern.ANSWER_BLOCKED, reason));
-      boolean questionRejected = reason == AnswerBlockReason.INPUT_GUARDRAIL;
+    if (result.get(Variable.BLOCK_REASON) instanceof ChatbotError reason) {
+      Ivy.log().warn(String.format(Message.ANSWER_BLOCKED, reason));
+      boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
       if (questionRejected) {
         userMessage = chatHistory.removeLast().getContent();
       }
-      error = new SmartWorkflowErrorMessage(cmsText(reason.getCmsKey()), !questionRejected);
+      error = new SmartWorkflowErrorMessage(reason.getMessage(), !questionRejected);
       return;
     }
     String answer = (String) result.get(Variable.ANSWER);
     if (answer == null || answer.isBlank()) {
       Ivy.log().warn(Message.EMPTY_ANSWER);
-      error = new SmartWorkflowErrorMessage(cmsText("EmptyAnswerMessage"));
+      error = new SmartWorkflowErrorMessage(ChatbotError.EMPTY_ANSWER.getMessage());
       return;
     }
     chatHistory.add(SmartWorkflowMessage.ai(answer));
-  }
-
-  private static String cmsText(String key) {
-    return Ivy.cms().co(String.format(Pattern.CMS, key));
   }
 }
