@@ -290,6 +290,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     try (var file = new RandomAccessFile(large, "rw")) {
       file.setLength(6L * 1024 * 1024);
     }
+    File scan = Files.copy(large.toPath(), temp.resolve("scan.pdf")).toFile();
     openChatbot();
 
     chatbot.upload(large, INVOICE_PDF);
@@ -297,9 +298,9 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"));
     chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("large.pdf"), text("5 MB"));
 
-    chatbot.upload(large);
+    chatbot.upload(scan);
 
-    chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("large.pdf"));
+    chatbot.uploadNotices().shouldHave(texts("scan.pdf"));
     chatbot.attachments().shouldHave(size(1));
   }
 
@@ -416,11 +417,16 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   @Test
   void dragLeavingTheChat_hidesTheDropTarget() {
     openChatbot();
-    ChatbotPage.drag($(".chatbot-thread"), "dragenter", DRAGGED_PDF);
-    chatbot.dropTarget().shouldBe(visible);
-
+    var thread = $(".chatbot-thread");
+    ChatbotPage.drag(thread, "dragenter", DRAGGED_PDF);
+    ChatbotPage.drag(chatbot.dropTarget(), "dragenter", DRAGGED_PDF);
+    ChatbotPage.drag(thread, "dragleave", DRAGGED_PDF);
+    $(".chatbot").shouldHave(cssClass("chatbot-dragging"));
     ChatbotPage.drag(chatbot.dropTarget(), "dragleave", DRAGGED_PDF);
+    chatbot.dropTarget().shouldNotBe(visible);
 
+    ChatbotPage.drag(thread, "dragenter", DRAGGED_PDF);
+    ChatbotPage.drag(thread, "dragleave", DRAGGED_PDF);
     chatbot.dropTarget().shouldNotBe(visible);
     chatbot.attachments().shouldHave(size(0));
   }
