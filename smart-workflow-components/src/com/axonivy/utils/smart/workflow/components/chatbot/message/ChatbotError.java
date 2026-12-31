@@ -13,8 +13,7 @@ public enum ChatbotError {
   UPLOAD_REJECTED("/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadRejectedMessage"),
   UPLOAD_CONTENT_MISMATCH("/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadContentMismatchMessage"),
   EXTRACT_FAILED("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractErrorMessage"),
-  EXTRACT_GUARDRAIL("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractGuardrailMessage"),
-  EXTRACT_SETUP("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractSetupErrorMessage");
+  EXTRACT_GUARDRAIL("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractGuardrailMessage");
 
   private final String cmsPath;
 
@@ -26,16 +25,11 @@ public enum ChatbotError {
     return Ivy.cms().co(cmsPath, List.of(params));
   }
 
-  public void log(String... details) {
-    Ivy.log().warn(toLogText(details));
+  public void log() {
+    Ivy.log().warn("Chatbot error " + name());
   }
 
-  public void log(Throwable cause, String... details) {
-    Ivy.log().error(toLogText(details), cause);
-  }
-
-  private String toLogText(String... details) {
-    String error = "Chatbot error " + name();
-    return details.length == 0 ? error : error + ": " + String.join(", ", details);
+  public void log(Throwable cause) {
+    Ivy.log().error("Chatbot error " + name(), cause);
   }
 }

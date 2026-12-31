@@ -35,7 +35,6 @@ public final class DocumentExtractor {
             Param.INSTRUCTIONS, instructions == null ? "" : instructions),
         Variable.RESULT,
         targetType,
-        ChatbotError.EXTRACT_FAILED,
-        document.getName());
+        ChatbotError.EXTRACT_FAILED);
   }
 }
