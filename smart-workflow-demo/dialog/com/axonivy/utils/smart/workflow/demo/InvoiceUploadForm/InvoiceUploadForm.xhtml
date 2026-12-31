@@ -163,7 +163,7 @@
           </f:facet>
           <div class="flex flex-column gap-3">
             <ui:fragment rendered="#{not empty data.selectedItemDetails.summary}">
-              <p class="m-0 text-color line-height-3"><h:outputText value="#{data.selectedItemDetails.summary}" /></p>
+              <h:outputText value="#{data.selectedItemDetails.summary}" styleClass="text-color line-height-3" />
             </ui:fragment>
             <ui:fragment rendered="#{not empty data.selectedItemDetails.duration}">
               <div class="flex align-items-center gap-2 py-2 px-3 border-round surface-ground">
