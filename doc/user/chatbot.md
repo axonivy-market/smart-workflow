@@ -87,7 +87,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 ### What the user does
 
-1. The user selects the paperclip button and chooses one or several files, or drags them from the computer onto the chat. While files are dragged over it, the chat shows where to drop them and which files it takes. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
+1. The user selects the paperclip button and chooses one or several files, or drags them from the computer onto the chat. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
 2. The user decides what the AI reads:
    - **Read** next to a file sends that one file.
    - **Read all** sends all listed files, when there are at least two. Each file is read on its own and gives one object.
