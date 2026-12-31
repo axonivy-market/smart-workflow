@@ -4,7 +4,7 @@
   <!-- shown over the chat by chatbot.js -->
   <h:panelGroup id="file-details" layout="block"
     styleClass="chatbot-file-details absolute top-0 right-0 bottom-0 left-0 z-1 flex-column"
-    pt:role="dialog" pt:aria-modal="true" pt:aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileDetailsTitle')}">
+    pt:role="dialog" pt:aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileDetailsTitle')}">
     <ui:fragment rendered="#{not empty chat.openFile}">
       <ui:param name="openFile" value="#{chat.openFile}" />
       <div class="chatbot-header flex align-items-center gap-2 border-bottom-1 surface-border">
