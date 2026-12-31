@@ -1,18 +1,5 @@
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
-  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
-  xmlns:c="jakarta.tags.core">
-  <!-- filled by chatbot.js: requests for files that failed -->
-  <div class="chatbot-client-notices flex flex-column gap-1 mb-2"></div>
-  <ui:fragment rendered="#{uploadEnabled}">
-    <!-- failed request notice -->
-    <template class="chatbot-upload-failed">
-      <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
-        <i class="ti ti-alert-triangle flex-none text-lg text-orange-500" aria-hidden="true" />
-        <span class="flex-1 min-w-0 line-height-3">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadFailedMessage')}</span>
-      </div>
-    </template>
-  </ui:fragment>
-
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets">
   <!-- the attachments: uploaded files that wait to be sent; always rendered, so every request can update it -->
   <h:panelGroup id="attachments" layout="block" styleClass="chatbot-attachments flex flex-column gap-1 mb-2">
     <ui:fragment rendered="#{uploadEnabled}">
@@ -32,29 +19,17 @@
           <span class="flex-1 min-w-0 line-height-3"><h:outputText value="#{notice}" /></span>
         </div>
       </ui:repeat>
-      <!-- attached files -->
-      <ui:param name="attachmentCount" value="#{chat.attachments.size()}" />
-      <c:set var="collapsible" value="#{attachmentCount ge 3}" />
-      <div class="chatbot-attachment-list #{collapsible ? 'chatbot-attachment-list-collapsible max-h-15rem overflow-y-auto' : ''} flex flex-column gap-1">
-        <ui:fragment rendered="#{attachmentCount ge 2}">
-          <!-- toggle and read all -->
-          <div class="sticky top-0 z-1 surface-card flex align-items-center gap-2 pb-1">
-            <ui:fragment rendered="#{collapsible}">
-              <button type="button" class="chatbot-attachment-toggle chatbot-text-button chatbot-icon-button min-w-0 align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
-                aria-expanded="false" onclick="AiChatbot.toggleAttachments(this);">
-                <span class="white-space-nowrap overflow-hidden text-overflow-ellipsis">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/AttachedFiles', [attachmentCount])}</span>
-                <i class="ti ti-chevron-down chatbot-attachment-chevron flex-none" aria-hidden="true" />
-              </button>
-            </ui:fragment>
-            <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button flex-none align-items-center gap-1 ml-auto py-1 px-2 border-round text-primary font-semibold"
-              title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
-              onclick="AiChatbot.sendAllFiles('#{chatId}');">
-              <i class="ti ti-files" aria-hidden="true" />
-              #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{attachmentCount})
-            </button>
-          </div>
-        </ui:fragment>
-        <!-- one row per file -->
+      <!-- read all -->
+      <ui:fragment rendered="#{chat.attachments.size() ge 2}">
+        <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button align-self-end align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
+          title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
+          onclick="AiChatbot.sendAllFiles('#{chatId}');">
+          <i class="ti ti-files" aria-hidden="true" />
+          #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{chat.attachments.size()})
+        </button>
+      </ui:fragment>
+      <!-- one row per file -->
+      <div class="flex flex-column gap-1 max-h-9rem overflow-y-auto">
         <ui:repeat value="#{chat.attachments}" var="attachment">
           <div class="chatbot-attachment flex align-items-center gap-2 py-1 pr-1 pl-2 border-1 surface-border border-round surface-card">
             <i class="#{fileDisplayBean.icon(attachment.name)} flex-none text-xl text-primary" aria-hidden="true" />

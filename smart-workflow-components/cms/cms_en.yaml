@@ -22,7 +22,6 @@ Dialogs:
               OutputGuardrailMessage: The answer didn't pass a safety check, so it isn't shown. Try asking in a different way.
               CircuitBreakerMessage: The AI assistant is switched off right now. Please try again later or contact your administrator.
               EmptyAnswerMessage: The AI didn't return an answer. Your question is kept, so you can try again.
-              AttachedFiles: '{0} files attached'
               AttachFiles: Attach files
               ReadFile: Read
               ReadFileTitle: Let the AI read this file
@@ -31,10 +30,8 @@ Dialogs:
               RemoveFile: Remove file
               ExtractErrorMessage: The AI couldn't read {0}. To try again, attach the file again.
               ExtractGuardrailMessage: The file {0} didn't pass a safety check, so its data isn't used.
-              ExtractSetupErrorMessage: The file {0} can't be used, because the chat isn't set up correctly. Please contact your administrator.
               UploadRejectedMessage: The file {0} wasn't attached. You can attach up to {1} files of type {2}, each up to {3} MB and {4} MB in total.
               NoFilesAttachedMessage: No files were attached.
-              UploadFailedMessage: The request to the server failed. Please try again.
               DropTitle: Drop files to attach
               DropHint: '{0} · up to {1} MB each'
               DropBusy: The chat is busy. Drop the files again when it's ready.

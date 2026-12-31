@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
@@ -20,14 +20,12 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBat
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.ValueExpressionUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
-import jakarta.el.ELException;
 import jakarta.el.MethodExpression;
 import jakarta.el.ValueExpression;
 import jakarta.faces.context.FacesContext;
@@ -52,7 +50,6 @@ public class ChatbotBean implements Serializable {
     String EXTRACTED = "extracted";
     String BLOCKED_QUESTION = "blockedQuestion";
     String NEXT_FILE_PENDING = "nextFilePending";
-    String READING_FINISHED = "readingFinished";
   }
 
   interface Variable {
@@ -130,9 +127,7 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    Optional<ChatbotFile> file = attachments.removeFromList(id);
-    file.ifPresent(this::postFile);
-    reportAccepted(file.isPresent());
+    startReading(attachments.removeFromList(id).stream().toList());
   }
 
   public void sendAllFiles() {
@@ -140,7 +135,10 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    List<ChatbotFile> files = attachments.removeAllFromList();
+    startReading(attachments.removeAllFromList());
+  }
+
+  private void startReading(List<ChatbotFile> files) {
     if (files.isEmpty()) {
       reportAccepted(false);
       return;
@@ -182,18 +180,9 @@ public class ChatbotBean implements Serializable {
 
   public void answer(List<String> tools, String customSystemPrompt, ValueExpression extractTo, String extractInstructions,
       MethodExpression extractListener) {
-    var extraction = new Extraction(extractTo, extractInstructions, extractListener);
     if (isReadingFiles()) {
-      readNextFile(extraction);
-      return;
-    }
-    if (!isAnswerPending()) {
-      return;
-    }
-    SmartWorkflowMessage latest = chatHistory.getLast();
-    if (latest.hasFile()) {
-      extract(latest.getFile(), extraction);
-    } else {
+      readNextFile(extractTo, extractInstructions, extractListener);
+    } else if (isAnswerPending()) {
       chat(tools, customSystemPrompt);
     }
   }
@@ -244,67 +233,30 @@ public class ChatbotBean implements Serializable {
     chatHistory.add(message);
   }
 
-  private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
-    error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
+  private void showError(ChatbotError reason, boolean retryAllowed) {
+    error = new SmartWorkflowErrorMessage(reason.getMessage(), retryAllowed);
   }
 
-  private record Extraction(ValueExpression to, String instructions, MethodExpression listener) {}
-
-  private void extract(ChatbotFile document, Extraction extraction) {
-    switch (read(document, extraction)) {
-      case AgentResult.Failed failed -> failExtraction(document, failed.error());
-      case AgentResult.Answered _ -> completeExtraction(document);
-    }
-  }
-
-  private AgentResult read(ChatbotFile document, Extraction extraction) {
-    Class<?> targetType;
+  private AgentResult read(ChatbotFile document, ValueExpression extractTo, String instructions,
+      MethodExpression listener) {
     try {
-      targetType = ValueExpressionUtils.findWritableType(elContext(), extraction.to());
-    } catch (ELException e) {
-      return failSetup(e, document, extraction);
-    }
-    return switch (DocumentExtractor.performExtract(document, targetType, extraction.instructions())) {
-      case AgentResult.Failed failed -> failed;
-      case AgentResult.Answered answered -> setExtractedObject(answered, document, extraction);
-    };
-  }
-
-  private AgentResult setExtractedObject(AgentResult.Answered answered, ChatbotFile document, Extraction extraction) {
-    try {
-      extraction.to().setValue(elContext(), answered.value());
-      notifyListener(extraction.listener());
+      Class<?> targetType = Objects.requireNonNull(extractTo.getType(elContext()), "extractTo has no setter");
+      AgentResult result = DocumentExtractor.performExtract(document, targetType, instructions);
+      if (result instanceof AgentResult.Answered answered) {
+        extractTo.setValue(elContext(), answered.value());
+        notifyListener(listener);
+      }
+      return result;
     } catch (Exception e) {
-      return failSetup(e, document, extraction);
+      ChatbotError.EXTRACT_FAILED.log(e);
+      return new AgentResult.Failed(ChatbotError.EXTRACT_FAILED);
     }
-    reportToClient(ClientParam.EXTRACTED, true);
-    return answered;
-  }
-
-  private static AgentResult failSetup(Exception cause, ChatbotFile document, Extraction extraction) {
-    MethodExpression listener = extraction.listener();
-    ChatbotError.EXTRACT_SETUP.log(cause, document.getName(), "extractTo " + extraction.to().getExpressionString(),
-        "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
-    return new AgentResult.Failed(ChatbotError.EXTRACT_SETUP);
   }
 
   private void notifyListener(MethodExpression listener) {
     if (listener != null) {
       listener.invoke(elContext(), new Object[0]);
     }
-  }
-
-  private void failExtraction(ChatbotFile document, ChatbotError reason) {
-    document.release();
-    showError(reason, false, document.getName());
-  }
-
-  private void completeExtraction(ChatbotFile document) {
-    storeInCase(document);
-    document.release();
-    var singleFileBatch = new ChatbotFileBatch(List.of(document));
-    singleFileBatch.markRead();
-    chatHistory.add(SmartWorkflowMessage.aiFileReport(singleFileBatch));
   }
 
   private void storeInCase(ChatbotFile document) {
@@ -315,9 +267,9 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void readNextFile(Extraction extraction) {
+  private void readNextFile(ValueExpression extractTo, String instructions, MethodExpression listener) {
     batch.currentFile().ifPresent(file -> {
-      switch (read(file, extraction)) {
+      switch (read(file, extractTo, instructions, listener)) {
         case AgentResult.Failed failed -> batch.markFailed(failed.error().getMessage(file.getName()));
         case AgentResult.Answered _ -> completeReading(file);
       }
@@ -326,21 +278,13 @@ public class ChatbotBean implements Serializable {
     if (batch.isInProgress()) {
       reportToClient(ClientParam.NEXT_FILE_PENDING, true);
     } else {
-      finishReading();
+      post(SmartWorkflowMessage.aiFileReport(batch));
     }
   }
 
   private void completeReading(ChatbotFile file) {
     storeInCase(file);
     batch.markRead();
-  }
-
-  private void finishReading() {
-    post(SmartWorkflowMessage.aiFileReport(batch));
-    reportToClient(ClientParam.READING_FINISHED, true);
-  }
-
-  private void postFile(ChatbotFile file) {
-    post(SmartWorkflowMessage.userFile(file));
+    reportToClient(ClientParam.EXTRACTED, true);
   }
 }

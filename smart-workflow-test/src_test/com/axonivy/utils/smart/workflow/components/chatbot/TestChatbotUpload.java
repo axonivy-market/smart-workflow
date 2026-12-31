@@ -22,8 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
@@ -230,7 +230,7 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
     var message = bean.getChatHistory().getLast();
     assertThat(message.isUser()).isTrue();
-    assertThat(message.getFile().getName()).isEqualTo("invoice.pdf");
+    assertThat(message.getBatch().names()).containsExactly("invoice.pdf");
   }
 
   @Test
@@ -257,7 +257,7 @@ class TestChatbotUpload {
   @Test
   void answer_extractsFile_fillsForm_callsListener_reportsReadFile() {
     var ai = ChatbotChat.answering(invoiceJson("INV-101"));
-    send("invoice.pdf", PDF);
+    ChatbotFile file = send("invoice.pdf", PDF);
 
     extract();
 
@@ -274,11 +274,9 @@ class TestChatbotUpload {
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getRole, SmartWorkflowMessage::getContent)
         .containsExactly(
-            tuple(MessageRole.USER, "[uploaded document: invoice.pdf]"),
+            tuple(MessageRole.USER, "[uploaded documents: invoice.pdf]"),
             tuple(MessageRole.AI, "Processed 1 file(s)\n• invoice.pdf"));
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent())
-        .as("the upload is released after the extraction")
-        .isNull();
+    assertThat(file.getContent()).as("the upload is released after the extraction").isNull();
 
     var report = bean.getChatHistory().getLast();
     assertThat(report.isFileReport()).isTrue();
@@ -350,56 +348,39 @@ class TestChatbotUpload {
 
   @ParameterizedTest
   @MethodSource("extractionFailures")
-  void answer_extractionFails_dropsFile_doesNotCallListener(String variable, String value, Runnable ai, String message,
+  void answer_extractionFails_dropsFile_doesNotCallListener(String variable, String value, Runnable ai, String reason,
       AppFixture fixture) {
     fixture.var(variable, value);
     ai.run();
-    send("invoice.pdf", PDF);
+    ChatbotFile file = send("invoice.pdf", PDF);
 
     extract();
 
-    assertFileDropped();
-    assertThat(bean.getError().getContent()).contains(message);
+    assertFileDropped(file, reason);
     assertThat(listener.invoices).isEmpty();
     assertThat(bean.getUserMessage()).as("only a question goes back into the message box").isNull();
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"missing", "readOnlyInvoice"})
-  void answer_propertyCannotBeSet_isNotBlamedOnTheAi(String property) {
-    var ai = ChatbotChat.answering(invoiceJson("unused"));
-    send("invoice.pdf", PDF);
+  @CsvSource({"missing, 0", "readOnlyInvoice, 0", "invoice, 1"})
+  void answer_propertyOrListenerFails_dropsFile(String property, int aiRequests) {
+    var ai = ChatbotChat.answering(invoiceJson("INV-107"));
+    listener.failure = new IllegalStateException("the host dialog failed");
+    ChatbotFile file = send("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression(property), null, listener);
 
-    assertFileDropped();
-    assertThat(ai.requests()).isEmpty();
-    assertThat(listener.invoices).isEmpty();
-    assertThat(bean.getError().getContent())
-        .contains("invoice.pdf")
-        .contains("isn't set up correctly")
-        .doesNotContain("AI");
+    assertFileDropped(file, "couldn't read invoice.pdf");
+    assertThat(ai.requests()).hasSize(aiRequests);
   }
 
-  @Test
-  void answer_listenerFails_isNotBlamedOnTheAi() {
-    ChatbotChat.answering(invoiceJson("INV-107"));
-    listener.failure = new IllegalStateException("the host dialog failed");
-    send("invoice.pdf", PDF);
-
-    extract();
-
-    assertFileDropped();
-    assertThat(bean.getError().getContent())
-        .contains("invoice.pdf can't be used")
-        .doesNotContain("AI");
-  }
-
-  private void assertFileDropped() {
-    assertThat(bean.getError().isRetryAllowed()).isFalse();
+  private void assertFileDropped(ChatbotFile file, String reason) {
     assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
-    assertThat(bean.getChatHistory()).as("the chat does not say that the file was read").hasSize(1);
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isNull();
+    assertThat(bean.getError()).as("the report tells about the failure").isNull();
+    var report = bean.getChatHistory().getLast().getBatch();
+    assertThat(report.getReadFiles()).isEmpty();
+    assertThat(report.getFailedFiles()).singleElement().extracting(BatchFile::getReason).asString().contains(reason);
+    assertThat(file.getContent()).isNull();
   }
 
   /* read all */
@@ -420,7 +401,6 @@ class TestChatbotUpload {
     assertThat(extractWhileNextFileIsPending()).as("one answer per file").isEqualTo(3);
 
     assertThat(ai.requests()).hasSize(3);
-    assertThat(clientParams).containsEntry(ClientParam.READING_FINISHED, true);
     assertThat(bean.getError()).isNull();
     assertThat(statuses(files)).containsExactly(FileStatus.READ, FileStatus.READ, FileStatus.READ);
     assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-2", "INV-3");
@@ -457,32 +437,18 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendAllFiles_whileReading_isRejected() {
+  void sendFiles_whileReading_isRejected() {
     ChatbotChat.answering(invoiceJson("INV-1"));
     upload(file("first.pdf", PDF), file("second.png", PNG));
     bean.sendAllFiles();
     upload(file("third.jpg", JPEG));
 
     bean.sendAllFiles();
+    bean.sendFile(attachment("third.jpg").getId());
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("third.jpg");
     assertThat(bean.getChatHistory()).hasSize(1);
-  }
-
-  @Test
-  void sendFile_extractsOnlyThatFile() {
-    var ai = ChatbotChat.answering(invoiceJson("INV-1"));
-    upload(file("first.pdf", PDF), file("second.png", PNG));
-
-    bean.sendFile(attachment("second.png").getId());
-    assertThat(extractWhileNextFileIsPending()).isEqualTo(1);
-
-    assertThat(ai.requests()).hasSize(1);
-    assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
-        .extracting(BatchFile::getName)
-        .containsExactly("second.png");
-    assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("first.pdf");
   }
 
   /* chat and files */
@@ -501,9 +467,11 @@ class TestChatbotUpload {
     assertThat(listener.invoices).hasSize(1);
   }
 
-  private void send(String fileName, byte[] content) {
+  private ChatbotFile send(String fileName, byte[] content) {
     upload(file(fileName, content));
-    bean.sendFile(attachment(fileName).getId());
+    ChatbotFile file = attachment(fileName);
+    bean.sendFile(file.getId());
+    return file;
   }
 
   private void upload(UploadedFile... files) {
