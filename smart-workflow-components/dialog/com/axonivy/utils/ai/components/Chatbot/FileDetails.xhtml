@@ -25,7 +25,7 @@
           <p:commandButton id="download-file"
             icon="ti ti-download" value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/DownloadFile')}"
             styleClass="chatbot-file-download ui-button-outlined flex-none"
-            process="@this" global="false">
+            ajax="false" immediate="true">
             <p:fileDownload value="#{chat.downloadOpenFile()}" />
           </p:commandButton>
         </div>

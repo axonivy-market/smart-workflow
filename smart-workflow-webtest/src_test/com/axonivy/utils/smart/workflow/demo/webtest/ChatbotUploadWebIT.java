@@ -15,12 +15,15 @@ import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
+import static com.codeborne.selenide.DownloadOptions.using;
+import static com.codeborne.selenide.FileDownloadMode.FOLDER;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.Selenide.sleep;
 import static com.codeborne.selenide.SetValueOptions.withDate;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -133,7 +136,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void fileDetails_showTheExtractedData_untilClosed() {
+  void fileDetails_showTheExtractedData_andDownloadTheFile_untilClosed() throws IOException {
     mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
     openChatbot();
     chatbot.upload(INVOICE_PDF);
@@ -145,7 +148,8 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.fileDetails().shouldBe(visible)
         .shouldHave(text("File details"), text("InvoicePdf.pdf"), text("Extracted Data"), text("INV-101"));
-    $("[id$=':download-file']").shouldBe(visible);
+    File download = $("[id$=':download-file']").download(using(FOLDER));
+    assertArrayEquals(Files.readAllBytes(INVOICE_PDF.toPath()), Files.readAllBytes(download.toPath()));
 
     chatbot.closeFile();
     chatbot.fileDetails().shouldNotBe(visible);
