@@ -288,6 +288,7 @@ var AiChatbot = (function() {
   var fileOpeners = {};
 
   function openFile(chat, fileId, card) {
+    if (isBusy(chat)) { return; }
     fileOpeners[chat.root.id] = card;
     runCommand(chat, 'openFile', [{ name: 'fileId', value: fileId }]);
   }
