@@ -389,11 +389,16 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   @Test
   void dragLeavingTheChat_hidesTheDropTarget() {
     openChatbot();
-    ChatbotPage.drag($(".chatbot-thread"), "dragenter", DRAGGED_PDF);
-    chatbot.dropTarget().shouldBe(visible);
-
+    var thread = $(".chatbot-thread");
+    ChatbotPage.drag(thread, "dragenter", DRAGGED_PDF);
+    ChatbotPage.drag(chatbot.dropTarget(), "dragenter", DRAGGED_PDF);
+    ChatbotPage.drag(thread, "dragleave", DRAGGED_PDF);
+    $(".chatbot").shouldHave(cssClass("chatbot-dragging"));
     ChatbotPage.drag(chatbot.dropTarget(), "dragleave", DRAGGED_PDF);
+    chatbot.dropTarget().shouldNotBe(visible);
 
+    ChatbotPage.drag(thread, "dragenter", DRAGGED_PDF);
+    ChatbotPage.drag(thread, "dragleave", DRAGGED_PDF);
     chatbot.dropTarget().shouldNotBe(visible);
     chatbot.attachments().shouldHave(size(0));
   }

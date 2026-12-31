@@ -8,23 +8,22 @@ var AiChatbotFileDrop = (function() {
     chat.root.setAttribute('data-file-drop-enabled', 'true');
     var clientId = chat.root.id;
 
-    // entering any part shows the drop target, which then gets every further event of the drag
+    // a drag enters the next element before it leaves the last one
+    var lastEntered;
     chat.root.addEventListener('dragenter', function(event) {
       if (!isFileDrag(event)) { return; }
       event.preventDefault();
+      lastEntered = event.target;
       showDropTarget(clientId, true);
     });
-    dropTarget.addEventListener('dragenter', function(event) {
-      if (isFileDrag(event)) { event.preventDefault(); }
+    chat.root.addEventListener('dragleave', function(event) {
+      if (isFileDrag(event) && event.target === lastEntered) { showDropTarget(clientId, false); }
     });
     dropTarget.addEventListener('dragover', function(event) {
       if (!isFileDrag(event)) { return; }
       event.preventDefault();
       var currentChat = chatbot.findParts(clientId);
       event.dataTransfer.dropEffect = currentChat && !chatbot.isBusy(currentChat) ? 'copy' : 'none';
-    });
-    dropTarget.addEventListener('dragleave', function(event) {
-      if (isFileDrag(event)) { showDropTarget(clientId, false); }
     });
     dropTarget.addEventListener('drop', function(event) {
       if (!isFileDrag(event)) { return; }
