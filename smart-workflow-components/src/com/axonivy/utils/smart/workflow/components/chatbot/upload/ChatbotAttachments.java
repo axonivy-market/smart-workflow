@@ -69,11 +69,9 @@ public final class ChatbotAttachments implements Serializable {
     return found;
   }
 
-  public List<ChatbotFile> removeAllFromList() {
-    List<ChatbotFile> removed = List.copyOf(files);
+  public void removeAllFromList() {
     files.clear();
     clearNotices();
-    return removed;
   }
 
   private static String rejectedNotice(String fileName) {
