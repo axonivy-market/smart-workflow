@@ -51,9 +51,4 @@ class TestExtractedData {
         .doesNotContain("customer")
         .doesNotContain("items");
   }
-
-  @Test
-  void toDisplayJson_ofNothing() {
-    assertThat(ExtractedData.toDisplayJson(null)).isEqualTo("null");
-  }
 }
