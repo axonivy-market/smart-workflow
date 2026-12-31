@@ -103,17 +103,14 @@
           accept="#{fileDisplayBean.acceptedTypes()}" listener="#{cc.attrs.managedBean.uploadFiles}"
           update="attachments" global="false"
           onstart="AiChatbot.uploadStarted('#{cc.clientId}');"
-          onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
           oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
       </div>
 
       <p:remoteCommand name="#{cc.id}_sendFile"
         action="#{cc.attrs.managedBean.sendFile(param.fileId)}" process="@this" update="thread attachments" global="false"
-        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
         oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
       <p:remoteCommand name="#{cc.id}_removeFile"
-        action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
-        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />
+        action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false" />
       <p:remoteCommand name="#{cc.id}_showExtracted" rendered="#{not empty cc.attrs.extractUpdate}"
         process="@this" update="#{cc.attrs.extractUpdate}" global="false" />
     </ui:fragment>
