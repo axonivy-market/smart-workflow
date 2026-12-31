@@ -310,13 +310,10 @@ var AiChatbot = (function() {
   function enableFileDetails(chat) {
     if (chat.root.hasAttribute('data-file-details-enabled')) { return; }
     chat.root.setAttribute('data-file-details-enabled', 'true');
-    var clientId = chat.root.id;
     chat.root.addEventListener('keydown', function(event) {
-      if (event.key !== 'Escape') { return; }
-      var current = findParts(clientId);
-      if (current?.root.classList.contains('chatbot-file-open')) {
+      if (event.key === 'Escape' && chat.root.classList.contains('chatbot-file-open')) {
         event.preventDefault();
-        closeFile(current);
+        closeFile(chat);
       }
     });
   }
