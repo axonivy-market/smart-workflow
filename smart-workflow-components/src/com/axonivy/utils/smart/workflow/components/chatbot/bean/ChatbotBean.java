@@ -38,6 +38,7 @@ public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
 
   private static final String CHAT_SIGNATURE = "askChatbotAgent(String,List<String>,String)";
+  private static final String DROP_HINT_URI = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/DropHint";
 
   interface Param {
     String QUERY = "query";
@@ -54,10 +55,6 @@ public class ChatbotBean implements Serializable {
 
   interface Variable {
     String ANSWER = "answer";
-  }
-
-  interface MessageUri {
-    String DROP_HINT = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/DropHint";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -107,7 +104,7 @@ public class ChatbotBean implements Serializable {
   }
 
   public String getDropHint() {
-    return Ivy.cms().co(MessageUri.DROP_HINT,
+    return Ivy.cms().co(DROP_HINT_URI,
         List.of(ChatbotUtils.displaySupportedFileTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
   }
 
