@@ -7,21 +7,21 @@
       <ui:repeat value="#{uploadMessages}" var="message">
         <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
           <i class="ti ti-alert-triangle flex-none text-lg text-orange-500" aria-hidden="true" />
-          <span class="flex-1 min-w-0 line-height-3"><h:outputText
-            value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/NoFilesAttachedMessage')} #{message.detail}" /></span>
+          <h:outputText value="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/NoFilesAttachedMessage')} #{message.detail}"
+            styleClass="flex-1 min-w-0 line-height-3" />
         </div>
       </ui:repeat>
       <ui:repeat value="#{chat.uploadNotices}" var="notice" rendered="#{empty uploadMessages}">
         <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
           <i class="ti ti-alert-triangle flex-none text-lg text-orange-500" aria-hidden="true" />
-          <span class="flex-1 min-w-0 line-height-3"><h:outputText value="#{notice}" /></span>
+          <h:outputText value="#{notice}" styleClass="flex-1 min-w-0 line-height-3" />
         </div>
       </ui:repeat>
       <ui:repeat value="#{chat.attachments}" var="attachment">
         <div class="chatbot-attachment flex align-items-center gap-2 py-1 pr-1 pl-2 border-1 surface-border border-round surface-card">
           <i class="#{fileDisplayBean.icon(attachment.name)} flex-none text-xl text-primary" aria-hidden="true" />
-          <span class="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis"
-            title="#{attachment.name}"><h:outputText value="#{attachment.name}" /></span>
+          <h:outputText value="#{attachment.name}" title="#{attachment.name}"
+            styleClass="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis" />
           <span class="text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.typeLabel(attachment.name)} · #{fileDisplayBean.displaySize(attachment.size)}</span>
           <button type="button" class="chatbot-send-file chatbot-text-button chatbot-icon-button flex-none align-items-center py-1 px-2 border-round text-primary font-semibold"
             title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFileTitle')}"
