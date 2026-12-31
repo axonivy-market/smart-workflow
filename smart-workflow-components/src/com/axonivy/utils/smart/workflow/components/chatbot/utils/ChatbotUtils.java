@@ -3,6 +3,7 @@ import java.util.List;
 import java.util.Locale;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
+import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -26,5 +27,9 @@ public final class ChatbotUtils {
         .map(message -> new Turn(message.getRole().name().toLowerCase(Locale.ROOT), message.getContent()))
         .toList();
     return JSON.writeValueAsString(new AgentQuery(turns, chatHistory.get(latest).getContent()));
+  }
+
+  public static String displaySupportedFileTypes() {
+    return String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
   }
 }

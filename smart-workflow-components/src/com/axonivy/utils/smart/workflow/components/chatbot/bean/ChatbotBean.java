@@ -108,7 +108,7 @@ public class ChatbotBean implements Serializable {
 
   public String getDropHint() {
     return Ivy.cms().co(MessageUri.DROP_HINT,
-        List.of(ChatbotAttachments.supportedTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
+        List.of(ChatbotUtils.displaySupportedFileTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
   }
 
   public void uploadFiles(FilesUploadEvent event) {
