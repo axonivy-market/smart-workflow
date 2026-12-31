@@ -12,6 +12,7 @@ import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
 import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractedData;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
@@ -19,9 +20,8 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachm
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.BatchFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
@@ -111,7 +111,7 @@ public class ChatbotBean implements Serializable {
 
   public String getDropHint() {
     return Ivy.cms().co(MessageUri.DROP_HINT,
-        List.of(ChatbotAttachments.supportedTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
+        List.of(ChatbotUtils.displaySupportedFileTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
   }
 
   public void uploadFiles(FilesUploadEvent event) {
@@ -138,7 +138,8 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    startReading(attachments.removeAllFromList());
+    startReading(attachments.getFiles());
+    attachments.removeAllFromList();
   }
 
   private void startReading(List<ChatbotFile> files) {
@@ -212,7 +213,7 @@ public class ChatbotBean implements Serializable {
     // Callable processes only accept Ivy's own List type for List parameters.
     List<String> toolNames = ch.ivyteam.ivy.scripting.objects.List.create(
         String.class, tools == null ? List.of() : tools);
-    AgentResult result = AgentCall.ask(
+    AgentResult result = SubProcessCaller.callAgent(
         CHAT_SIGNATURE,
         Map.of(
             Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),

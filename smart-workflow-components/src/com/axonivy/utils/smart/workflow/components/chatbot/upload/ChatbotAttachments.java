@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import org.apache.commons.io.FilenameUtils;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector;
 import com.axonivy.utils.smart.workflow.extraction.FileTypeDetector.FILE_TYPES;
@@ -68,20 +69,14 @@ public final class ChatbotAttachments implements Serializable {
     return found;
   }
 
-  public List<ChatbotFile> removeAllFromList() {
-    List<ChatbotFile> removed = List.copyOf(files);
+  public void removeAllFromList() {
     files.clear();
     clearNotices();
-    return removed;
-  }
-
-  public static String supportedTypes() {
-    return String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
   }
 
   private static String rejectedNotice(String fileName) {
-    return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes(),
-        ChatbotConstant.MAX_FILE_SIZE_MB, ChatbotConstant.MAX_TOTAL_SIZE_MB);
+    return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES,
+        ChatbotUtils.displaySupportedFileTypes(), ChatbotConstant.MAX_FILE_SIZE_MB, ChatbotConstant.MAX_TOTAL_SIZE_MB);
   }
 
   private static boolean isContentMatchingExtension(String extension, byte[] content) {

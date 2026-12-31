@@ -1,6 +1,4 @@
-package com.axonivy.utils.smart.workflow.components.chatbot.utils;
-
-import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
+package com.axonivy.utils.smart.workflow.components.chatbot.message;
 
 public sealed interface AgentResult {
 
