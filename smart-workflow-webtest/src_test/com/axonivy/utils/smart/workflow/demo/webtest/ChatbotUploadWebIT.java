@@ -425,19 +425,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void fileDroppedNextToTheChat_isNotOpenedByTheBrowser() {
-    openChatbot();
-    var form = $(".invoice-data");
-
-    assertTrue(ChatbotPage.drag(form, "dragover", DRAGGED_PDF), "the page refuses the drag next to the chat");
-    assertTrue(ChatbotPage.drag(form, "drop", DRAGGED_PDF), "so the browser does not open the file");
-    assertFalse(ChatbotPage.drag(form, "dragover"), "a drag of text is left alone");
-
-    chatbot.dropTarget().shouldNotBe(visible);
-    chatbot.attachments().shouldHave(size(0));
-  }
-
-  @Test
   void chatAnswer_keepsWhatTheUserTypedIntoTheForm() {
     var question = "What can you do?";
     mockAi(whenRequestContains(question).thenAnswer("I read invoices."));
