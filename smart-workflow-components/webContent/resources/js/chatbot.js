@@ -60,6 +60,7 @@ var AiChatbot = (function() {
     if (args?.accepted !== true) {
       refreshThread(chat);
       chat.input.focus();
+      resumeReading(chat, args);
       return;
     }
     clearInput(chat);
@@ -254,10 +255,16 @@ var AiChatbot = (function() {
       setReadingFiles(chat, false);
       setAnswering(chat, false);
       refreshThread(chat);
+      resumeReading(chat, args);
       return;
     }
     popLatestUserMessage(chat);
     waitForAnswer(chat);
+  }
+
+  /* a lost connection stops the reading, and the server refuses everything else until the files are read */
+  function resumeReading(chat, args) {
+    if (args?.accepted === false) { waitForAnswer(chat); }
   }
 
   function removeFile(chat, fileId) {
