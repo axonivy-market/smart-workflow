@@ -4,7 +4,7 @@ var AiChatbotFileDrop = (function() {
   function enableFileDrop(chat) {
     var chatbot = this;
     var dropTarget = chat.root.querySelector('.chatbot-drop');
-    if (!chat.fileInput || !dropTarget || chat.root.hasAttribute('data-file-drop-enabled')) { return; }
+    if (!dropTarget || chat.root.hasAttribute('data-file-drop-enabled')) { return; }
     chat.root.setAttribute('data-file-drop-enabled', 'true');
 
     // a drag enters the next element before it leaves the last one
