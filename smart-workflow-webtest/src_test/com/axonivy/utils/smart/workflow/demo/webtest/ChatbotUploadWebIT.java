@@ -140,9 +140,11 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.fileDetails().shouldBe(visible)
         .shouldHave(text("File details"), text("InvoicePdf.pdf"), text("Extracted Data"), text("INV-101"));
+    chatbot.question().shouldNotBe(visible);
 
     chatbot.closeFile();
     chatbot.fileDetails().shouldNotBe(visible);
+    chatbot.question().shouldBe(visible);
 
     chatbot.openFile("InvoicePdf.pdf");
     $(".chatbot-file-details-data").shouldBe(visible).click();

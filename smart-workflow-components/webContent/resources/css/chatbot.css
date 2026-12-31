@@ -228,6 +228,12 @@
   animation: chatbot-fade-in 0.15s ease-out;
 }
 
+/* keeps the keyboard focus out of the covered chat */
+.chatbot-file-open > .chatbot-scroll,
+.chatbot-file-open > .chatbot-composer {
+  visibility: hidden;
+}
+
 .chatbot-file-details-body {
   padding: 1rem var(--chatbot-gutter);
 }
