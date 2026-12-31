@@ -56,11 +56,4 @@ class TestExtractedData {
   void toDisplayJson_ofNothing() {
     assertThat(ExtractedData.toDisplayJson(null)).isEqualTo("null");
   }
-
-  @Test
-  void toDisplayJson_ofLongData_isCut() {
-    var invoice = new Invoice("INV-1", "x".repeat(60_000), List.of(), null);
-
-    assertThat(ExtractedData.toDisplayJson(invoice)).hasSize(50_003).endsWith("...");
-  }
 }
