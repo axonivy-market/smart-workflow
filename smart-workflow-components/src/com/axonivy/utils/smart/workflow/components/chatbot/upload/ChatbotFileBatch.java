@@ -53,10 +53,6 @@ public final class ChatbotFileBatch implements Serializable {
     public String getExtractedData() {
       return extractedData;
     }
-
-    public boolean hasExtractedData() {
-      return !extractedData.isBlank();
-    }
   }
 
   private final List<BatchFile> files;

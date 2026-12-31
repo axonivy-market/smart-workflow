@@ -29,7 +29,7 @@
           </section>
         </ui:fragment>
 
-        <ui:fragment rendered="#{openFile.hasExtractedData()}">
+        <ui:fragment rendered="#{not openFile.failed}">
           <section class="flex flex-column gap-1 min-h-0">
             <h3 class="chatbot-file-details-label m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileExtractedData')}</h3>
             <pre class="chatbot-file-details-data m-0 p-3 border-round text-sm"><h:outputText value="#{openFile.extractedData}" /></pre>
