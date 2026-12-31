@@ -28,7 +28,6 @@ Dialogs:
               RemoveFile: Quitar archivo
               ExtractErrorMessage: La IA no pudo leer {0}. Para volver a intentarlo, adjunte de nuevo el archivo.
               ExtractGuardrailMessage: El archivo {0} no superó un control de seguridad, por lo que sus datos no se utilizan.
-              ExtractSetupErrorMessage: El archivo {0} no se puede utilizar porque el chat no está configurado correctamente. Contacte con su administrador.
               UploadRejectedMessage: El archivo {0} no se adjuntó. Puede adjuntar como máximo {1} archivos de tipo {2}, de hasta {3} MB cada uno y {4} MB en total.
               NoFilesAttachedMessage: No se adjuntó ningún archivo.
               UploadFailedMessage: La solicitud al servidor ha fallado. Inténtelo de nuevo.

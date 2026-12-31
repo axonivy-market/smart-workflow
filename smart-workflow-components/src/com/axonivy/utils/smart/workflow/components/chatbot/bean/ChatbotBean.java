@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.primefaces.PrimeFaces;
@@ -19,14 +20,12 @@ import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.ValueExpressionUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
-import jakarta.el.ELException;
 import jakarta.el.MethodExpression;
 import jakarta.el.ValueExpression;
 import jakarta.faces.context.FacesContext;
@@ -212,25 +211,25 @@ public class ChatbotBean implements Serializable {
   }
 
   private void extract(ChatbotFile document, ValueExpression extractTo, String instructions, MethodExpression listener) {
-    Class<?> targetType;
-    try {
-      targetType = ValueExpressionUtils.findWritableType(elContext(), extractTo);
-    } catch (ELException e) {
-      failSetup(e, document);
-      return;
-    }
-    switch (DocumentExtractor.performExtract(document, targetType, instructions)) {
+    switch (read(document, extractTo, instructions, listener)) {
       case AgentResult.Failed failed -> failExtraction(document, failed.error());
-      case AgentResult.Answered answered -> {
-        try {
-          extractTo.setValue(elContext(), answered.value());
-          notifyListener(listener);
-        } catch (Exception e) {
-          failSetup(e, document);
-          return;
-        }
-        completeExtraction(document);
+      case AgentResult.Answered _ -> completeExtraction(document);
+    }
+  }
+
+  private AgentResult read(ChatbotFile document, ValueExpression extractTo, String instructions,
+      MethodExpression listener) {
+    try {
+      Class<?> targetType = Objects.requireNonNull(extractTo.getType(elContext()), "extractTo has no setter");
+      AgentResult result = DocumentExtractor.performExtract(document, targetType, instructions);
+      if (result instanceof AgentResult.Answered answered) {
+        extractTo.setValue(elContext(), answered.value());
+        notifyListener(listener);
       }
+      return result;
+    } catch (Exception e) {
+      ChatbotError.EXTRACT_FAILED.log(e);
+      return new AgentResult.Failed(ChatbotError.EXTRACT_FAILED);
     }
   }
 
@@ -238,11 +237,6 @@ public class ChatbotBean implements Serializable {
     if (listener != null) {
       listener.invoke(elContext(), new Object[0]);
     }
-  }
-
-  private void failSetup(Exception cause, ChatbotFile document) {
-    ChatbotError.EXTRACT_SETUP.log(cause);
-    failExtraction(document, ChatbotError.EXTRACT_SETUP);
   }
 
   private void failExtraction(ChatbotFile document, ChatbotError reason) {

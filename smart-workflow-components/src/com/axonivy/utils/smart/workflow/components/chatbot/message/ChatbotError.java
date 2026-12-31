@@ -13,8 +13,7 @@ public enum ChatbotError {
   UPLOAD_REJECTED("/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadRejectedMessage"),
   UPLOAD_CONTENT_MISMATCH("/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadContentMismatchMessage"),
   EXTRACT_FAILED("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractErrorMessage"),
-  EXTRACT_GUARDRAIL("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractGuardrailMessage"),
-  EXTRACT_SETUP("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractSetupErrorMessage");
+  EXTRACT_GUARDRAIL("/Dialogs/com/axonivy/utils/ai/components/Chatbot/ExtractGuardrailMessage");
 
   private final String cmsPath;
 
