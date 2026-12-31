@@ -37,8 +37,7 @@ var AiChatbotFileDrop = (function() {
   }
 
   function isFileDrag(event) {
-    var types = event.dataTransfer?.types;
-    return !!types && Array.prototype.indexOf.call(types, 'Files') >= 0;
+    return event.dataTransfer?.types.includes('Files');
   }
 
   function showDropTarget(clientId, shown) {
