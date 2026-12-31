@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.BatchFile;
 
@@ -16,7 +15,6 @@ import ch.ivyteam.ivy.environment.Ivy;
 public final class SmartWorkflowMessage implements Serializable {
   private static final long serialVersionUID = 1L;
 
-  private static final String FILE_PLACEHOLDER = "[uploaded document: %s]";
   private static final String FILES_PLACEHOLDER = "[uploaded documents: %s]";
 
   interface MessageUri {
@@ -26,18 +24,12 @@ public final class SmartWorkflowMessage implements Serializable {
 
   private final MessageRole role;
   private final String content;
-  private final ChatbotFile file;
   private final ChatbotFileBatch batch;
   private final Instant timestamp;
 
-  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file) {
-    this(role, content, file, null);
-  }
-
-  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFile file, ChatbotFileBatch batch) {
+  private SmartWorkflowMessage(MessageRole role, String content, ChatbotFileBatch batch) {
     this.role = role;
     this.content = content;
-    this.file = file;
     this.batch = batch;
     this.timestamp = Instant.now().truncatedTo(ChronoUnit.SECONDS);
   }
@@ -46,13 +38,9 @@ public final class SmartWorkflowMessage implements Serializable {
     return new SmartWorkflowMessage(MessageRole.USER, content, null);
   }
 
-  public static SmartWorkflowMessage userFile(ChatbotFile file) {
-    return new SmartWorkflowMessage(MessageRole.USER, String.format(FILE_PLACEHOLDER, file.getName()), file);
-  }
-
   public static SmartWorkflowMessage userFiles(ChatbotFileBatch batch) {
     String content = String.format(FILES_PLACEHOLDER, String.join(", ", batch.names()));
-    return new SmartWorkflowMessage(MessageRole.USER, content, null, batch);
+    return new SmartWorkflowMessage(MessageRole.USER, content, batch);
   }
 
   public static SmartWorkflowMessage ai(String content) {
@@ -69,7 +57,7 @@ public final class SmartWorkflowMessage implements Serializable {
     if (!failedFiles.isEmpty()) {
       parts.add(Ivy.cms().co(MessageUri.READ_FILES_FAILED) + "\n" + toLines(failedFiles));
     }
-    return new SmartWorkflowMessage(MessageRole.AI, String.join("\n\n", parts), null, batch);
+    return new SmartWorkflowMessage(MessageRole.AI, String.join("\n\n", parts), batch);
   }
 
   private static String toLines(List<BatchFile> files) {
@@ -98,14 +86,6 @@ public final class SmartWorkflowMessage implements Serializable {
 
   public String getContent() {
     return content;
-  }
-
-  public ChatbotFile getFile() {
-    return file;
-  }
-
-  public boolean hasFile() {
-    return file != null;
   }
 
   public Instant getTimestamp() {

@@ -4,7 +4,7 @@
   <ui:repeat value="#{chat.chatHistory}" var="msg">
     <ui:fragment rendered="#{msg.user}">
       <div class="chatbot-message chatbot-message-user flex flex-column align-items-end align-self-end gap-1">
-        <ui:fragment rendered="#{empty msg.file and not msg.hasBatch()}">
+        <ui:fragment rendered="#{not msg.hasBatch()}">
           <div class="chatbot-bubble"><h:outputText value="#{msg.content}" /></div>
         </ui:fragment>
         <ui:fragment rendered="#{msg.hasBatch()}">
@@ -18,13 +18,6 @@
               </li>
             </ui:repeat>
           </ul>
-        </ui:fragment>
-        <ui:fragment rendered="#{not empty msg.file}">
-          <div class="chatbot-bubble chatbot-file flex align-items-center gap-2 white-space-normal">
-            <i class="#{fileDisplayBean.icon(msg.file.name)} chatbot-file-icon flex-none text-xl" aria-hidden="true" />
-            <span class="min-w-0"><h:outputText value="#{msg.file.name}" /></span>
-            <span class="chatbot-file-type flex-none px-1 border-round text-sm font-semibold">#{fileDisplayBean.typeLabel(msg.file.name)}</span>
-          </div>
         </ui:fragment>
         <time class="chatbot-time text-sm text-color-secondary" datetime="#{msg.timestamp}"></time>
       </div>

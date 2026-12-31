@@ -96,14 +96,12 @@ class TestChatbotUtils {
 
   @Test
   void toAgentQuery_uploadedDocuments_areNamedButNotIncluded() {
-    var invoice = pdf("invoice.pdf");
-    var scan = pdf("scan.pdf");
-    var readBatch = new ChatbotFileBatch(List.of(invoice));
-    readBatch.markRead("{\"invoiceNumber\":\"INV-1\"}");
+    var batch = new ChatbotFileBatch(List.of(pdf("invoice.pdf"), pdf("scan.pdf")));
+    batch.markRead("{\"invoiceNumber\":\"INV-1\"}");
+    batch.markRead("");
     var history = List.of(
-        SmartWorkflowMessage.userFile(invoice),
-        SmartWorkflowMessage.aiFileReport(readBatch),
-        SmartWorkflowMessage.userFiles(new ChatbotFileBatch(List.of(scan, pdf("notes.pdf")))),
+        SmartWorkflowMessage.userFiles(batch),
+        SmartWorkflowMessage.aiFileReport(batch),
         SmartWorkflowMessage.user("What did you read?"));
 
     JsonNode turns = parse(ChatbotUtils.toAgentQuery(history)).get("chatHistory");
@@ -111,9 +109,8 @@ class TestChatbotUtils {
     assertThat(turns)
         .extracting(turn -> turn.get("content").asString())
         .containsExactly(
-            "[uploaded document: invoice.pdf]",
-            "Processed 1 file(s)\n• invoice.pdf",
-            "[uploaded documents: scan.pdf, notes.pdf]");
+            "[uploaded documents: invoice.pdf, scan.pdf]",
+            "Processed 2 file(s)\n• invoice.pdf\n• scan.pdf");
     assertThat(turns.toString())
         .as("neither the document nor its extracted data reach the chat agent")
         .doesNotContain("PDF-")

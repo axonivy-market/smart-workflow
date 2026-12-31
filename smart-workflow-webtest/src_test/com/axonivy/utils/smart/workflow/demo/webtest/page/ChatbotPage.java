@@ -36,7 +36,6 @@ public class ChatbotPage {
     String ATTACH = ".chatbot .chatbot-attach";
     String UPLOAD = ".chatbot .chatbot-upload input[type='file']";
     String ATTACHMENTS = ".chatbot-attachment";
-    String ATTACHMENT_TOGGLE = ".chatbot .chatbot-attachment-toggle";
     String SEND_FILE = ".chatbot-send-file";
     String REMOVE_FILE = ".chatbot-remove-file";
     String SEND_ALL_FILES = ".chatbot .chatbot-send-all-files";
@@ -133,10 +132,6 @@ public class ChatbotPage {
   /** the uploaded files that wait to be read */
   public ElementsCollection attachments() {
     return $$(Css.ATTACHMENTS);
-  }
-
-  public SelenideElement attachmentToggle() {
-    return $(Css.ATTACHMENT_TOGGLE);
   }
 
   public SelenideElement readAllFiles() {
