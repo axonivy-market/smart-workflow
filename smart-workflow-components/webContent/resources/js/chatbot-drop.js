@@ -4,9 +4,8 @@ var AiChatbotFileDrop = (function() {
   function enableFileDrop(chat) {
     var chatbot = this;
     var dropTarget = chat.root.querySelector('.chatbot-drop');
-    if (!chat.fileInput || !dropTarget || chat.root.hasAttribute('data-file-drop-enabled')) { return; }
+    if (!dropTarget || chat.root.hasAttribute('data-file-drop-enabled')) { return; }
     chat.root.setAttribute('data-file-drop-enabled', 'true');
-    var clientId = chat.root.id;
 
     // a drag enters the next element before it leaves the last one
     var lastEntered;
@@ -14,35 +13,33 @@ var AiChatbotFileDrop = (function() {
       if (!isFileDrag(event)) { return; }
       event.preventDefault();
       lastEntered = event.target;
-      showDropTarget(clientId, true);
+      showDropTarget(chat, true);
     });
     chat.root.addEventListener('dragleave', function(event) {
-      if (isFileDrag(event) && event.target === lastEntered) { showDropTarget(clientId, false); }
+      if (event.target === lastEntered) { showDropTarget(chat, false); }
     });
     dropTarget.addEventListener('dragover', function(event) {
       if (!isFileDrag(event)) { return; }
       event.preventDefault();
-      var currentChat = chatbot.findParts(clientId);
-      event.dataTransfer.dropEffect = currentChat && !chatbot.isBusy(currentChat) ? 'copy' : 'none';
+      event.dataTransfer.dropEffect = chatbot.isBusy(chat) ? 'none' : 'copy';
     });
     dropTarget.addEventListener('drop', function(event) {
       if (!isFileDrag(event)) { return; }
       event.preventDefault();
-      showDropTarget(clientId, false);
-      var currentChat = chatbot.findParts(clientId);
-      if (currentChat && !chatbot.isBusy(currentChat)) {
-        uploadDroppedFiles(currentChat, event.dataTransfer.files);
+      showDropTarget(chat, false);
+      if (!chatbot.isBusy(chat)) {
+        // ajax updates may have replaced the file input
+        uploadDroppedFiles(chatbot.findParts(chat.root.id), event.dataTransfer.files);
       }
     });
   }
 
   function isFileDrag(event) {
-    var types = event.dataTransfer?.types;
-    return !!types && Array.prototype.indexOf.call(types, 'Files') >= 0;
+    return event.dataTransfer?.types.includes('Files');
   }
 
-  function showDropTarget(clientId, shown) {
-    document.getElementById(clientId)?.classList.toggle('chatbot-dragging', shown);
+  function showDropTarget(chat, shown) {
+    chat.root.classList.toggle('chatbot-dragging', shown);
   }
 
   /* uploads like a choice in the file dialog */
