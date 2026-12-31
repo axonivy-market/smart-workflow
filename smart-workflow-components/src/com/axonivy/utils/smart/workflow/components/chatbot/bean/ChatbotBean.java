@@ -216,7 +216,7 @@ public class ChatbotBean implements Serializable {
     try {
       targetType = ValueExpressionUtils.findWritableType(elContext(), extractTo);
     } catch (ELException e) {
-      failSetup(e, document, extractTo, listener);
+      failSetup(e, document);
       return;
     }
     switch (DocumentExtractor.performExtract(document, targetType, instructions)) {
@@ -226,7 +226,7 @@ public class ChatbotBean implements Serializable {
           extractTo.setValue(elContext(), answered.value());
           notifyListener(listener);
         } catch (Exception e) {
-          failSetup(e, document, extractTo, listener);
+          failSetup(e, document);
           return;
         }
         completeExtraction(document);
@@ -240,9 +240,8 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void failSetup(Exception cause, ChatbotFile document, ValueExpression extractTo, MethodExpression listener) {
-    ChatbotError.EXTRACT_SETUP.log(cause, document.getName(), "extractTo " + extractTo.getExpressionString(),
-        "extractListener " + (listener == null ? "none" : listener.getExpressionString()));
+  private void failSetup(Exception cause, ChatbotFile document) {
+    ChatbotError.EXTRACT_SETUP.log(cause);
     failExtraction(document, ChatbotError.EXTRACT_SETUP);
   }
 
