@@ -1,6 +1,9 @@
 package com.axonivy.utils.smart.workflow.components.chatbot.utils;
 
 import java.util.Map;
+import java.util.Objects;
+
+import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 
 import ch.ivyteam.ivy.process.call.SubProcessCallStartEvent;
 import ch.ivyteam.ivy.process.call.SubProcessCallStartParam;
@@ -10,6 +13,8 @@ import ch.ivyteam.ivy.process.call.SubProcessSearchFilter.SearchScope;
 import ch.ivyteam.ivy.security.exec.Sudo;
 
 public final class SubProcessCaller {
+
+  private static final String BLOCK_REASON = "blockReason";
 
   private SubProcessCaller() {
   }
@@ -32,5 +37,21 @@ public final class SubProcessCaller {
       }
       return ((SubProcessCallStartParamCaller) caller).call().asMap();
     });
+  }
+
+  public static AgentResult callAgent(String signature, Map<String, Object> params, String resultVariable,
+      Class<?> resultType, ChatbotError failure) {
+    try {
+      Map<String, Object> result = call(signature, params);
+      if (result.get(BLOCK_REASON) instanceof ChatbotError reason) {
+        reason.log();
+        return new AgentResult.Failed(reason);
+      }
+      return new AgentResult.Answered(
+          Objects.requireNonNull(resultType.cast(result.get(resultVariable)), "The AI returned nothing"));
+    } catch (Exception e) {
+      failure.log(e);
+      return new AgentResult.Failed(failure);
+    }
   }
 }

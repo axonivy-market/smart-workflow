@@ -4,8 +4,8 @@ import java.util.Map;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentCall;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
+import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 
 import ch.ivyteam.ivy.scripting.objects.Binary;
 
@@ -27,7 +27,7 @@ public final class DocumentExtractor {
   }
 
   public static AgentResult performExtract(ChatbotFile document, Class<?> targetType, String instructions) {
-    return AgentCall.ask(
+    return SubProcessCaller.callAgent(
         SIGNATURE,
         Map.of(
             Param.DOCUMENT, new Binary(document.getContent()),
