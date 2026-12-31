@@ -2,9 +2,9 @@ package com.axonivy.utils.smart.workflow.components.chatbot.extraction;
 
 import java.util.Map;
 
+import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 
 import ch.ivyteam.ivy.scripting.objects.Binary;

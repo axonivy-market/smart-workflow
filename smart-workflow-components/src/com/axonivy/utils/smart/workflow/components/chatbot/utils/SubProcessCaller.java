@@ -3,6 +3,7 @@ package com.axonivy.utils.smart.workflow.components.chatbot.utils;
 import java.util.Map;
 import java.util.Objects;
 
+import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 
 import ch.ivyteam.ivy.process.call.SubProcessCallStartEvent;
