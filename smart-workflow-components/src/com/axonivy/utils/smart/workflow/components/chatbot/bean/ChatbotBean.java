@@ -125,7 +125,8 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    startReading(attachments.removeAllFromList());
+    startReading(attachments.getFiles());
+    attachments.removeAllFromList();
   }
 
   private void startReading(List<ChatbotFile> files) {
