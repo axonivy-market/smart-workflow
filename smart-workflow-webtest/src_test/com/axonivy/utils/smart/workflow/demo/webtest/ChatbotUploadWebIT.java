@@ -69,7 +69,6 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static final String ITEM = "Hosting Setup";
   private static final String INVOICE = invoice("INV-101", "Acme Corp");
 
-  /** the sample invoices as a user drags them from the computer */
   private static final DraggedFile DRAGGED_PDF = DraggedFile.of(INVOICE_PDF, PDF_REQUEST);
   private static final DraggedFile DRAGGED_PNG = DraggedFile.of(INVOICE_PNG, PNG_REQUEST);
 

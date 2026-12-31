@@ -44,10 +44,6 @@ public class ChatbotPage {
     String DROP_TARGET = ".chatbot .chatbot-drop";
   }
 
-  /**
-   * Fires one drag event the way the browser does while files from the computer are dragged; no files means a drag
-   * of text. Each file is created in the page with the content of its source file, padded with zeros to its size.
-   */
   private static final String DRAG = """
       var data = new DataTransfer();
       if (arguments[2].length === 0) {
@@ -64,11 +60,6 @@ public class ChatbotPage {
       return event.defaultPrevented;
       """;
 
-  /**
-   * A file as a user drags it from the computer.
-   *
-   * @param size the size of the dragged file; larger than the source, it is padded with zeros
-   */
   public record DraggedFile(File source, String type, long size) {
 
     public static DraggedFile of(File source, String type) {
@@ -156,24 +147,16 @@ public class ChatbotPage {
     return $$(Css.UPLOAD_NOTICES);
   }
 
-  /** covers the chatbot while files are dragged over it */
   public SelenideElement dropTarget() {
     return $(Css.DROP_TARGET);
   }
 
-  /**
-   * Selenium cannot drag files from outside the browser, so the drag events are fired as the browser fires them.
-   *
-   * @param type the drag event: dragenter, dragover, dragleave or drop
-   * @param files the dragged files; none for a drag of text
-   * @return whether the page took the event. For a drop that the page did not take, the browser opens the file.
-   */
+  // Selenium can't drag files into the browser, so a script fires the event. Returns whether the page took it.
   public static boolean drag(SelenideElement target, String type, DraggedFile... files) {
     List<Map<String, Object>> dragged = Arrays.stream(files).map(DraggedFile::toScript).toList();
     return executeJavaScript(DRAG, target.toWebElement(), type, dragged);
   }
 
-  /** drags the files onto the chatbot and drops them, as a user does */
   public void dropFiles(DraggedFile... files) {
     drag($(".chatbot .chatbot-thread"), "dragenter", files);
     drag(dropTarget(), "dragover", files);

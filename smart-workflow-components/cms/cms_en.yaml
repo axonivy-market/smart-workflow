@@ -30,7 +30,7 @@ Dialogs:
               ReadAllFilesTitle: Let the AI read all attached files, one after the other
               RemoveFile: Remove file
               ExtractErrorMessage: The AI couldn't read {0}. To try again, attach the file again.
-              ExtractGuardrailMessage: The file {0} didn't pass a safety check, so its data isn't used. To try again, attach the file again.
+              ExtractGuardrailMessage: The file {0} didn't pass a safety check, so its data isn't used.
               ExtractSetupErrorMessage: The file {0} can't be used, because the chat isn't set up correctly. Please contact your administrator.
               UploadRejectedMessage: The file {0} wasn't attached. You can attach up to {1} files of type {2}, each up to {3} MB and {4} MB in total.
               NoFilesAttachedMessage: No files were attached.

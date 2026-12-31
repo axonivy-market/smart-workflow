@@ -30,14 +30,14 @@ Dialogs:
               ReadAllFilesTitle: Faire lire tous les fichiers joints par l'IA, l'un après l'autre
               RemoveFile: Retirer le fichier
               ExtractErrorMessage: L'IA n'a pas pu lire {0}. Pour réessayer, joignez à nouveau le fichier.
-              ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées. Pour réessayer, joignez à nouveau le fichier.
+              ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées.
               ExtractSetupErrorMessage: Le fichier {0} ne peut pas être utilisé, car le chat n'est pas configuré correctement. Veuillez contacter votre administrateur.
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
               NoFilesAttachedMessage: Aucun fichier n'a été joint.
               UploadFailedMessage: La requête vers le serveur a échoué. Veuillez réessayer.
               DropTitle: Déposez les fichiers pour les joindre
               DropHint: '{0} · {1} Mo au maximum par fichier'
-              DropBusy: La discussion est occupée. Déposez à nouveau les fichiers lorsqu'elle est prête.
+              DropBusy: Le chat est occupé. Déposez à nouveau les fichiers lorsqu'il est prêt.
               UploadContentMismatchMessage: Le fichier {0} n'a pas été joint, car son contenu ne correspond pas à son type de fichier.
               ReadingWaiting: En attente
               ReadingInProgress: Lecture...
