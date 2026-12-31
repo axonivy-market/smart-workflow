@@ -34,7 +34,7 @@ Dialogs:
               NoFilesAttachedMessage: Es wurde keine Datei angehängt.
               DropTitle: Dateien zum Anhängen hier ablegen
               DropHint: '{0} · je Datei höchstens {1} MB'
-              DropBusy: Der Chat ist gerade beschäftigt. Legen Sie die Dateien erneut ab, sobald er bereit ist.
+              DropBusy: Der Chat ist gerade beschäftigt. Versuchen Sie es später erneut.
               UploadContentMismatchMessage: Die Datei {0} wurde nicht angehängt, weil ihr Inhalt nicht zu ihrem Dateityp passt.
               ReadingWaiting: Wartet
               ReadingInProgress: Wird gelesen...

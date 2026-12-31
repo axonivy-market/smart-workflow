@@ -34,7 +34,7 @@ Dialogs:
               NoFilesAttachedMessage: No files were attached.
               DropTitle: Drop files to attach
               DropHint: '{0} · up to {1} MB each'
-              DropBusy: The chat is busy. Drop the files again when it's ready.
+              DropBusy: The chat is busy. Try again later.
               UploadContentMismatchMessage: The file {0} wasn't attached, because its content doesn't match its file type.
               ReadingWaiting: Waiting
               ReadingInProgress: Reading...
