@@ -1,16 +1,5 @@
 <ui:composition xmlns="http://www.w3.org/1999/xhtml"
   xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets">
-  <!-- filled by chatbot.js: requests for files that failed -->
-  <div class="chatbot-client-notices flex flex-column gap-1 mb-2"></div>
-  <ui:fragment rendered="#{uploadEnabled}">
-    <template class="chatbot-upload-failed">
-      <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
-        <i class="ti ti-alert-triangle flex-none text-lg text-orange-500" aria-hidden="true" />
-        <span class="flex-1 min-w-0 line-height-3">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/UploadFailedMessage')}</span>
-      </div>
-    </template>
-  </ui:fragment>
-
   <!-- the attachments: uploaded files that wait to be sent; always rendered, so every request can update it -->
   <h:panelGroup id="attachments" layout="block" styleClass="chatbot-attachments flex flex-column gap-1 mb-2">
     <ui:fragment rendered="#{uploadEnabled}">

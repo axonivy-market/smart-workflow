@@ -96,13 +96,11 @@
           accept="#{fileDisplayBean.acceptedTypes()}" listener="#{cc.attrs.managedBean.uploadFiles}"
           update="attachments" global="false"
           onstart="AiChatbot.uploadStarted('#{cc.clientId}');"
-          onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');"
           oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
       </div>
 
       <p:remoteCommand name="#{cc.id}_removeFile"
-        action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false"
-        onerror="AiChatbot.fileRequestFailed('#{cc.clientId}');" />
+        action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false" />
     </ui:fragment>
 
     <!-- runs on every render of the component, including ajax updates and dynamic dialogs.

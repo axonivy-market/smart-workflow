@@ -26,5 +26,4 @@ Dialogs:
               RemoveFile: Datei entfernen
               UploadRejectedMessage: Die Datei {0} wurde nicht angehängt. Sie können höchstens {1} Dateien vom Typ {2} anhängen, jede bis zu {3} MB und zusammen bis zu {4} MB.
               NoFilesAttachedMessage: Es wurde keine Datei angehängt.
-              UploadFailedMessage: Die Anfrage an den Server ist fehlgeschlagen. Bitte versuchen Sie es erneut.
               UploadContentMismatchMessage: Die Datei {0} wurde nicht angehängt, weil ihr Inhalt nicht zu ihrem Dateityp passt.
