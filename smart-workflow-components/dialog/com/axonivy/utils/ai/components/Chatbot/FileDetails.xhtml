@@ -24,14 +24,14 @@
 
         <ui:fragment rendered="#{openFile.failed}">
           <section class="flex flex-column gap-1">
-            <h3 class="chatbot-file-details-label m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileNotRead')}</h3>
+            <h3 class="m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileNotRead')}</h3>
             <p class="m-0 text-color line-height-3"><h:outputText value="#{openFile.reason}" /></p>
           </section>
         </ui:fragment>
 
         <ui:fragment rendered="#{not openFile.failed}">
           <section class="flex flex-column gap-1 min-h-0">
-            <h3 class="chatbot-file-details-label m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileExtractedData')}</h3>
+            <h3 class="m-0 text-sm font-semibold text-color-secondary">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileExtractedData')}</h3>
             <pre class="chatbot-file-details-data m-0 p-3 border-round text-sm"><h:outputText value="#{openFile.extractedData}" /></pre>
           </section>
         </ui:fragment>
