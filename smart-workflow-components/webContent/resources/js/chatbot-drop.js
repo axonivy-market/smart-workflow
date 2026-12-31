@@ -17,7 +17,7 @@ var AiChatbotFileDrop = (function() {
       showDropTarget(clientId, true);
     });
     chat.root.addEventListener('dragleave', function(event) {
-      if (isFileDrag(event) && event.target === lastEntered) { showDropTarget(clientId, false); }
+      if (event.target === lastEntered) { showDropTarget(clientId, false); }
     });
     dropTarget.addEventListener('dragover', function(event) {
       if (!isFileDrag(event)) { return; }
