@@ -156,9 +156,7 @@ The update runs after each successful extraction, in a request of its own. Chat 
 
 ### Instructions that depend on earlier files
 
-`extractInstructions` is evaluated for every file, so it can use data from earlier files, like `#{data.knownItems}` in the demo. Files are read in the order they were attached, so attach the invoice first.
-
-> **Important:** Text from a document then becomes part of the agent's instructions. Pass on only what the AI needs.
+`extractInstructions` can contain values of your dialog, like `#{data.knownItems}` in the demo. They are inserted again before each file. When the invoice is read first, the AI gets its item names together with the next document. Files are read in the order they were attached.
 
 ### When an extraction fails
 
