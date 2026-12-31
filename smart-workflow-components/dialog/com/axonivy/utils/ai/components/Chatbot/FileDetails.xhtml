@@ -17,15 +17,15 @@
 
       <div class="chatbot-file-details-body flex flex-column flex-1 gap-4 overflow-auto">
         <div class="flex align-items-baseline gap-2">
-          <span class="min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis text-lg font-semibold text-color"
-            title="#{openFile.name}"><h:outputText value="#{openFile.name}" /></span>
+          <h:outputText value="#{openFile.name}" title="#{openFile.name}"
+            styleClass="min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis text-lg font-semibold text-color" />
           <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(openFile.size)}</span>
         </div>
 
         <ui:fragment rendered="#{openFile.failed}">
           <section class="flex flex-column gap-1">
             <span class="pb-1">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileNotRead')}</span>
-            <p class="m-0 text-color line-height-3"><h:outputText value="#{openFile.reason}" /></p>
+            <h:outputText value="#{openFile.reason}" styleClass="text-color line-height-3" />
           </section>
         </ui:fragment>
 
