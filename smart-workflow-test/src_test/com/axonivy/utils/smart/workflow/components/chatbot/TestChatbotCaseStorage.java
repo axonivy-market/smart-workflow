@@ -54,24 +54,6 @@ class TestChatbotCaseStorage {
   }
 
   @Test
-  void answer_storesFileInCase_onlyOnceItIsRead() {
-    ChatbotChat.answering("not an invoice");
-    upload("invoice.pdf", "neverRead.pdf");
-
-    read("invoice.pdf");
-
-    assertThat(bean.getError()).isNotNull();
-    assertThat(storedFiles()).isEmpty();
-
-    ChatbotChat.answering(invoiceJson("INV-108"));
-    upload("invoice.pdf");
-    read("invoice.pdf");
-
-    assertThat(bean.getError()).isNull();
-    assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
-  }
-
-  @Test
   void readAll_storesEachFileOnceItIsRead_andNoFailedFile() {
     ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice");
     upload("invoice.pdf", "failed.pdf");
@@ -91,14 +73,6 @@ class TestChatbotCaseStorage {
         .<UploadedFile>map(name -> new ChosenFile(name, PDF.length, PDF))
         .toList();
     bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(files)));
-  }
-
-  private void read(String fileName) {
-    bean.getAttachments().stream()
-        .filter(file -> file.getName().equals(fileName))
-        .findFirst()
-        .ifPresent(file -> bean.sendFile(file.getId()));
-    answer();
   }
 
   private void answer() {

@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
@@ -50,7 +49,6 @@ public class ChatbotBean implements Serializable {
     String EXTRACTED = "extracted";
     String BLOCKED_QUESTION = "blockedQuestion";
     String NEXT_FILE_PENDING = "nextFilePending";
-    String READING_FINISHED = "readingFinished";
   }
 
   interface Variable {
@@ -119,9 +117,7 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    Optional<ChatbotFile> file = attachments.removeFromList(id);
-    file.ifPresent(this::postFile);
-    reportAccepted(file.isPresent());
+    startReading(attachments.removeFromList(id).stream().toList());
   }
 
   public void sendAllFiles() {
@@ -129,7 +125,10 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    List<ChatbotFile> files = attachments.removeAllFromList();
+    startReading(attachments.removeAllFromList());
+  }
+
+  private void startReading(List<ChatbotFile> files) {
     if (files.isEmpty()) {
       reportAccepted(false);
       return;
@@ -173,15 +172,7 @@ public class ChatbotBean implements Serializable {
       MethodExpression extractListener) {
     if (isReadingFiles()) {
       readNextFile(extractTo, extractInstructions, extractListener);
-      return;
-    }
-    if (!isAnswerPending()) {
-      return;
-    }
-    SmartWorkflowMessage latest = chatHistory.getLast();
-    if (latest.hasFile()) {
-      extract(latest.getFile(), extractTo, extractInstructions, extractListener);
-    } else {
+    } else if (isAnswerPending()) {
       chat(tools, customSystemPrompt);
     }
   }
@@ -232,15 +223,8 @@ public class ChatbotBean implements Serializable {
     chatHistory.add(message);
   }
 
-  private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
-    error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
-  }
-
-  private void extract(ChatbotFile document, ValueExpression extractTo, String instructions, MethodExpression listener) {
-    switch (read(document, extractTo, instructions, listener)) {
-      case AgentResult.Failed failed -> failExtraction(document, failed.error());
-      case AgentResult.Answered _ -> completeExtraction(document);
-    }
+  private void showError(ChatbotError reason, boolean retryAllowed) {
+    error = new SmartWorkflowErrorMessage(reason.getMessage(), retryAllowed);
   }
 
   private AgentResult read(ChatbotFile document, ValueExpression extractTo, String instructions,
@@ -265,20 +249,6 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void failExtraction(ChatbotFile document, ChatbotError reason) {
-    document.release();
-    showError(reason, false, document.getName());
-  }
-
-  private void completeExtraction(ChatbotFile document) {
-    storeInCase(document);
-    document.release();
-    var singleFileBatch = new ChatbotFileBatch(List.of(document));
-    singleFileBatch.markRead();
-    chatHistory.add(SmartWorkflowMessage.aiFileReport(singleFileBatch));
-    reportToClient(ClientParam.EXTRACTED, true);
-  }
-
   private void storeInCase(ChatbotFile document) {
     ICase currentCase = ICase.current();
     if (currentCase != null) {
@@ -298,7 +268,7 @@ public class ChatbotBean implements Serializable {
     if (batch.isInProgress()) {
       reportToClient(ClientParam.NEXT_FILE_PENDING, true);
     } else {
-      finishReading();
+      post(SmartWorkflowMessage.aiFileReport(batch));
     }
   }
 
@@ -306,14 +276,5 @@ public class ChatbotBean implements Serializable {
     storeInCase(file);
     batch.markRead();
     reportToClient(ClientParam.EXTRACTED, true);
-  }
-
-  private void finishReading() {
-    post(SmartWorkflowMessage.aiFileReport(batch));
-    reportToClient(ClientParam.READING_FINISHED, true);
-  }
-
-  private void postFile(ChatbotFile file) {
-    post(SmartWorkflowMessage.userFile(file));
   }
 }

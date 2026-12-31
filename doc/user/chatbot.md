@@ -162,7 +162,7 @@ The update runs after each successful extraction, in a request of its own. Chat 
 
 ### When an extraction fails
 
-When a document cannot be read, the chat shows an error and drops the file. `extractTo` keeps its value and your listener is not called. To try again, the user attaches the file again. This happens when:
+When a document cannot be read, the chatbot drops the file. The answer lists it under the ones that could not be read, and its card tells why. `extractTo` keeps its value and your listener is not called. To try again, the user attaches the file again. This happens when:
 
 - the AI service fails or returns something that does not fit the class,
 - a [guardrail](guardrails.md) blocks the request or the result,
@@ -172,7 +172,7 @@ When a document cannot be read, the chat shows an error and drops the file. `ext
 
 The log contains the cause.
 
-With **Read all**, a failure does not stop the other files. The answer lists the file under the ones that could not be read, and its card tells why.
+With **Read all**, a failure does not stop the other files.
 
 A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: `extractTo` is set to the empty object. Use a listener if your form must keep its values then. The demo ignores an invoice without a number or items.
 

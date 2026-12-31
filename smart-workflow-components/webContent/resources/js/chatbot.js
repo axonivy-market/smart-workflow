@@ -90,12 +90,12 @@ var AiChatbot = (function() {
     if (args?.extracted === true) {
       runCommand(chat, 'showExtracted');
     }
-    // "read all": read the next file
     if (args?.nextFilePending === true) {
       waitForAnswer(chat);
       return;
     }
-    if (args?.readingFinished === true) {
+    // args is undefined when the request failed; Retry then goes on reading
+    if (args) {
       setReadingFiles(chat, false);
     }
     typeOutNewAnswer(chat);
@@ -232,8 +232,6 @@ var AiChatbot = (function() {
   }
 
   function sendAllFiles(chat) {
-    if (isBusy(chat)) { return; }
-    setReadingFiles(chat, true);
     runSendCommand(chat, 'sendAllFiles');
   }
 
@@ -245,6 +243,7 @@ var AiChatbot = (function() {
     if (isBusy(chat)) { return; }
     // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
+    setReadingFiles(chat, true);
     setAnswering(chat, true);
     runCommand(chat, command, params);
   }
