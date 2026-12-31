@@ -27,7 +27,7 @@ Dialogs:
               ReadFileTitle: Diese Datei von der KI lesen lassen
               RemoveFile: Datei entfernen
               ExtractErrorMessage: Die KI konnte {0} nicht lesen. Hängen Sie die Datei erneut an, um es noch einmal zu versuchen.
-              ExtractGuardrailMessage: Die Datei {0} hat eine Sicherheitsprüfung nicht bestanden, ihre Daten werden daher nicht verwendet. Hängen Sie die Datei erneut an, um es noch einmal zu versuchen.
+              ExtractGuardrailMessage: Die Datei {0} hat eine Sicherheitsprüfung nicht bestanden, ihre Daten werden daher nicht verwendet.
               ExtractSetupErrorMessage: Die Datei {0} kann nicht verwendet werden, weil der Chat nicht richtig eingerichtet ist. Bitte wenden Sie sich an Ihren Administrator.
               UploadRejectedMessage: Die Datei {0} wurde nicht angehängt. Sie können höchstens {1} Dateien vom Typ {2} anhängen, jede bis zu {3} MB und zusammen bis zu {4} MB.
               NoFilesAttachedMessage: Es wurde keine Datei angehängt.
