@@ -22,8 +22,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
@@ -358,34 +358,17 @@ class TestChatbotUpload {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"missing", "readOnlyInvoice"})
-  void answer_propertyCannotBeSet_isNotBlamedOnTheAi(String property) {
-    var ai = ChatbotChat.answering(invoiceJson("unused"));
+  @CsvSource({"missing, 0", "readOnlyInvoice, 0", "invoice, 1"})
+  void answer_propertyOrListenerFails_dropsFile(String property, int aiRequests) {
+    var ai = ChatbotChat.answering(invoiceJson("INV-107"));
+    listener.failure = new IllegalStateException("the host dialog failed");
     send("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression(property), null, listener);
 
     assertFileDropped();
-    assertThat(ai.requests()).isEmpty();
-    assertThat(listener.invoices).isEmpty();
-    assertThat(bean.getError().getContent())
-        .contains("invoice.pdf")
-        .contains("isn't set up correctly")
-        .doesNotContain("AI");
-  }
-
-  @Test
-  void answer_listenerFails_isNotBlamedOnTheAi() {
-    ChatbotChat.answering(invoiceJson("INV-107"));
-    listener.failure = new IllegalStateException("the host dialog failed");
-    send("invoice.pdf", PDF);
-
-    extract();
-
-    assertFileDropped();
-    assertThat(bean.getError().getContent())
-        .contains("invoice.pdf can't be used")
-        .doesNotContain("AI");
+    assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
+    assertThat(ai.requests()).hasSize(aiRequests);
   }
 
   private void assertFileDropped() {

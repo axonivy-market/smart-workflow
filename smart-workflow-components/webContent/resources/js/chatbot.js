@@ -22,9 +22,7 @@ var AiChatbot = (function() {
       thinking: root.querySelector('.chatbot-thinking'),
       requestError: root.querySelector('.chatbot-request-error'),
       scroll: root.querySelector('.chatbot-scroll'),
-      clientNotices: root.querySelector('.chatbot-client-notices'),
       /* only present when the chatbot accepts uploads */
-      uploadFailed: root.querySelector('.chatbot-upload-failed'),
       fileInput: root.querySelector('.chatbot-upload input[type="file"]')
     };
   }
@@ -220,7 +218,6 @@ var AiChatbot = (function() {
   }
 
   function uploadStarted(chat) {
-    clearClientNotices(chat);
     setUploading(chat, true);
   }
 
@@ -246,7 +243,6 @@ var AiChatbot = (function() {
 
   function runSendCommand(chat, command, params) {
     if (isBusy(chat)) { return; }
-    clearClientNotices(chat);
     // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
     setAnswering(chat, true);
@@ -267,16 +263,7 @@ var AiChatbot = (function() {
 
   function removeFile(chat, fileId) {
     if (isBusy(chat)) { return; }
-    clearClientNotices(chat);
     runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
-  }
-
-  function fileRequestFailed(chat) {
-    chat.clientNotices.replaceChildren(chat.uploadFailed.content.cloneNode(true));
-  }
-
-  function clearClientNotices(chat) {
-    chat.clientNotices.replaceChildren();
   }
 
   function toggleAttachments(button) {
@@ -379,7 +366,6 @@ var AiChatbot = (function() {
     afterSendFile: withChat(afterSendFile),
     afterUpload: withChat(afterUpload),
     copyAnswer: copyAnswer,
-    fileRequestFailed: withChat(fileRequestFailed),
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
