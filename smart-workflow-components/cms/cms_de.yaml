@@ -47,7 +47,7 @@ Dialogs:
               ReadFilesFailedMessage: 'Mit diesen Dateien hatte ich Probleme, deshalb konnte ich sie nicht lesen:'
               ShowFewerFiles: Weniger anzeigen
               ShowMoreFiles: '{0} weitere anzeigen'
-              ShowFileDetails: Zeigen, was ich in dieser Datei gefunden habe
+              ShowFileDetails: Dateidetails anzeigen
               FileDetailsTitle: Dateidetails
               CloseFileDetails: Schließen und zurück zum Chat
               DownloadFile: Herunterladen
