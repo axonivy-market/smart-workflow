@@ -22,7 +22,6 @@ Dialogs:
               OutputGuardrailMessage: Die Antwort hat eine Sicherheitsprüfung nicht bestanden und wird nicht angezeigt. Versuchen Sie, Ihre Frage anders zu stellen.
               CircuitBreakerMessage: Der KI-Assistent ist derzeit ausgeschaltet. Bitte versuchen Sie es später erneut oder wenden Sie sich an Ihren Administrator.
               EmptyAnswerMessage: Die KI hat keine Antwort geliefert. Ihre Frage bleibt erhalten, Sie können es erneut versuchen.
-              AttachedFiles: '{0} Dateien angehängt'
               AttachFiles: Dateien anhängen
               ReadFile: Lesen
               ReadFileTitle: Diese Datei von der KI lesen lassen

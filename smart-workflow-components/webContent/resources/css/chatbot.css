@@ -314,18 +314,6 @@
   display: none !important;
 }
 
-.chatbot:not(.chatbot-attachments-open) .chatbot-attachment-list-collapsible > .chatbot-attachment {
-  display: none !important;
-}
-
-.chatbot-attachment-chevron {
-  transition: transform 0.15s;
-}
-
-.chatbot-attachments-open .chatbot-attachment-chevron {
-  transform: rotate(180deg);
-}
-
 .chatbot-upload-notice {
   background: var(--chatbot-warning-soft);
 }

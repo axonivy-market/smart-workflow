@@ -142,7 +142,7 @@ var AiChatbot = (function() {
     var classes = chat.root.classList;
     var busy = classes.contains('chatbot-answering') || classes.contains('chatbot-uploading');
     classes.toggle('chatbot-busy', busy);
-    chat.root.querySelectorAll('.chatbot-attach, .chatbot-attachments button:not(.chatbot-attachment-toggle), .chatbot-retry').forEach(function(button) {
+    chat.root.querySelectorAll('.chatbot-attach, .chatbot-attachments button, .chatbot-retry').forEach(function(button) {
       button.disabled = busy;
       button.classList.toggle('ui-state-disabled', busy && button.classList.contains('ui-button'));
     });
@@ -272,11 +272,6 @@ var AiChatbot = (function() {
     runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
   }
 
-  function toggleAttachments(button) {
-    var open = button.closest('.chatbot').classList.toggle('chatbot-attachments-open');
-    button.setAttribute('aria-expanded', String(open));
-  }
-
   function toggleMoreFiles(button) {
     var open = button.closest('.chatbot-file-cards').classList.toggle('chatbot-file-cards-open');
     button.setAttribute('aria-expanded', String(open));
@@ -378,7 +373,6 @@ var AiChatbot = (function() {
     pickFiles: withChat(pickFiles),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
-    toggleAttachments: toggleAttachments,
     toggleMoreFiles: toggleMoreFiles,
     retryRequest: withChat(retryRequest),
     sendAllFiles: withChat(sendAllFiles),
