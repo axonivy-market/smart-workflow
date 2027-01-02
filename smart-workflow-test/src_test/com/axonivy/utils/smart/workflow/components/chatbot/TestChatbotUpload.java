@@ -1,5 +1,6 @@
 package com.axonivy.utils.smart.workflow.components.chatbot;
 
+import static com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat.CIRCUIT_BREAKER_ENABLED;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.JPEG;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PDF;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PNG;
@@ -8,12 +9,8 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -30,20 +27,19 @@ import org.primefaces.model.file.UploadedFiles;
 
 import com.axonivy.utils.ai.Invoice;
 import com.axonivy.utils.ai.mock.MockOpenAI;
-import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChosenFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.RecordingChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.BatchFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.FileStatus;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.test.RestResourceTest;
@@ -58,33 +54,16 @@ class TestChatbotUpload {
 
   private static final String UNSUPPORTED_TYPE = "PDF, PNG, JPG, JPEG";
   private static final String CONTENT_MISMATCH = "match its file type";
-  private static final String CIRCUIT_BREAKER_ENABLED = "AI.CircuitBreaker.Enabled";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
 
-  private final Map<String, Object> clientParams = new HashMap<>();
-  private final InvoiceForm form = new InvoiceForm();
+  private final RecordingChatbotBean bean = new RecordingChatbotBean();
+  private final Map<String, Object> clientParams = bean.clientParams();
+  private final InvoiceForm form = bean.form();
   private final RecordingListener listener = new RecordingListener(form);
-  private ChatbotBean bean;
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chatbot-upload"));
-    fixture.var(OpenAiConf.API_KEY, "");
-    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
-    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
-    fixture.var(CIRCUIT_BREAKER_ENABLED, "false");
-
-    bean = new ChatbotBean() {
-      @Override
-      protected void reportToClient(String clientParam, Object value) {
-        clientParams.put(clientParam, value);
-      }
-
-      @Override
-      protected ELContext elContext() {
-        return form.elContext();
-      }
-    };
+    ChatbotChat.useMockAi(fixture, "chatbot-upload");
   }
 
   /* upload */
@@ -211,13 +190,13 @@ class TestChatbotUpload {
     assertThat(new ch.ivyteam.ivy.scripting.objects.File("chatbot/" + removedId, true).getJavaFile()).doesNotExist();
   }
 
-  /* send */
+  /* start reading */
 
   @Test
-  void sendFile_showsFileAsUserMessage() {
+  void readFile_showsFileAsUserMessage() {
     upload(file("invoice.pdf", PDF), file("scan.png", PNG));
 
-    bean.sendFile(attachment("invoice.pdf").getId());
+    bean.readFile(attachment("invoice.pdf").getId());
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
@@ -227,10 +206,10 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendFile_unknownFile_isRejected() {
+  void readFile_unknownFile_isRejected() {
     upload(file("invoice.pdf", PDF));
 
-    bean.sendFile("unknown");
+    bean.readFile("unknown");
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getChatHistory()).isEmpty();
@@ -250,7 +229,7 @@ class TestChatbotUpload {
   @Test
   void answer_extractsFile_fillsForm_callsListener_reportsReadFile() {
     var ai = ChatbotChat.answering(invoiceJson("INV-101"));
-    ChatbotFile file = send("invoice.pdf", PDF);
+    ChatbotFile file = startReading("invoice.pdf", PDF);
 
     extract();
 
@@ -291,7 +270,7 @@ class TestChatbotUpload {
   @MethodSource("acceptedFormats")
   void answer_everyAcceptedFormat_reachesTheAi(String fileName, byte[] content) {
     var ai = ChatbotChat.answering(invoiceJson("INV-102"));
-    send(fileName, content);
+    startReading(fileName, content);
 
     extract();
 
@@ -314,7 +293,7 @@ class TestChatbotUpload {
   @Test
   void answer_withoutListener_fillsForm() {
     ChatbotChat.answering(invoiceJson("INV-104"));
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression("invoice"), null, null);
 
@@ -345,7 +324,7 @@ class TestChatbotUpload {
       AppFixture fixture) {
     fixture.var(variable, value);
     ai.run();
-    ChatbotFile file = send("invoice.pdf", PDF);
+    ChatbotFile file = startReading("invoice.pdf", PDF);
 
     extract();
 
@@ -359,7 +338,7 @@ class TestChatbotUpload {
   void answer_propertyOrListenerFails_dropsFile(String property, int aiRequests) {
     var ai = ChatbotChat.answering(invoiceJson("INV-107"));
     listener.failure = new IllegalStateException("the host dialog failed");
-    ChatbotFile file = send("invoice.pdf", PDF);
+    ChatbotFile file = startReading("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression(property), null, listener);
 
@@ -437,7 +416,7 @@ class TestChatbotUpload {
     upload(file("third.jpg", JPEG));
 
     bean.sendAllFiles();
-    bean.sendFile(attachment("third.jpg").getId());
+    bean.readFile(attachment("third.jpg").getId());
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("third.jpg");
@@ -449,7 +428,7 @@ class TestChatbotUpload {
   @Test
   void question_afterFile_isAnsweredByChatAgent() {
     ChatbotChat.answering(invoiceJson("INV-1"), "It is in the form.");
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
     extract();
 
     bean.setUserMessage("Where is the data?");
@@ -460,10 +439,10 @@ class TestChatbotUpload {
     assertThat(listener.invoices).hasSize(1);
   }
 
-  private ChatbotFile send(String fileName, byte[] content) {
+  private ChatbotFile startReading(String fileName, byte[] content) {
     upload(file(fileName, content));
     ChatbotFile file = attachment(fileName);
-    bean.sendFile(file.getId());
+    bean.readFile(file.getId());
     return file;
   }
 
@@ -498,53 +477,6 @@ class TestChatbotUpload {
       answers++;
     } while (Boolean.TRUE.equals(clientParams.get(ClientParam.NEXT_FILE_PENDING)));
     return answers;
-  }
-
-  /** a file as the upload hands it over; one without content fails when it is read */
-  record ChosenFile(String name, long size, byte[] content) implements UploadedFile {
-
-    @Override
-    public String getFileName() {
-      return name;
-    }
-
-    @Override
-    public long getSize() {
-      return size;
-    }
-
-    @Override
-    public byte[] getContent() {
-      if (content == null) {
-        throw new IllegalStateException(name + " must not be read");
-      }
-      return content;
-    }
-
-    @Override
-    public InputStream getInputStream() {
-      return new ByteArrayInputStream(getContent());
-    }
-
-    @Override
-    public String getContentType() {
-      return "application/octet-stream";
-    }
-
-    @Override
-    public String getWebkitRelativePath() {
-      return null;
-    }
-
-    @Override
-    public File write(String directoryPath) {
-      throw new UnsupportedOperationException();
-    }
-
-    @Override
-    public void delete() {
-      // nothing is stored
-    }
   }
 
   /** stands for the method of the host dialog that the chatbot's extractListener names */

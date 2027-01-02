@@ -36,9 +36,9 @@
             <h:outputText value="#{attachment.name}" title="#{attachment.name}"
               styleClass="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis" />
             <span class="text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.typeLabel(attachment.name)} · #{fileDisplayBean.displaySize(attachment.size)}</span>
-            <button type="button" class="chatbot-send-file chatbot-text-button chatbot-icon-button flex-none align-items-center py-1 px-2 border-round text-primary font-semibold"
+            <button type="button" class="chatbot-read-file chatbot-text-button chatbot-icon-button flex-none align-items-center py-1 px-2 border-round text-primary font-semibold"
               title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFileTitle')}"
-              onclick="AiChatbot.sendFile('#{chatId}', '#{attachment.id}');">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFile')}</button>
+              onclick="AiChatbot.readFile('#{chatId}', '#{attachment.id}');">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFile')}</button>
             <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
               title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
               aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"

@@ -14,37 +14,23 @@ import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
 
-import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
-import com.axonivy.utils.smart.workflow.components.chatbot.TestChatbotUpload.ChosenFile;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
-import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChosenFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.RecordingChatbotBean;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.environment.IvyTest;
-import jakarta.el.ELContext;
 import jakarta.faces.component.UIOutput;
 
 @IvyTest(enableWebServer = true)
 class TestChatbotCaseStorage {
 
-  private final InvoiceForm form = new InvoiceForm();
-  private final ChatbotBean bean = new ChatbotBean() {
-    @Override
-    protected void reportToClient(String clientParam, Object value) {}
-
-    @Override
-    protected ELContext elContext() {
-      return form.elContext();
-    }
-  };
+  private final RecordingChatbotBean bean = new RecordingChatbotBean();
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chatbot-upload"));
-    fixture.var(OpenAiConf.API_KEY, "");
+    ChatbotChat.useMockAi(fixture, "chatbot-upload");
   }
 
   @AfterEach
@@ -76,7 +62,7 @@ class TestChatbotCaseStorage {
   }
 
   private void answer() {
-    bean.answer(null, null, form.expression("invoice"), null, null);
+    bean.answer(null, null, bean.form().expression("invoice"), null, null);
   }
 
   private static List<String> storedFiles() {
