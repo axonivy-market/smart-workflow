@@ -4,7 +4,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
@@ -17,11 +16,11 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
-import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
 import jakarta.el.MethodExpression;
@@ -39,10 +38,7 @@ public class ChatbotBean implements Serializable {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
     String BLOCKED_QUESTION = "blockedQuestion";
-  }
-
-  interface MessageUri {
-    String READ_FILES = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage";
+    String NEXT_FILE_PENDING = "nextFilePending";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -50,6 +46,7 @@ public class ChatbotBean implements Serializable {
   private SmartWorkflowErrorMessage error;
 
   private final ChatbotAttachments attachments = new ChatbotAttachments();
+  private ChatbotFileBatch batch;
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -73,7 +70,7 @@ public class ChatbotBean implements Serializable {
 
   public void sendMessage() {
     String question = userMessage == null ? "" : userMessage.trim();
-    if (question.isEmpty()) {
+    if (question.isEmpty() || isReadingFiles()) {
       reportAccepted(false);
       return;
     }
@@ -102,9 +99,34 @@ public class ChatbotBean implements Serializable {
   }
 
   public void readFile(String id) {
-    Optional<ChatbotFile> file = attachments.removeFromList(id);
-    file.ifPresent(this::postFile);
-    reportAccepted(file.isPresent());
+    if (isReadingFiles()) {
+      reportAccepted(false);
+      return;
+    }
+    startReading(attachments.removeFromList(id).stream().toList());
+  }
+
+  public void readAllFiles() {
+    if (isReadingFiles()) {
+      reportAccepted(false);
+      return;
+    }
+    startReading(attachments.getFiles());
+    attachments.removeAllFromList();
+  }
+
+  private void startReading(List<ChatbotFile> files) {
+    if (files.isEmpty()) {
+      reportAccepted(false);
+      return;
+    }
+    batch = new ChatbotFileBatch(files);
+    post(SmartWorkflowMessage.userFiles(batch));
+    reportAccepted(true);
+  }
+
+  private boolean isReadingFiles() {
+    return batch != null && batch.isInProgress();
   }
 
   protected void reportAccepted(boolean accepted) {
@@ -135,13 +157,9 @@ public class ChatbotBean implements Serializable {
 
   public void answer(List<String> tools, String customSystemPrompt, ValueExpression extractTo, String extractInstructions,
       MethodExpression extractListener) {
-    if (!isAnswerPending()) {
-      return;
-    }
-    SmartWorkflowMessage latest = chatHistory.getLast();
-    if (latest.hasFile()) {
-      extract(latest.getFile(), extractTo, extractInstructions, extractListener);
-    } else {
+    if (isReadingFiles()) {
+      readNextFile(extractTo, extractInstructions, extractListener);
+    } else if (isAnswerPending()) {
       chat(tools, customSystemPrompt);
     }
   }
@@ -181,15 +199,8 @@ public class ChatbotBean implements Serializable {
     chatHistory.add(message);
   }
 
-  private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
-    error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
-  }
-
-  private void extract(ChatbotFile document, ValueExpression extractTo, String instructions, MethodExpression listener) {
-    switch (read(document, extractTo, instructions, listener)) {
-      case AgentResult.Failed failed -> failExtraction(document, failed.error());
-      case AgentResult.Answered _ -> completeExtraction(document);
-    }
+  private void showError(ChatbotError reason, boolean retryAllowed) {
+    error = new SmartWorkflowErrorMessage(reason.getMessage(), retryAllowed);
   }
 
   private AgentResult read(ChatbotFile document, ValueExpression extractTo, String instructions,
@@ -214,24 +225,32 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void failExtraction(ChatbotFile document, ChatbotError reason) {
-    document.release();
-    showError(reason, false, document.getName());
-  }
-
-  private void completeExtraction(ChatbotFile document) {
+  private void storeInCase(ChatbotFile document) {
     ICase currentCase = ICase.current();
     if (currentCase != null) {
       IvyDocumentService.storeInCaseFolder(
           currentCase, ChatbotConstant.UPLOAD_FOLDER, document.getName(), document.getContent());
     }
-    document.release();
-    String content = Ivy.cms().co(MessageUri.READ_FILES, List.of(1)) + "\n• " + document.getName();
-    chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));
-    reportToClient(ClientParam.EXTRACTED, true);
   }
 
-  private void postFile(ChatbotFile file) {
-    post(SmartWorkflowMessage.userFile(file));
+  private void readNextFile(ValueExpression extractTo, String instructions, MethodExpression listener) {
+    batch.currentFile().ifPresent(file -> {
+      switch (read(file, extractTo, instructions, listener)) {
+        case AgentResult.Failed failed -> batch.markFailed(failed.error().getMessage(file.getName()));
+        case AgentResult.Answered _ -> completeReading(file);
+      }
+      file.release();
+    });
+    if (batch.isInProgress()) {
+      reportToClient(ClientParam.NEXT_FILE_PENDING, true);
+    } else {
+      post(SmartWorkflowMessage.aiFileReport(batch));
+    }
+  }
+
+  private void completeReading(ChatbotFile file) {
+    storeInCase(file);
+    batch.markRead();
+    reportToClient(ClientParam.EXTRACTED, true);
   }
 }

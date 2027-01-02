@@ -25,10 +25,19 @@ Dialogs:
               AttachFiles: Adjuntar archivos
               ReadFile: Leer
               ReadFileTitle: Dejar que la IA lea este archivo
+              ReadAllFiles: Leer todos
+              ReadAllFilesTitle: Dejar que la IA lea todos los archivos adjuntos, uno tras otro
               RemoveFile: Quitar archivo
               ExtractErrorMessage: La IA no pudo leer {0}. Para volver a intentarlo, adjunte de nuevo el archivo.
               ExtractGuardrailMessage: El archivo {0} no superó un control de seguridad, por lo que sus datos no se utilizan.
               UploadRejectedMessage: El archivo {0} no se adjuntó. Puede adjuntar como máximo {1} archivos de tipo {2}, de hasta {3} MB cada uno y {4} MB en total.
               NoFilesAttachedMessage: No se adjuntó ningún archivo.
               UploadContentMismatchMessage: El archivo {0} no se adjuntó porque su contenido no coincide con su tipo de archivo.
+              ReadingWaiting: En espera
+              ReadingInProgress: Leyendo...
+              ReadingDone: Archivo leído
+              ReadingFailed: No se pudo leer
               ReadFilesMessage: 'Archivos procesados: {0}'
+              ReadFilesFailedMessage: 'Tuve problemas con estos archivos, así que no pude leerlos:'
+              ShowFewerFiles: Mostrar menos
+              ShowMoreFiles: Mostrar {0} más

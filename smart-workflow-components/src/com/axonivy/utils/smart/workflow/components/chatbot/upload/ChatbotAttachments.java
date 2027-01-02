@@ -68,6 +68,11 @@ public final class ChatbotAttachments implements Serializable {
     return found;
   }
 
+  public void removeAllFromList() {
+    files.clear();
+    clearNotices();
+  }
+
   private static String rejectedNotice(String fileName) {
     String supportedTypes = String.join(", ", ChatbotConstant.SUPPORTED_EXTENSIONS).toUpperCase();
     return ChatbotError.UPLOAD_REJECTED.getMessage(fileName, ChatbotConstant.MAX_FILES, supportedTypes,

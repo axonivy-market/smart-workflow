@@ -60,6 +60,7 @@ var AiChatbot = (function() {
     if (args?.accepted !== true) {
       refreshThread(chat);
       chat.input.focus();
+      resumeReading(chat, args);
       return;
     }
     clearInput(chat);
@@ -89,6 +90,14 @@ var AiChatbot = (function() {
     refreshThread(chat);
     if (args?.extracted === true) {
       runCommand(chat, 'showExtracted');
+    }
+    if (args?.nextFilePending === true) {
+      waitForAnswer(chat);
+      return;
+    }
+    // args is undefined when the request failed; Retry then goes on reading
+    if (args) {
+      setReadingFiles(chat, false);
     }
     typeOutNewAnswer(chat);
     chat.input.focus();
@@ -220,27 +229,52 @@ var AiChatbot = (function() {
   }
 
   function readFile(chat, fileId) {
+    runReadCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function readAllFiles(chat) {
+    runReadCommand(chat, 'readAllFiles');
+  }
+
+  function setReadingFiles(chat, reading) {
+    chat.root.classList.toggle('chatbot-reading-files', reading);
+  }
+
+  function runReadCommand(chat, command, params) {
     if (isBusy(chat)) { return; }
     // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
+    setReadingFiles(chat, true);
     setAnswering(chat, true);
-    runCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
+    runCommand(chat, command, params);
   }
 
   function afterReadFile(chat, args) {
     // the file is no longer attached, or the request failed
     if (args?.accepted !== true) {
+      setReadingFiles(chat, false);
       setAnswering(chat, false);
       refreshThread(chat);
+      resumeReading(chat, args);
       return;
     }
     popLatestUserMessage(chat);
     waitForAnswer(chat);
   }
 
+  /* a lost connection stops the reading, and the server refuses everything else until the files are read */
+  function resumeReading(chat, args) {
+    if (args?.accepted === false) { waitForAnswer(chat); }
+  }
+
   function removeFile(chat, fileId) {
     if (isBusy(chat)) { return; }
     runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function toggleMoreFiles(button) {
+    var open = button.closest('.chatbot-file-cards').classList.toggle('chatbot-file-cards-open');
+    button.setAttribute('aria-expanded', String(open));
   }
 
   /* message thread */
@@ -337,9 +371,11 @@ var AiChatbot = (function() {
     handleKeyDown: handleKeyDown,
     init: withChat(init),
     pickFiles: withChat(pickFiles),
+    readAllFiles: withChat(readAllFiles),
     readFile: withChat(readFile),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
+    toggleMoreFiles: toggleMoreFiles,
     retryRequest: withChat(retryRequest),
     uploadStarted: withChat(uploadStarted)
   };

@@ -25,10 +25,19 @@ Dialogs:
               AttachFiles: Joindre des fichiers
               ReadFile: Lire
               ReadFileTitle: Faire lire ce fichier par l'IA
+              ReadAllFiles: Tout lire
+              ReadAllFilesTitle: Faire lire tous les fichiers joints par l'IA, l'un après l'autre
               RemoveFile: Retirer le fichier
               ExtractErrorMessage: L'IA n'a pas pu lire {0}. Pour réessayer, joignez à nouveau le fichier.
               ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées.
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
               NoFilesAttachedMessage: Aucun fichier n'a été joint.
               UploadContentMismatchMessage: Le fichier {0} n'a pas été joint, car son contenu ne correspond pas à son type de fichier.
+              ReadingWaiting: En attente
+              ReadingInProgress: Lecture...
+              ReadingDone: Fichier lu
+              ReadingFailed: Lecture impossible
               ReadFilesMessage: 'Fichiers traités : {0}'
+              ReadFilesFailedMessage: "J'ai eu des difficultés avec ces fichiers, je n'ai donc pas pu les lire :"
+              ShowFewerFiles: Afficher moins
+              ShowMoreFiles: Afficher {0} de plus

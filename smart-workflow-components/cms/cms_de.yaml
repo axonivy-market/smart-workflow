@@ -25,10 +25,19 @@ Dialogs:
               AttachFiles: Dateien anhängen
               ReadFile: Lesen
               ReadFileTitle: Diese Datei von der KI lesen lassen
+              ReadAllFiles: Alle lesen
+              ReadAllFilesTitle: Alle angehängten Dateien nacheinander von der KI lesen lassen
               RemoveFile: Datei entfernen
               ExtractErrorMessage: Die KI konnte {0} nicht lesen. Hängen Sie die Datei erneut an, um es noch einmal zu versuchen.
               ExtractGuardrailMessage: Die Datei {0} hat eine Sicherheitsprüfung nicht bestanden, ihre Daten werden daher nicht verwendet.
               UploadRejectedMessage: Die Datei {0} wurde nicht angehängt. Sie können höchstens {1} Dateien vom Typ {2} anhängen, jede bis zu {3} MB und zusammen bis zu {4} MB.
               NoFilesAttachedMessage: Es wurde keine Datei angehängt.
               UploadContentMismatchMessage: Die Datei {0} wurde nicht angehängt, weil ihr Inhalt nicht zu ihrem Dateityp passt.
+              ReadingWaiting: Wartet
+              ReadingInProgress: Wird gelesen...
+              ReadingDone: Datei gelesen
+              ReadingFailed: Nicht lesbar
               ReadFilesMessage: 'Verarbeitete Dateien: {0}'
+              ReadFilesFailedMessage: 'Mit diesen Dateien hatte ich Probleme, deshalb konnte ich sie nicht lesen:'
+              ShowFewerFiles: Weniger anzeigen
+              ShowMoreFiles: '{0} weitere anzeigen'

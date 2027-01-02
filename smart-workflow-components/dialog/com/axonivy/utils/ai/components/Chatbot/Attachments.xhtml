@@ -3,6 +3,7 @@
   <!-- the attachments: uploaded files that wait to be sent; always rendered, so every request can update it -->
   <h:panelGroup id="attachments" layout="block" styleClass="chatbot-attachments flex flex-column gap-1 mb-2">
     <ui:fragment rendered="#{uploadEnabled}">
+      <!-- notices from PrimeFaces -->
       <ui:param name="uploadMessages" value="#{facesContext.getMessageList(chatId.concat(':upload'))}" />
       <ui:repeat value="#{uploadMessages}" var="message">
         <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
@@ -11,27 +12,40 @@
             styleClass="flex-1 min-w-0 line-height-3" />
         </div>
       </ui:repeat>
+      <!-- notices from chatbot -->
       <ui:repeat value="#{chat.uploadNotices}" var="notice" rendered="#{empty uploadMessages}">
         <div class="chatbot-upload-notice flex align-items-center gap-2 py-1 px-2 border-round text-sm" role="alert">
           <i class="ti ti-alert-triangle flex-none text-lg text-orange-500" aria-hidden="true" />
           <h:outputText value="#{notice}" styleClass="flex-1 min-w-0 line-height-3" />
         </div>
       </ui:repeat>
-      <ui:repeat value="#{chat.attachments}" var="attachment">
-        <div class="chatbot-attachment flex align-items-center gap-2 py-1 pr-1 pl-2 border-1 surface-border border-round surface-card">
-          <i class="#{fileDisplayBean.icon(attachment.name)} flex-none text-xl text-primary" aria-hidden="true" />
-          <h:outputText value="#{attachment.name}" title="#{attachment.name}"
-            styleClass="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis" />
-          <span class="text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.typeLabel(attachment.name)} · #{fileDisplayBean.displaySize(attachment.size)}</span>
-          <button type="button" class="chatbot-read-file chatbot-text-button chatbot-icon-button flex-none align-items-center py-1 px-2 border-round text-primary font-semibold"
-            title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFileTitle')}"
-            onclick="AiChatbot.readFile('#{chatId}', '#{attachment.id}');">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFile')}</button>
-          <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
-            title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
-            aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
-            onclick="AiChatbot.removeFile('#{chatId}', '#{attachment.id}');"><i class="ti ti-x" aria-hidden="true" /></button>
-        </div>
-      </ui:repeat>
+      <!-- read all -->
+      <ui:fragment rendered="#{chat.attachments.size() ge 2}">
+        <button type="button" class="chatbot-read-all-files chatbot-text-button chatbot-icon-button align-self-end align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
+          title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
+          onclick="AiChatbot.readAllFiles('#{chatId}');">
+          <i class="ti ti-files" aria-hidden="true" />
+          #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{chat.attachments.size()})
+        </button>
+      </ui:fragment>
+      <!-- one row per file -->
+      <div class="flex flex-column gap-1 max-h-9rem overflow-y-auto">
+        <ui:repeat value="#{chat.attachments}" var="attachment">
+          <div class="chatbot-attachment flex align-items-center gap-2 py-1 pr-1 pl-2 border-1 surface-border border-round surface-card">
+            <i class="#{fileDisplayBean.icon(attachment.name)} flex-none text-xl text-primary" aria-hidden="true" />
+            <h:outputText value="#{attachment.name}" title="#{attachment.name}"
+              styleClass="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis" />
+            <span class="text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.typeLabel(attachment.name)} · #{fileDisplayBean.displaySize(attachment.size)}</span>
+            <button type="button" class="chatbot-read-file chatbot-text-button chatbot-icon-button flex-none align-items-center py-1 px-2 border-round text-primary font-semibold"
+              title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFileTitle')}"
+              onclick="AiChatbot.readFile('#{chatId}', '#{attachment.id}');">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFile')}</button>
+            <button type="button" class="chatbot-remove-file chatbot-icon-button p-1 border-round text-base"
+              title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
+              aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/RemoveFile')}"
+              onclick="AiChatbot.removeFile('#{chatId}', '#{attachment.id}');"><i class="ti ti-x" aria-hidden="true" /></button>
+          </div>
+        </ui:repeat>
+      </div>
     </ui:fragment>
   </h:panelGroup>
 </ui:composition>

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.primefaces.event.FilesUploadEvent;
@@ -32,24 +33,25 @@ class TestChatbotCaseStorage {
     ChatbotChat.useMockAi(fixture, "chatbot-upload");
   }
 
+  @AfterEach
+  void deleteStoredFiles() {
+    var documents = Ivy.wfCase().documents();
+    documents.getAll().forEach(documents::delete);
+  }
+
   @Test
-  void answer_storesFileInCase_onlyOnceItIsRead() {
-    ChatbotChat.answering("not an invoice");
-    upload("invoice.pdf", "neverRead.pdf");
+  void readAll_storesEachFileOnceItIsRead_andNoFailedFile() {
+    ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice");
+    upload("invoice.pdf", "failed.pdf");
+    bean.readAllFiles();
 
-    read("invoice.pdf");
+    answer();
 
-    assertThat(bean.getError()).isNotNull();
-    assertThat(Ivy.wfCase().documents().getAll()).isEmpty();
+    assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
 
-    ChatbotChat.answering(invoiceJson("INV-108"));
-    upload("invoice.pdf");
-    read("invoice.pdf");
+    answer();
 
-    assertThat(bean.getError()).isNull();
-    assertThat(Ivy.wfCase().documents().getAll())
-        .extracting(document -> document.getRelativePath().asString())
-        .containsExactly("Chat Upload/" + Ivy.wfTask().getId() + "/invoice.pdf");
+    assertThat(storedFiles()).containsExactly(folder() + "invoice.pdf");
   }
 
   private void upload(String... fileNames) {
@@ -59,11 +61,17 @@ class TestChatbotCaseStorage {
     bean.uploadFiles(new FilesUploadEvent(new UIOutput(), new UploadedFiles(files)));
   }
 
-  private void read(String fileName) {
-    bean.getAttachments().stream()
-        .filter(file -> file.getName().equals(fileName))
-        .findFirst()
-        .ifPresent(file -> bean.readFile(file.getId()));
+  private void answer() {
     bean.answer(null, null, bean.form().expression("invoice"), null, null);
+  }
+
+  private static List<String> storedFiles() {
+    return Ivy.wfCase().documents().getAll().stream()
+        .map(document -> document.getRelativePath().asString())
+        .toList();
+  }
+
+  private static String folder() {
+    return "Chat Upload/" + Ivy.wfTask().getId() + "/";
   }
 }

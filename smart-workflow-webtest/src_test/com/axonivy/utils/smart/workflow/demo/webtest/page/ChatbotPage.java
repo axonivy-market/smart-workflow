@@ -20,6 +20,7 @@ public class ChatbotPage {
     String FILE_MESSAGES = ".chatbot-message-user .chatbot-file";
     String AI_ANSWERS = ".chatbot-message-ai .chatbot-answer";
     String FILE_CARDS = ".chatbot-message-ai .chatbot-file-card";
+    String MORE_FILES = ".chatbot-message-ai .chatbot-more-files";
     String ERROR = ".chatbot-error";
     String RETRY = ".chatbot-error [id$=':retry']";
     String ATTACH = ".chatbot .chatbot-attach";
@@ -27,6 +28,7 @@ public class ChatbotPage {
     String ATTACHMENTS = ".chatbot-attachment";
     String READ_FILE = ".chatbot-read-file";
     String REMOVE_FILE = ".chatbot-remove-file";
+    String READ_ALL_FILES = ".chatbot .chatbot-read-all-files";
     String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
   }
 
@@ -64,6 +66,10 @@ public class ChatbotPage {
     return $$(Css.FILE_CARDS);
   }
 
+  public SelenideElement moreFiles() {
+    return $(Css.MORE_FILES);
+  }
+
   public SelenideElement error() {
     return $(Css.ERROR);
   }
@@ -79,6 +85,10 @@ public class ChatbotPage {
   /** the uploaded files that wait to be read */
   public ElementsCollection attachments() {
     return $$(Css.ATTACHMENTS);
+  }
+
+  public SelenideElement readAllFiles() {
+    return $(Css.READ_ALL_FILES);
   }
 
   public ElementsCollection uploadNotices() {

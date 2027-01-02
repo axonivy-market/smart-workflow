@@ -7,7 +7,6 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.TEXT;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.invoiceJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -36,6 +35,8 @@ import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.RecordingChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.BatchFile;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.FileStatus;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
 
@@ -200,7 +201,7 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
     var message = bean.getChatHistory().getLast();
     assertThat(message.isUser()).isTrue();
-    assertThat(message.getFile().getName()).isEqualTo("invoice.pdf");
+    assertThat(message.getBatch().names()).containsExactly("invoice.pdf");
   }
 
   @Test
@@ -214,12 +215,20 @@ class TestChatbotUpload {
     assertThat(bean.getAttachments()).hasSize(1);
   }
 
+  @Test
+  void readAllFiles_withoutFiles_isRejected() {
+    bean.readAllFiles();
+
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
+    assertThat(bean.getChatHistory()).isEmpty();
+  }
+
   /* read one file */
 
   @Test
   void answer_extractsFile_fillsForm_callsListener_reportsReadFile() {
     var ai = ChatbotChat.answering(invoiceJson("INV-101"));
-    startReading("invoice.pdf", PDF);
+    ChatbotFile file = startReading("invoice.pdf", PDF);
 
     extract();
 
@@ -230,19 +239,20 @@ class TestChatbotUpload {
     assertThat(invoice.getItems()).hasSize(1);
     assertThat(listener.invoices).as("the form is filled before the listener is called").containsExactly(invoice);
     assertThat(bean.getError()).isNull();
-    assertThat(clientParams).containsEntry(ClientParam.EXTRACTED, true);
+    assertThat(clientParams)
+        .containsEntry(ClientParam.EXTRACTED, true)
+        .doesNotContainKey(ClientParam.NEXT_FILE_PENDING);
     assertThat(bean.getChatHistory())
-        .extracting(SmartWorkflowMessage::getRole, SmartWorkflowMessage::getContent)
-        .containsExactly(
-            tuple(MessageRole.USER, "[uploaded document: invoice.pdf]"),
-            tuple(MessageRole.AI, "Processed 1 file(s)\n• invoice.pdf"));
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent())
-        .as("the upload is released after the extraction")
-        .isNull();
+        .extracting(SmartWorkflowMessage::getRole)
+        .containsExactly(MessageRole.USER, MessageRole.AI);
+    assertThat(bean.getChatHistory().getFirst().getBatch().names()).containsExactly("invoice.pdf");
+    assertThat(file.getContent()).as("the upload is released after the extraction").isNull();
 
     var report = bean.getChatHistory().getLast();
     assertThat(report.isFileReport()).isTrue();
-    assertThat(report.getReadFiles()).extracting(ChatbotFile::getName).containsExactly("invoice.pdf");
+    assertThat(report.getContent()).isEqualTo("Processed 1 file(s)\n• invoice.pdf");
+    assertThat(report.getBatch().getFailedFiles()).isEmpty();
+    assertThat(report.getBatch().getReadFiles()).extracting(BatchFile::getName).containsExactly("invoice.pdf");
 
     assertThat(ai.requests()).hasSize(1);
     assertThat(ai.lastSystemMessage()).contains(INSTRUCTIONS);
@@ -288,8 +298,8 @@ class TestChatbotUpload {
 
     assertThat(bean.getError()).isNull();
     assertThat(form.getInvoice().getInvoiceNumber()).isEqualTo("INV-104");
-    assertThat(bean.getChatHistory().getLast().getReadFiles())
-        .extracting(ChatbotFile::getName)
+    assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
+        .extracting(BatchFile::getName)
         .containsExactly("invoice.pdf");
   }
 
@@ -309,16 +319,15 @@ class TestChatbotUpload {
 
   @ParameterizedTest
   @MethodSource("extractionFailures")
-  void answer_extractionFails_dropsFile_doesNotCallListener(String variable, String value, Runnable ai, String message,
+  void answer_extractionFails_dropsFile_doesNotCallListener(String variable, String value, Runnable ai, String reason,
       AppFixture fixture) {
     fixture.var(variable, value);
     ai.run();
-    startReading("invoice.pdf", PDF);
+    ChatbotFile file = startReading("invoice.pdf", PDF);
 
     extract();
 
-    assertFileDropped();
-    assertThat(bean.getError().getContent()).contains(message);
+    assertFileDropped(file, reason);
     assertThat(listener.invoices).isEmpty();
     assertThat(bean.getUserMessage()).as("only a question goes back into the message box").isNull();
   }
@@ -328,20 +337,87 @@ class TestChatbotUpload {
   void answer_propertyOrListenerFails_dropsFile(String property, int aiRequests) {
     var ai = ChatbotChat.answering(invoiceJson("INV-107"));
     listener.failure = new IllegalStateException("the host dialog failed");
-    startReading("invoice.pdf", PDF);
+    ChatbotFile file = startReading("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression(property), null, listener);
 
-    assertFileDropped();
-    assertThat(bean.getError().getContent()).contains("couldn't read invoice.pdf");
+    assertFileDropped(file, "couldn't read invoice.pdf");
     assertThat(ai.requests()).hasSize(aiRequests);
   }
 
-  private void assertFileDropped() {
-    assertThat(bean.getError().isRetryAllowed()).isFalse();
+  private void assertFileDropped(ChatbotFile file, String reason) {
     assertThat(clientParams).doesNotContainKey(ClientParam.EXTRACTED);
-    assertThat(bean.getChatHistory()).as("the chat does not say that the file was read").hasSize(1);
-    assertThat(bean.getChatHistory().getFirst().getFile().getContent()).isNull();
+    assertThat(bean.getError()).as("the report tells about the failure").isNull();
+    var report = bean.getChatHistory().getLast().getBatch();
+    assertThat(report.getReadFiles()).isEmpty();
+    assertThat(report.getFailedFiles()).singleElement().extracting(BatchFile::getReason).asString().contains(reason);
+    assertThat(file.getContent()).isNull();
+  }
+
+  /* read all */
+
+  @Test
+  void readAllFiles_showsFilesInOneMessage_readsThemOneByOne() {
+    var ai = ChatbotChat.answering(invoiceJson("INV-1"), invoiceJson("INV-2"), invoiceJson("INV-3"));
+    upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
+
+    bean.readAllFiles();
+
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
+    assertThat(bean.getAttachments()).isEmpty();
+    var files = bean.getChatHistory().getLast();
+    assertThat(files.getBatch().names()).containsExactly("first.pdf", "second.png", "third.jpg");
+    assertThat(statuses(files)).containsExactly(FileStatus.READING, FileStatus.WAITING, FileStatus.WAITING);
+
+    assertThat(extractWhileNextFileIsPending()).as("one answer per file").isEqualTo(3);
+
+    assertThat(ai.requests()).hasSize(3);
+    assertThat(bean.getError()).isNull();
+    assertThat(statuses(files)).containsExactly(FileStatus.READ, FileStatus.READ, FileStatus.READ);
+    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-2", "INV-3");
+    assertThat(bean.getChatHistory())
+        .extracting(SmartWorkflowMessage::getContent)
+        .containsExactly(files.getContent(), "Processed 3 file(s)\n• first.pdf\n• second.png\n• third.jpg");
+    assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
+        .extracting(BatchFile::getName)
+        .containsExactly("first.pdf", "second.png", "third.jpg");
+  }
+
+  @Test
+  void readAllFiles_failedFile_isReportedAndDropped() {
+    ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice", invoiceJson("INV-3"));
+    upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
+
+    bean.readAllFiles();
+    assertThat(extractWhileNextFileIsPending()).as("a failure does not stop the others").isEqualTo(3);
+
+    assertThat(bean.getError()).as("the report tells about the failure").isNull();
+    assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-3");
+    var report = bean.getChatHistory().getLast();
+    assertThat(report.getBatch().getReadFiles()).extracting(BatchFile::getName).containsExactly("first.pdf", "third.jpg");
+    assertThat(report.getBatch().getFailedFiles()).singleElement().satisfies(failed -> {
+      assertThat(failed.getName()).isEqualTo("second.png");
+      assertThat(failed.getReason()).contains("couldn't read second.png");
+    });
+    assertThat(report.getContent())
+        .startsWith("Processed 2 file(s)\n• first.pdf\n• third.jpg\n\n")
+        .contains("• second.png: The AI couldn't read second.png.");
+    assertThat(bean.getAttachments()).isEmpty();
+  }
+
+  @Test
+  void readFiles_whileReading_isRejected() {
+    ChatbotChat.answering(invoiceJson("INV-1"));
+    upload(file("first.pdf", PDF), file("second.png", PNG));
+    bean.readAllFiles();
+    upload(file("third.jpg", JPEG));
+
+    bean.readAllFiles();
+    bean.readFile(attachment("third.jpg").getId());
+
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
+    assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("third.jpg");
+    assertThat(bean.getChatHistory()).hasSize(1);
   }
 
   /* chat and files */
@@ -360,9 +436,11 @@ class TestChatbotUpload {
     assertThat(listener.invoices).hasSize(1);
   }
 
-  private void startReading(String fileName, byte[] content) {
+  private ChatbotFile startReading(String fileName, byte[] content) {
     upload(file(fileName, content));
-    bean.readFile(attachment(fileName).getId());
+    ChatbotFile file = attachment(fileName);
+    bean.readFile(file.getId());
+    return file;
   }
 
   private void upload(UploadedFile... files) {
@@ -380,9 +458,22 @@ class TestChatbotUpload {
         .orElseThrow();
   }
 
+  private static List<FileStatus> statuses(SmartWorkflowMessage files) {
+    return files.getBatch().getFiles().stream().map(BatchFile::getStatus).toList();
+  }
+
   private void extract() {
     clientParams.clear();
     bean.answer(null, null, form.expression("invoice"), INSTRUCTIONS, listener);
+  }
+
+  private int extractWhileNextFileIsPending() {
+    int answers = 0;
+    do {
+      extract();
+      answers++;
+    } while (Boolean.TRUE.equals(clientParams.get(ClientParam.NEXT_FILE_PENDING)));
+    return answers;
   }
 
   /** stands for the method of the host dialog that the chatbot's extractListener names */

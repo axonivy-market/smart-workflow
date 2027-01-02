@@ -90,9 +90,12 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 1. The user selects the paperclip button and chooses one or several files. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
 2. The user decides what the AI reads:
    - **Read** next to a file sends that one file.
+   - **Read all** sends all listed files, when there are at least two. Each file is read on its own and gives one object.
    - The **x** next to a file removes it.
-3. The file that is sent appears in the chat as a message of the user.
-4. When the AI is done, the chat answers "Processed 1 file(s)", with a card for the file.
+3. The files that are sent appear in the chat as a message of the user.
+4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file.
+
+The object of each file is set as soon as that file was read, so a form can fill up while the other files are still being read.
 
 ### Supported files
 
@@ -151,9 +154,13 @@ The chatbot only updates itself. To show the extracted data, name the components
 
 The update runs after each successful extraction, in a request of its own. Chat answers never trigger it, so they do not reset what a user typed into your fields.
 
+### Instructions that depend on earlier files
+
+`extractInstructions` can contain values of your dialog, like `#{data.knownItems}` in the demo. They are inserted again before each file. When the invoice is read first, the AI gets its item names together with the next document. Files are read in the order they were attached.
+
 ### When an extraction fails
 
-When a document cannot be read, the chat shows an error and drops the file. `extractTo` keeps its value and your listener is not called. To try again, the user attaches the file again. This happens when:
+When a document cannot be read, the chatbot drops the file. The answer lists it under the ones that could not be read, and its card tells why. `extractTo` keeps its value and your listener is not called. To try again, the user attaches the file again. This happens when:
 
 - the AI service fails or returns something that does not fit the class,
 - a [guardrail](guardrails.md) blocks the request or the result,
@@ -162,6 +169,8 @@ When a document cannot be read, the chat shows an error and drops the file. `ext
 - your listener throws an exception. `extractTo` already contains the new object then.
 
 The log contains the cause.
+
+With **Read all**, a failure does not stop the other files.
 
 A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: `extractTo` is set to the empty object. Use a listener if your form must keep its values then. The demo ignores an invoice without a number or items.
 

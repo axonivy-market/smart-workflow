@@ -25,10 +25,19 @@ Dialogs:
               AttachFiles: Attach files
               ReadFile: Read
               ReadFileTitle: Let the AI read this file
+              ReadAllFiles: Read all
+              ReadAllFilesTitle: Let the AI read all attached files, one after the other
               RemoveFile: Remove file
               ExtractErrorMessage: The AI couldn't read {0}. To try again, attach the file again.
               ExtractGuardrailMessage: The file {0} didn't pass a safety check, so its data isn't used.
               UploadRejectedMessage: The file {0} wasn't attached. You can attach up to {1} files of type {2}, each up to {3} MB and {4} MB in total.
               NoFilesAttachedMessage: No files were attached.
               UploadContentMismatchMessage: The file {0} wasn't attached, because its content doesn't match its file type.
+              ReadingWaiting: Waiting
+              ReadingInProgress: Reading...
+              ReadingDone: File is read
+              ReadingFailed: Couldn't read
               ReadFilesMessage: Processed {0} file(s)
+              ReadFilesFailedMessage: "I had trouble with these, so I couldn't read them:"
+              ShowFewerFiles: Show less
+              ShowMoreFiles: Show {0} more
