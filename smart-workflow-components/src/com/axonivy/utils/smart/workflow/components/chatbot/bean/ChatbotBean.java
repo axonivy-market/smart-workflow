@@ -119,7 +119,7 @@ public class ChatbotBean implements Serializable {
     attachments.deleteFile(id);
   }
 
-  public void sendFile(String id) {
+  public void readFile(String id) {
     if (isReadingFiles()) {
       reportAccepted(false);
       return;
@@ -127,7 +127,7 @@ public class ChatbotBean implements Serializable {
     startReading(attachments.removeFromList(id).stream().toList());
   }
 
-  public void sendAllFiles() {
+  public void readAllFiles() {
     if (isReadingFiles()) {
       reportAccepted(false);
       return;

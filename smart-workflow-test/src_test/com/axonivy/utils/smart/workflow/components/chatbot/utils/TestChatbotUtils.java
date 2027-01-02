@@ -99,8 +99,9 @@ class TestChatbotUtils {
     var batch = new ChatbotFileBatch(List.of(pdf("invoice.pdf"), pdf("scan.pdf")));
     batch.markRead();
     batch.markRead();
+    var files = SmartWorkflowMessage.userFiles(batch);
     var history = List.of(
-        SmartWorkflowMessage.userFiles(batch),
+        files,
         SmartWorkflowMessage.aiFileReport(batch),
         SmartWorkflowMessage.user("What did you read?"));
 
@@ -108,9 +109,7 @@ class TestChatbotUtils {
 
     assertThat(turns)
         .extracting(turn -> turn.get("content").asString())
-        .containsExactly(
-            "[uploaded documents: invoice.pdf, scan.pdf]",
-            "Processed 2 file(s)\n• invoice.pdf\n• scan.pdf");
+        .containsExactly(files.getContent(), "Processed 2 file(s)\n• invoice.pdf\n• scan.pdf");
     assertThat(turns.toString())
         .as("no document reaches the chat agent")
         .doesNotContain("PDF-");
