@@ -12,10 +12,29 @@ Dialogs:
               InvoiceUploadForm:
                 AssistantName: Invoice assistant
                 Close: Close
+                Conditions: Conditions
+                CustomerName: Customer
                 DownloadDemoDocuments: Download demo documents
+                DueDate: Due date
+                Duration: Duration
                 IntroStepAttach: Attach an invoice.
+                IntroStepDetails: Read the item documents, then click an item for its details.
+                IntroStepRead: Click Read to fill in the form.
                 IntroTitle: Let's read your invoices
+                InvoiceDate: Invoice date
+                InvoiceHeader: Invoice
+                InvoiceNumber: Invoice number
+                ItemDescription: Description
+                ItemQuantity: Quantity
+                ItemsTotal: Items total
+                ItemTotal: Total
+                ItemUnitPrice: Unit price
+                NoItemDetails: No details yet
+                NoItems: No items yet
+                ShowItemDetails: Show the details of this item
                 Title: Invoice Upload
+                TaxAmount: Tax
+                TotalAmount: Total amount
               shopping:
                 product:
                   ProductCreation:

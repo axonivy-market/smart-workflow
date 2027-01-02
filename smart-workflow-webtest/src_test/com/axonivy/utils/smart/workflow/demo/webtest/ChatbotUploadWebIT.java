@@ -1,15 +1,22 @@
 package com.axonivy.utils.smart.workflow.demo.webtest;
 
 import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.always;
+import static com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.whenRequestContains;
 import static com.codeborne.selenide.CollectionCondition.size;
+import static com.codeborne.selenide.CollectionCondition.sizeGreaterThan;
+import static com.codeborne.selenide.CollectionCondition.texts;
 import static com.codeborne.selenide.Condition.disabled;
 import static com.codeborne.selenide.Condition.enabled;
+import static com.codeborne.selenide.Condition.exactValue;
 import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
+import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
+import static com.codeborne.selenide.Selenide.$$;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
+import static com.codeborne.selenide.SetValueOptions.withDate;
 
 import java.io.File;
 import java.io.IOException;
@@ -17,6 +24,7 @@ import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,8 +34,11 @@ import com.axonivy.ivy.webtest.IvyWebTest;
 import com.axonivy.ivy.webtest.engine.EngineUrl;
 import com.axonivy.ivy.webtest.engine.WebAppFixture;
 import com.axonivy.utils.smart.workflow.demo.webtest.fixture.MockAiFixture;
+import com.axonivy.utils.smart.workflow.demo.webtest.mock.WebTestMockRule.Failure;
 import com.axonivy.utils.smart.workflow.demo.webtest.page.ChatbotPage;
 import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
+import com.codeborne.selenide.ElementsCollection;
+import com.codeborne.selenide.SelenideElement;
 
 @IvyWebTest(browser = "chrome")
 class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
@@ -38,6 +49,14 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   private static final Path SAMPLES = Path.of("..", "smart-workflow-demo", "cms", "Features", "FileExtractionDemo");
   private static final File INVOICE_PDF = sample("InvoicePdf.pdf");
   private static final File INVOICE_PNG = sample("InvoiceImage.png");
+  private static final File FEATURE_PNG = sample("FeatureDevelopmentImage.png");
+
+  private static final String EXTRACTION = "itemDetails";
+  private static final String PDF_REQUEST = "application/pdf";
+
+  private static final String TYPED_TEXT = "not sent yet";
+  private static final String ITEM = "Hosting Setup";
+  private static final String INVOICE = invoice("INV-101", "Acme Corp");
 
   private WebAppFixture fixture;
   private ChatbotPage chatbot;
@@ -69,15 +88,77 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
   }
 
   @Test
-  void attachedFile_canBeRemoved() {
+  void readsUploadedInvoice_fillsForm() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+
+    chatbot.upload(INVOICE_PDF);
+    chatbot.attachments().shouldHave(size(1));
+    chatbot.attachments().first().shouldHave(text("InvoicePdf.pdf"), text("PDF"));
+    chatbot.fileMessages().shouldHave(size(0));
+    invoiceNumber().shouldHave(exactValue(""));
+    chatbot.question().setValue(TYPED_TEXT);
+
+    chatbot.read("InvoicePdf.pdf");
+
+    chatbot.fileMessages().shouldHave(size(1));
+    chatbot.fileMessages().first().shouldHave(text("InvoicePdf.pdf"), text("PDF"));
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.answers().first().shouldHave(text("Processed 1 file(s)"));
+    chatbot.fileCards().shouldHave(texts("InvoicePdf.pdf"));
+    chatbot.error().shouldNot(exist);
+    chatbot.attachments().shouldHave(size(0));
+    chatbot.question().shouldHave(exactValue(TYPED_TEXT));
+
+    invoiceNumber().shouldHave(value("INV-101"));
+    $("[id$=':customerName']").shouldHave(value("Acme Corp"));
+    $("[id$=':invoiceDate']").shouldHave(value("2024-09-01"));
+    $("[id$=':totalAmount']").shouldHave(text("119.00 USD"));
+    $("[id$=':taxAmount']").shouldHave(text("19.00 USD"));
+    items().shouldHave(size(1)).first().shouldHave(text(ITEM), text("No details yet"));
+  }
+
+  @Test
+  void readsItemDocument_linksItsDetailsToTheInvoiceItem() {
+    var otherItem = "Premium " + ITEM;
+    mockAi(
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE.replace("[{", "[{\"description\": \"%s\"}, {".formatted(otherItem))),
+        whenRequestContains(otherItem + "; " + ITEM + "; ").thenAnswer(itemDetails(ITEM, "Servers set up and configured.")));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    items().shouldHave(size(2)).last().shouldHave(text("No details yet"));
+    dueDate().setValue(withDate(LocalDate.of(2024, 10, 15)));
+
+    chatbot.upload(FEATURE_PNG);
+    chatbot.read("FeatureDevelopmentImage.png");
+
+    chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
+    items().first().shouldHave(text(otherItem), text("No details yet"));
+    items().last().shouldNotHave(text("No details yet"));
+    items().last().$("a").shouldHave(text(ITEM)).click();
+    $(".item-details-dialog").shouldBe(visible)
+        .shouldHave(text(ITEM), text("Servers set up and configured."), text("2 days"));
+    invoiceNumber().shouldHave(value("INV-101"));
+    dueDate().shouldHave(value("2024-10-15"));
+  }
+
+  @Test
+  void readsOnlyTheChosenFile() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
     openChatbot();
 
     chatbot.upload(INVOICE_PNG, INVOICE_PDF);
-    chatbot.attachments().shouldHave(size(2));
-    chatbot.attachments().first().shouldHave(text("InvoiceImage.png"), text("PNG"));
+    chatbot.read("InvoiceImage.png");
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.fileCards().shouldHave(texts("InvoiceImage.png"));
+    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"));
 
     chatbot.remove("InvoicePdf.pdf");
-    chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoiceImage.png"));
+    chatbot.attachments().shouldHave(size(0));
+    chatbot.answers().shouldHave(size(1));
   }
 
   @Test
@@ -112,6 +193,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     try (var file = new RandomAccessFile(large, "rw")) {
       file.setLength(6L * 1024 * 1024);
     }
+    File scan = Files.copy(large.toPath(), temp.resolve("scan.pdf")).toFile();
     openChatbot();
 
     chatbot.upload(large, INVOICE_PDF);
@@ -119,10 +201,53 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.attachments().shouldHave(size(1)).first().shouldHave(text("InvoicePdf.pdf"));
     chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("large.pdf"), text("5 MB"));
 
-    chatbot.upload(large);
+    chatbot.upload(scan);
 
-    chatbot.uploadNotices().shouldHave(size(1)).first().shouldHave(text("large.pdf"));
+    chatbot.uploadNotices().shouldHave(texts("scan.pdf"));
     chatbot.attachments().shouldHave(size(1));
+  }
+
+  @Test
+  void failedExtraction_sendsNoData_fileCanBeAttachedAgain() {
+    mockAi(always().thenFail(Failure.SERVER_ERROR));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+
+    chatbot.error().shouldBe(visible, ANSWER_TIMEOUT).shouldHave(text("couldn't read InvoicePdf.pdf"));
+    chatbot.retry().shouldNot(exist);
+    chatbot.answers().shouldHave(size(0));
+    chatbot.fileMessages().shouldHave(size(1));
+    invoiceNumber().shouldHave(exactValue(""));
+
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.error().shouldNot(exist);
+    invoiceNumber().shouldHave(value("INV-101"));
+  }
+
+  @Test
+  void documentOfAnotherKind_leavesTheFormAsItIs() {
+    mockAi(
+        whenRequestContains(PDF_REQUEST).thenAnswer(INVOICE),
+        whenRequestContains(EXTRACTION).thenAnswer("{}"));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    $$(".invoice-just-filled").shouldHave(sizeGreaterThan(0));
+    invoiceNumber().setValue("typed by hand");
+
+    chatbot.upload(INVOICE_PNG);
+    chatbot.read("InvoiceImage.png");
+
+    chatbot.answers().shouldHave(size(2), ANSWER_TIMEOUT);
+    $$(".invoice-just-filled").shouldHave(size(0));
+    invoiceNumber().shouldHave(value("typed by hand"));
+    items().shouldHave(size(1)).first().shouldHave(text(ITEM));
   }
 
   /**
@@ -152,6 +277,19 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.attach().shouldBe(enabled);
   }
 
+  @Test
+  void chatAnswer_keepsWhatTheUserTypedIntoTheForm() {
+    var question = "What can you do?";
+    mockAi(whenRequestContains(question).thenAnswer("I read invoices."));
+    openChatbot();
+    executeJavaScript("arguments[0].value = 'typed by hand';", invoiceNumber());
+
+    chatbot.ask(question);
+
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    invoiceNumber().shouldHave(value("typed by hand"));
+  }
+
   private void openChatbot() {
     open(EngineUrl.createProcessUrl(UPLOAD_PROCESS));
     chatbot = new ChatbotPage();
@@ -159,7 +297,33 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     chatbot.attach().shouldBe(visible);
   }
 
+  private static SelenideElement invoiceNumber() {
+    return $("[id$=':invoiceNumber']");
+  }
+
+  private static SelenideElement dueDate() {
+    return $("[id$=':dueDate']");
+  }
+
+  private static ElementsCollection items() {
+    return $$("[id$=':items_data'] tr");
+  }
+
   private static File sample(String name) {
     return SAMPLES.resolve(name).toAbsolutePath().toFile();
+  }
+
+  private static String invoice(String number, String customer) {
+    return """
+        {"invoice": {"invoiceNumber": "%s", "customerName": "%s", "invoiceDate": "2024-09-01",
+         "dueDate": "2024-09-30", "currency": "USD", "totalAmount": 119.0, "taxAmount": 19.0,
+         "items": [{"description": "%s", "quantity": 1, "unitPrice": 100.0, "total": 100.0, "currency": "USD"}]}}"""
+        .formatted(number, customer, ITEM);
+  }
+
+  private static String itemDetails(String itemName, String summary) {
+    return """
+        {"itemDetails": {"itemName": "%s", "summary": "%s", "duration": "2 days"}}"""
+        .formatted(itemName, summary);
   }
 }

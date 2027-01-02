@@ -11,6 +11,13 @@
       "name" : "start()",
       "config" : {
         "signature" : "start",
+        "input" : {
+          "map" : {
+            "out.invoice" : "new com.axonivy.utils.ai.Invoice()",
+            "out.itemDetails" : "new java.util.HashMap()",
+            "out.knownItems" : "\"\""
+          }
+        },
         "guid" : "19E1A0577BB63249"
       },
       "visual" : {
@@ -43,6 +50,56 @@
       "type" : "HtmlDialogExit",
       "visual" : {
         "at" : { "x" : 224, "y" : 160 }
+      }
+    }, {
+      "id" : "f6",
+      "type" : "HtmlDialogMethodStart",
+      "name" : "fillForm()",
+      "config" : {
+        "signature" : "fillForm",
+        "input" : {
+          "map" : { },
+          "code" : [
+            "import com.axonivy.utils.ai.Invoice;",
+            "import com.axonivy.utils.ai.InvoiceItem;",
+            "import com.axonivy.utils.ai.ItemDetails;",
+            "import com.axonivy.utils.ai.PurchaseDocument;",
+            "",
+            "// the AI fills the field that matches the document and leaves the other one empty",
+            "PurchaseDocument document = out.document;",
+            "Invoice invoice = document.invoice;",
+            "ItemDetails details = document.itemDetails;",
+            "out.justFilledInvoice = false;",
+            "out.justFilledItem = \"\";",
+            "if (invoice != null && invoice.invoiceNumber != null && !invoice.invoiceNumber.isBlank() && invoice.items != null && !invoice.items.isEmpty()) {",
+            "  // the form shows the invoice that was read last",
+            "  out.invoice = invoice;",
+            "  out.justFilledInvoice = true;",
+            "  for (InvoiceItem item : invoice.items) {",
+            "    if (!(\"; \" + out.knownItems).contains(\"; \" + item.description + \"; \")) {",
+            "      out.knownItems = out.knownItems + item.description + \"; \";",
+            "    }",
+            "  }",
+            "} else if (details != null && details.itemName != null && !details.itemName.isBlank()) {",
+            "  out.itemDetails.put(details.itemName, details);",
+            "  out.justFilledItem = details.itemName;",
+            "}"
+          ]
+        },
+        "guid" : "19E1A0572690CF6D"
+      },
+      "visual" : {
+        "at" : { "x" : 96, "y" : 256 },
+        "description" : "The chatbot's extractListener: called once per uploaded document, an invoice or the details of one of its items"
+      },
+      "connect" : [
+        { "id" : "f8", "to" : "f7" }
+      ]
+    }, {
+      "id" : "f7",
+      "type" : "HtmlDialogEnd",
+      "visual" : {
+        "at" : { "x" : 256, "y" : 256 }
       }
     } ]
 }
