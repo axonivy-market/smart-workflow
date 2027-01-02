@@ -3,7 +3,6 @@ package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -11,7 +10,7 @@ import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.extraction.DocumentExtractor;
+import com.axonivy.utils.smart.workflow.components.chatbot.agent.ChatbotAgents;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
@@ -19,7 +18,6 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
@@ -37,22 +35,10 @@ import jakarta.inject.Named;
 public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
 
-  private static final String CHAT_SIGNATURE = "askChatbotAgent(String,List<String>,String)";
-
-  interface Param {
-    String QUERY = "query";
-    String TOOLS = "tools";
-    String CUSTOM_SYSTEM_PROMPT = "customSystemPrompt";
-  }
-
   public interface ClientParam {
     String ACCEPTED = "accepted";
     String EXTRACTED = "extracted";
     String BLOCKED_QUESTION = "blockedQuestion";
-  }
-
-  interface Variable {
-    String ANSWER = "answer";
   }
 
   interface MessageUri {
@@ -165,18 +151,7 @@ public class ChatbotBean implements Serializable {
   }
 
   private void chat(List<String> tools, String customSystemPrompt) {
-    // Callable processes only accept Ivy's own List type for List parameters.
-    List<String> toolNames = ch.ivyteam.ivy.scripting.objects.List.create(
-        String.class, tools == null ? List.of() : tools);
-    AgentResult result = SubProcessCaller.callAgent(
-        CHAT_SIGNATURE,
-        Map.of(
-            Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
-            Param.TOOLS, toolNames,
-            Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt),
-        Variable.ANSWER,
-        String.class,
-        ChatbotError.ANSWER_FAILED);
+    AgentResult result = ChatbotAgents.ask(ChatbotUtils.toAgentQuery(chatHistory), tools, customSystemPrompt);
     switch (result) {
       case AgentResult.Failed failed -> handleFailure(failed.error());
       case AgentResult.Answered answered -> handleAnswer((String) answered.value());
@@ -221,7 +196,7 @@ public class ChatbotBean implements Serializable {
       MethodExpression listener) {
     try {
       Class<?> targetType = Objects.requireNonNull(extractTo.getType(elContext()), "extractTo has no setter");
-      AgentResult result = DocumentExtractor.performExtract(document, targetType, instructions);
+      AgentResult result = ChatbotAgents.extract(document, targetType, instructions);
       if (result instanceof AgentResult.Answered answered) {
         extractTo.setValue(elContext(), answered.value());
         notifyListener(listener);
