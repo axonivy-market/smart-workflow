@@ -7,7 +7,6 @@ import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDoc
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.TEXT;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.invoiceJson;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -244,14 +243,14 @@ class TestChatbotUpload {
         .containsEntry(ClientParam.EXTRACTED, true)
         .doesNotContainKey(ClientParam.NEXT_FILE_PENDING);
     assertThat(bean.getChatHistory())
-        .extracting(SmartWorkflowMessage::getRole, SmartWorkflowMessage::getContent)
-        .containsExactly(
-            tuple(MessageRole.USER, "[uploaded documents: invoice.pdf]"),
-            tuple(MessageRole.AI, "Processed 1 file(s)\n• invoice.pdf"));
+        .extracting(SmartWorkflowMessage::getRole)
+        .containsExactly(MessageRole.USER, MessageRole.AI);
+    assertThat(bean.getChatHistory().getFirst().getBatch().names()).containsExactly("invoice.pdf");
     assertThat(file.getContent()).as("the upload is released after the extraction").isNull();
 
     var report = bean.getChatHistory().getLast();
     assertThat(report.isFileReport()).isTrue();
+    assertThat(report.getContent()).isEqualTo("Processed 1 file(s)\n• invoice.pdf");
     assertThat(report.getBatch().getFailedFiles()).isEmpty();
     assertThat(report.getBatch().getReadFiles()).extracting(BatchFile::getName).containsExactly("invoice.pdf");
 
@@ -367,7 +366,7 @@ class TestChatbotUpload {
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getAttachments()).isEmpty();
     var files = bean.getChatHistory().getLast();
-    assertThat(files.getContent()).isEqualTo("[uploaded documents: first.pdf, second.png, third.jpg]");
+    assertThat(files.getBatch().names()).containsExactly("first.pdf", "second.png", "third.jpg");
     assertThat(statuses(files)).containsExactly(FileStatus.READING, FileStatus.WAITING, FileStatus.WAITING);
 
     assertThat(extractWhileNextFileIsPending()).as("one answer per file").isEqualTo(3);
@@ -378,9 +377,7 @@ class TestChatbotUpload {
     assertThat(listener.invoices).extracting(Invoice::getInvoiceNumber).containsExactly("INV-1", "INV-2", "INV-3");
     assertThat(bean.getChatHistory())
         .extracting(SmartWorkflowMessage::getContent)
-        .containsExactly(
-            "[uploaded documents: first.pdf, second.png, third.jpg]",
-            "Processed 3 file(s)\n• first.pdf\n• second.png\n• third.jpg");
+        .containsExactly(files.getContent(), "Processed 3 file(s)\n• first.pdf\n• second.png\n• third.jpg");
     assertThat(bean.getChatHistory().getLast().getBatch().getReadFiles())
         .extracting(BatchFile::getName)
         .containsExactly("first.pdf", "second.png", "third.jpg");
