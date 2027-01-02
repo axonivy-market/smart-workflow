@@ -23,7 +23,12 @@ Dialogs:
               CircuitBreakerMessage: The AI assistant is switched off right now. Please try again later or contact your administrator.
               EmptyAnswerMessage: The AI didn't return an answer. Your question is kept, so you can try again.
               AttachFiles: Attach files
+              ReadFile: Read
+              ReadFileTitle: Let the AI read this file
               RemoveFile: Remove file
+              ExtractErrorMessage: The AI couldn't read {0}. To try again, attach the file again.
+              ExtractGuardrailMessage: The file {0} didn't pass a safety check, so its data isn't used.
               UploadRejectedMessage: The file {0} wasn't attached. You can attach up to {1} files of type {2}, each up to {3} MB and {4} MB in total.
               NoFilesAttachedMessage: No files were attached.
               UploadContentMismatchMessage: The file {0} wasn't attached, because its content doesn't match its file type.
+              ReadFilesMessage: Processed {0} file(s)

@@ -23,7 +23,12 @@ Dialogs:
               CircuitBreakerMessage: El asistente de IA está desactivado en este momento. Inténtelo más tarde o contacte con su administrador.
               EmptyAnswerMessage: La IA no devolvió ninguna respuesta. Su pregunta se conserva, puede volver a intentarlo.
               AttachFiles: Adjuntar archivos
+              ReadFile: Leer
+              ReadFileTitle: Dejar que la IA lea este archivo
               RemoveFile: Quitar archivo
+              ExtractErrorMessage: La IA no pudo leer {0}. Para volver a intentarlo, adjunte de nuevo el archivo.
+              ExtractGuardrailMessage: El archivo {0} no superó un control de seguridad, por lo que sus datos no se utilizan.
               UploadRejectedMessage: El archivo {0} no se adjuntó. Puede adjuntar como máximo {1} archivos de tipo {2}, de hasta {3} MB cada uno y {4} MB en total.
               NoFilesAttachedMessage: No se adjuntó ningún archivo.
               UploadContentMismatchMessage: El archivo {0} no se adjuntó porque su contenido no coincide con su tipo de archivo.
+              ReadFilesMessage: 'Archivos procesados: {0}'

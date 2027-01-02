@@ -25,5 +25,8 @@ class TestChatbotFile {
     file.release();
 
     assertThat(stored).doesNotExist();
+    assertThat(file.getContent()).isNull();
+    assertThat(file.getName()).isEqualTo("invoice.pdf");
+    assertThat(file.getSize()).isEqualTo(PDF.length);
   }
 }

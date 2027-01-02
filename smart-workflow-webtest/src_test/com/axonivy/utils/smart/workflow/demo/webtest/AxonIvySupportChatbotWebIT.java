@@ -21,6 +21,7 @@ import com.axonivy.utils.smart.workflow.governance.webtest.fixture.LoginFixture;
 import static com.codeborne.selenide.CollectionCondition.size;
 import static com.codeborne.selenide.Condition.attributeMatching;
 import static com.codeborne.selenide.Condition.cssClass;
+import static com.codeborne.selenide.Condition.enabled;
 import static com.codeborne.selenide.Condition.exactText;
 import static com.codeborne.selenide.Condition.exist;
 import static com.codeborne.selenide.Condition.text;
@@ -116,6 +117,7 @@ class AxonIvySupportChatbotWebIT implements LoginFixture, MockAiFixture {
 
     chatbot.error().shouldBe(visible, ANSWER_TIMEOUT).shouldHave(text(Message.INPUT_GUARDRAIL));
     chatbot.question().shouldHave(value(question));
+    chatbot.send().shouldBe(enabled);
     chatbot.userMessages().shouldHave(size(0));
     chatbot.retry().shouldNot(exist);
     chatbot.answers().shouldHave(size(0));
@@ -148,7 +150,9 @@ class AxonIvySupportChatbotWebIT implements LoginFixture, MockAiFixture {
     shouldShowErrorWithoutAnswer(Message.AI_ERROR);
 
     var answer = "Please clear the browser cache and log in again.";
+    var nextQuestion = "What about Portal 12.1?";
     mockAi(whenRequestContains(question).thenAnswer(answer));
+    chatbot.question().setValue(nextQuestion);
     chatbot.retry().click();
 
     chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
@@ -156,6 +160,7 @@ class AxonIvySupportChatbotWebIT implements LoginFixture, MockAiFixture {
     chatbot.error().shouldNot(exist);
     chatbot.userMessages().shouldHave(size(1));
     chatbot.userMessages().first().shouldHave(text(question));
+    chatbot.question().shouldHave(value(nextQuestion));
   }
 
   @Test

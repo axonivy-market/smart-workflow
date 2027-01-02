@@ -3,6 +3,7 @@ package com.axonivy.utils.smart.workflow.components.chatbot.upload;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.apache.commons.io.FilenameUtils;
@@ -53,11 +54,18 @@ public final class ChatbotAttachments implements Serializable {
   }
 
   public void deleteFile(String id) {
-    files.stream().filter(file -> file.getId().equals(id)).findFirst().ifPresent(file -> {
+    removeFromList(id).ifPresent(ChatbotFile::release);
+  }
+
+  public Optional<ChatbotFile> removeFromList(String id) {
+    Optional<ChatbotFile> found = files.stream()
+        .filter(file -> file.getId().equals(id))
+        .findFirst();
+    found.ifPresent(file -> {
       files.remove(file);
-      file.release();
       clearNotices();
     });
+    return found;
   }
 
   private static String rejectedNotice(String fileName) {

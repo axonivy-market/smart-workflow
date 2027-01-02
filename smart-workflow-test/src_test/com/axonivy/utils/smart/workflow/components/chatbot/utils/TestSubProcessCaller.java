@@ -8,10 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
+import com.axonivy.utils.smart.workflow.components.chatbot.agent.ChatbotAgents;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
-import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.ivy.environment.Ivy;
@@ -22,18 +20,14 @@ class TestSubProcessCaller {
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chatbot-adapter"));
-    fixture.var(OpenAiConf.API_KEY, "");
-    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
-    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
-    fixture.var("AI.CircuitBreaker.Enabled", "false");
+    ChatbotChat.useMockAi(fixture, "chatbot-adapter");
   }
 
   @Test
   void call_passesParamAndReturnsResults() {
     var ai = ChatbotChat.answering("Hello!");
 
-    var result = SubProcessCaller.call("askChatbotAgent(String,List<String>,String)", Map.of("query", "Hi"));
+    var result = SubProcessCaller.call(ChatbotAgents.ASK_SIGNATURE, Map.of("query", "Hi"));
 
     assertThat(ai.lastUserMessage()).isEqualTo("Hi");
     assertThat(result).containsEntry("answer", "Hello!");
@@ -47,7 +41,7 @@ class TestSubProcessCaller {
 
     // the test thread runs as system; a dialog request does not
     var result = session.getSecurityContext().executeAs(
-        () -> SubProcessCaller.call("askChatbotAgent(String,List<String>,String)", Map.of("query", "Hi")), session);
+        () -> SubProcessCaller.call(ChatbotAgents.ASK_SIGNATURE, Map.of("query", "Hi")), session);
 
     assertThat(result).containsEntry("answer", "Hello!");
   }

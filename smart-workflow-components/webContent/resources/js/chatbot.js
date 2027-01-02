@@ -79,24 +79,33 @@ var AiChatbot = (function() {
     runCommand(chat, 'getAnswer');
   }
 
-  function afterAnswer(chat) {
+  function afterAnswer(chat, args) {
+    // before setAnswering, which updates the send button
+    if (args?.blockedQuestion && !chat.input.value.trim()) {
+      chat.input.value = args.blockedQuestion;
+    }
     setAnswering(chat, false);
     autoGrow(chat.input);
     refreshThread(chat);
+    if (args?.extracted === true) {
+      runCommand(chat, 'showExtracted');
+    }
     typeOutNewAnswer(chat);
     chat.input.focus();
   }
 
-  function requestFailed(chat) {
+  function requestFailed(chat, request) {
     chat.requestError.hidden = false;
+    chat.requestError.setAttribute('data-failed-request', request);
   }
 
   function retryRequest(chat) {
-    // a failed send kept its text in the input, which enables Send; a failed answer left the input empty
-    if (chat.send.disabled) {
-      waitForAnswer(chat);
-    } else {
+    var sendFailed = chat.requestError.getAttribute('data-failed-request') === 'send';
+    // Send is disabled when the text was cleared
+    if (sendFailed && !chat.send.disabled) {
       chat.send.click();
+    } else {
+      waitForAnswer(chat);
     }
   }
 
@@ -210,6 +219,25 @@ var AiChatbot = (function() {
     scrollToBottom(chat);
   }
 
+  function readFile(chat, fileId) {
+    if (isBusy(chat)) { return; }
+    // busy at once, so that no second file is sent
+    chat.requestError.hidden = true;
+    setAnswering(chat, true);
+    runCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function afterReadFile(chat, args) {
+    // the file is no longer attached, or the request failed
+    if (args?.accepted !== true) {
+      setAnswering(chat, false);
+      refreshThread(chat);
+      return;
+    }
+    popLatestUserMessage(chat);
+    waitForAnswer(chat);
+  }
+
   function removeFile(chat, fileId) {
     if (isBusy(chat)) { return; }
     runCommand(chat, 'removeFile', [{ name: 'fileId', value: fileId }]);
@@ -253,7 +281,9 @@ var AiChatbot = (function() {
     if (chat.root.querySelector('.chatbot-error')) { return null; }
     var messages = chat.root.querySelectorAll('.chatbot-message:not(.chatbot-thinking)');
     var last = messages[messages.length - 1];
-    return last?.classList.contains('chatbot-message-ai') ? last : null;
+    // typing out would replace the file cards
+    var typeable = last?.classList.contains('chatbot-message-ai') && !last.querySelector('.chatbot-file-report');
+    return typeable ? last : null;
   }
 
   function typeOut(message) {
@@ -289,7 +319,8 @@ var AiChatbot = (function() {
     var content = button.closest('.chatbot-message').querySelector('.chatbot-answer');
     var icon = button.querySelector('.ti');
     if (!navigator.clipboard) { return; }
-    navigator.clipboard.writeText(content.textContent).then(function() {
+    var text = content.getAttribute('data-copy-text') ?? content.textContent;
+    navigator.clipboard.writeText(text).then(function() {
       icon.classList.replace('ti-copy', 'ti-check');
       setTimeout(function() { icon.classList.replace('ti-check', 'ti-copy'); }, COPIED_FEEDBACK_MS);
     }).catch(function() {});
@@ -297,6 +328,7 @@ var AiChatbot = (function() {
 
   return {
     afterAnswer: withChat(afterAnswer),
+    afterReadFile: withChat(afterReadFile),
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
     afterUpload: withChat(afterUpload),
@@ -305,6 +337,7 @@ var AiChatbot = (function() {
     handleKeyDown: handleKeyDown,
     init: withChat(init),
     pickFiles: withChat(pickFiles),
+    readFile: withChat(readFile),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
     retryRequest: withChat(retryRequest),

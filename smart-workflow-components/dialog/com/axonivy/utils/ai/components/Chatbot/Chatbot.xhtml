@@ -23,6 +23,13 @@
     shortDescription="Instructions appended to the chatbot's system message, e.g. the steps to follow and the tools to use for them." />
   <cc:attribute name="extractTo" type="java.lang.Object"
     shortDescription="Property that receives the extracted object, e.g. data.invoice. Its class tells the AI what to extract." />
+  <cc:attribute name="extractInstructions" type="java.lang.String"
+    shortDescription="Instructions for the AI that reads an uploaded document, e.g. what a field of the class means." />
+  <cc:attribute name="extractListener"
+    method-signature="void listener()"
+    shortDescription="Method called after a document was read successfully and extractTo was set." />
+  <cc:attribute name="extractUpdate" type="java.lang.String"
+    shortDescription="Components to update after an extraction, e.g. :form:invoice or @(.invoice)." />
 </cc:interface>
 
 <!-- Place the component inside an h:form; it has none of its own, and its requests only process the chatbot's fields.
@@ -84,10 +91,10 @@
     </div>
 
     <p:remoteCommand name="#{cc.id}_getAnswer"
-      action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt)}" process="@this"
-      update="thread question" global="false"
-      onerror="AiChatbot.requestFailed('#{cc.clientId}');"
-      oncomplete="AiChatbot.afterAnswer('#{cc.clientId}');" />
+      action="#{cc.attrs.managedBean.answer(cc.attrs.tools, cc.attrs.customSystemPrompt, cc.getValueExpression('extractTo'), cc.attrs.extractInstructions, cc.attrs.extractListener)}"
+      process="@this" update="thread" global="false"
+      onerror="AiChatbot.requestFailed('#{cc.clientId}', 'getAnswer');"
+      oncomplete="AiChatbot.afterAnswer('#{cc.clientId}', args);" />
 
     <ui:fragment rendered="#{uploadEnabled}">
       <!-- the file dialog of this hidden upload is opened by the attach button; a selection is uploaded at once -->
@@ -99,8 +106,13 @@
           oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
       </div>
 
+      <p:remoteCommand name="#{cc.id}_readFile"
+        action="#{cc.attrs.managedBean.readFile(param.fileId)}" process="@this" update="thread attachments" global="false"
+        oncomplete="AiChatbot.afterReadFile('#{cc.clientId}', args);" />
       <p:remoteCommand name="#{cc.id}_removeFile"
         action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false" />
+      <p:remoteCommand name="#{cc.id}_showExtracted" rendered="#{not empty cc.attrs.extractUpdate}"
+        process="@this" update="#{cc.attrs.extractUpdate}" global="false" />
     </ui:fragment>
 
     <!-- runs on every render of the component, including ajax updates and dynamic dialogs.

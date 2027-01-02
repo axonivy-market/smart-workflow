@@ -15,7 +15,7 @@ public final class ChatbotFile implements Serializable {
   private final String id = UUID.randomUUID().toString();
   private final String name;
   private final long size;
-  private final File tempFile;
+  private File tempFile;
 
   public ChatbotFile(String name, byte[] content) {
     this.name = name;
@@ -36,6 +36,9 @@ public final class ChatbotFile implements Serializable {
   }
 
   public byte[] getContent() {
+    if (tempFile == null) {
+      return null;
+    }
     try {
       return Files.readAllBytes(tempFile.getJavaFile().toPath());
     } catch (IOException e) {
@@ -44,7 +47,10 @@ public final class ChatbotFile implements Serializable {
   }
 
   public void release() {
-    tempFile.delete();
+    if (tempFile != null) {
+      tempFile.delete();
+      tempFile = null;
+    }
   }
 
   private File writeTempFile(byte[] bytes) {

@@ -74,6 +74,10 @@
   pointer-events: none;
 }
 
+.chatbot-text-button {
+  font: inherit;
+}
+
 .chatbot-hint > kbd {
   display: inline-block;
   padding: 0 0.3em;
@@ -137,6 +141,10 @@
   animation: chatbot-fade-in 0.2s 0.25s both;
 }
 
+.chatbot-file-type {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
 .chatbot-message-avatar {
   display: none;
 }
@@ -145,6 +153,17 @@
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.chatbot-file-card {
+  border-color: var(--chatbot-border);
+  background: var(--chatbot-surface);
+  color: var(--chatbot-text);
+  font: inherit;
+}
+
+.chatbot-file-card .chatbot-file-icon {
+  color: var(--chatbot-primary);
 }
 
 .chatbot-copy {

@@ -15,4 +15,11 @@ public interface SampleDocuments {
   static byte[] pdfOfSize(long size) {
     return Arrays.copyOf(PDF, Math.toIntExact(size));
   }
+
+  static String invoiceJson(String invoiceNumber) {
+    return """
+        {"invoiceNumber":"%s","customerName":"Acme Corp","invoiceDate":"2024-09-01","dueDate":"2024-09-30",\
+        "items":[{"description":"Widget","quantity":5,"unitPrice":20.00,"total":100.00,"currency":"USD"}],\
+        "totalAmount":100.00}""".formatted(invoiceNumber);
+  }
 }

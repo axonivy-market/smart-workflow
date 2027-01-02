@@ -3,22 +3,30 @@ package com.axonivy.utils.smart.workflow.components.chatbot.bean;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 import org.primefaces.PrimeFaces;
 import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
+import com.axonivy.utils.smart.workflow.components.chatbot.agent.ChatbotAgents;
+import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
-import com.axonivy.utils.smart.workflow.components.chatbot.utils.SubProcessCaller;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
+import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
 import ch.ivyteam.ivy.environment.Ivy;
+import ch.ivyteam.ivy.workflow.ICase;
+import jakarta.el.ELContext;
+import jakarta.el.MethodExpression;
+import jakarta.el.ValueExpression;
+import jakarta.faces.context.FacesContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Named;
 
@@ -27,24 +35,14 @@ import jakarta.inject.Named;
 public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
 
-  private static final String CHAT_SIGNATURE = "askChatbotAgent(String,List<String>,String)";
-
-  interface Param {
-    String QUERY = "query";
-    String TOOLS = "tools";
-    String CUSTOM_SYSTEM_PROMPT = "customSystemPrompt";
-    String ACCEPTED = "accepted"; // read by AiChatbot.afterSend in chatbot.js
+  public interface ClientParam {
+    String ACCEPTED = "accepted";
+    String EXTRACTED = "extracted";
+    String BLOCKED_QUESTION = "blockedQuestion";
   }
 
-  interface Variable {
-    String ANSWER = "answer";
-    String BLOCK_REASON = "blockReason";
-  }
-
-  interface Message {
-    String ANSWER_FAILED = "Chatbot failed to answer the question.";
-    String EMPTY_ANSWER = "Chatbot received an empty answer from the AI.";
-    String ANSWER_BLOCKED = "Chatbot answer was blocked: %s";
+  interface MessageUri {
+    String READ_FILES = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage";
   }
 
   private final List<SmartWorkflowMessage> chatHistory = new ArrayList<>();
@@ -79,8 +77,7 @@ public class ChatbotBean implements Serializable {
       reportAccepted(false);
       return;
     }
-    error = null;
-    chatHistory.add(SmartWorkflowMessage.user(question));
+    post(SmartWorkflowMessage.user(question));
     userMessage = "";
     reportAccepted(true);
   }
@@ -104,8 +101,22 @@ public class ChatbotBean implements Serializable {
     attachments.deleteFile(id);
   }
 
+  public void readFile(String id) {
+    Optional<ChatbotFile> file = attachments.removeFromList(id);
+    file.ifPresent(this::postFile);
+    reportAccepted(file.isPresent());
+  }
+
   protected void reportAccepted(boolean accepted) {
-    PrimeFaces.current().ajax().addCallbackParam(Param.ACCEPTED, accepted);
+    reportToClient(ClientParam.ACCEPTED, accepted);
+  }
+
+  protected void reportToClient(String clientParam, Object value) {
+    PrimeFaces.current().ajax().addCallbackParam(clientParam, value);
+  }
+
+  protected ELContext elContext() {
+    return FacesContext.getCurrentInstance().getELContext();
   }
 
   public void retry() {
@@ -118,54 +129,109 @@ public class ChatbotBean implements Serializable {
     answer(null, null);
   }
 
-  /**
-   * @param tools names of the tools the agent may call; passed per call, since one bean instance can serve several
-   *          chatbots of a view
-   * @param customSystemPrompt instructions appended to the agent's system message, may be empty
-   */
   public void answer(List<String> tools, String customSystemPrompt) {
+    answer(tools, customSystemPrompt, null, null, null);
+  }
+
+  public void answer(List<String> tools, String customSystemPrompt, ValueExpression extractTo, String extractInstructions,
+      MethodExpression extractListener) {
     if (!isAnswerPending()) {
       return;
     }
-    // Callable processes only accept Ivy's own List type for List parameters.
-    List<String> toolNames = ch.ivyteam.ivy.scripting.objects.List.create(
-        String.class, tools == null ? List.of() : tools);
-    try {
-      Map<String, Object> result = SubProcessCaller.call(
-          CHAT_SIGNATURE,
-          Map.of(
-              Param.QUERY, ChatbotUtils.toAgentQuery(chatHistory),
-              Param.TOOLS, toolNames,
-              Param.CUSTOM_SYSTEM_PROMPT, customSystemPrompt == null ? "" : customSystemPrompt));
-      handleResults(result);
-    } catch (Exception e) {
-      Ivy.log().error(Message.ANSWER_FAILED, e);
-      error = new SmartWorkflowErrorMessage(ChatbotError.ANSWER_FAILED.getMessage());
+    SmartWorkflowMessage latest = chatHistory.getLast();
+    if (latest.hasFile()) {
+      extract(latest.getFile(), extractTo, extractInstructions, extractListener);
+    } else {
+      chat(tools, customSystemPrompt);
     }
   }
 
-  // stays true while answer() runs, so this relies on p:remoteCommand queuing its requests;
-  // after a failure, retry() clears the error to make the question pending again
   private boolean isAnswerPending() {
     return error == null && !chatHistory.isEmpty() && chatHistory.getLast().isUser();
   }
 
-  private void handleResults(Map<String, Object> result) {
-    if (result.get(Variable.BLOCK_REASON) instanceof ChatbotError reason) {
-      Ivy.log().warn(String.format(Message.ANSWER_BLOCKED, reason));
-      boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
-      if (questionRejected) {
-        userMessage = chatHistory.removeLast().getContent();
-      }
-      error = new SmartWorkflowErrorMessage(reason.getMessage(), !questionRejected);
-      return;
+  private void chat(List<String> tools, String customSystemPrompt) {
+    AgentResult result = ChatbotAgents.ask(ChatbotUtils.toAgentQuery(chatHistory), tools, customSystemPrompt);
+    switch (result) {
+      case AgentResult.Failed failed -> handleFailure(failed.error());
+      case AgentResult.Answered answered -> handleAnswer((String) answered.value());
     }
-    String answer = (String) result.get(Variable.ANSWER);
-    if (answer == null || answer.isBlank()) {
-      Ivy.log().warn(Message.EMPTY_ANSWER);
-      error = new SmartWorkflowErrorMessage(ChatbotError.EMPTY_ANSWER.getMessage());
+  }
+
+  private void handleFailure(ChatbotError reason) {
+    boolean questionRejected = reason == ChatbotError.INPUT_GUARDRAIL;
+    if (questionRejected) {
+      userMessage = chatHistory.removeLast().getContent();
+      reportToClient(ClientParam.BLOCKED_QUESTION, userMessage);
+    }
+    showError(reason, !questionRejected);
+  }
+
+  private void handleAnswer(String answer) {
+    if (answer.isBlank()) {
+      ChatbotError.EMPTY_ANSWER.log();
+      showError(ChatbotError.EMPTY_ANSWER, true);
       return;
     }
     chatHistory.add(SmartWorkflowMessage.ai(answer));
+  }
+
+  private void post(SmartWorkflowMessage message) {
+    error = null;
+    chatHistory.add(message);
+  }
+
+  private void showError(ChatbotError reason, boolean retryAllowed, Object... params) {
+    error = new SmartWorkflowErrorMessage(reason.getMessage(params), retryAllowed);
+  }
+
+  private void extract(ChatbotFile document, ValueExpression extractTo, String instructions, MethodExpression listener) {
+    switch (read(document, extractTo, instructions, listener)) {
+      case AgentResult.Failed failed -> failExtraction(document, failed.error());
+      case AgentResult.Answered _ -> completeExtraction(document);
+    }
+  }
+
+  private AgentResult read(ChatbotFile document, ValueExpression extractTo, String instructions,
+      MethodExpression listener) {
+    try {
+      Class<?> targetType = Objects.requireNonNull(extractTo.getType(elContext()), "extractTo has no setter");
+      AgentResult result = ChatbotAgents.extract(document, targetType, instructions);
+      if (result instanceof AgentResult.Answered answered) {
+        extractTo.setValue(elContext(), answered.value());
+        notifyListener(listener);
+      }
+      return result;
+    } catch (Exception e) {
+      ChatbotError.EXTRACT_FAILED.log(e);
+      return new AgentResult.Failed(ChatbotError.EXTRACT_FAILED);
+    }
+  }
+
+  private void notifyListener(MethodExpression listener) {
+    if (listener != null) {
+      listener.invoke(elContext(), new Object[0]);
+    }
+  }
+
+  private void failExtraction(ChatbotFile document, ChatbotError reason) {
+    document.release();
+    showError(reason, false, document.getName());
+  }
+
+  private void completeExtraction(ChatbotFile document) {
+    ICase currentCase = ICase.current();
+    if (currentCase != null) {
+      IvyDocumentService.storeInCaseFolder(
+          currentCase, ChatbotConstant.UPLOAD_FOLDER, document.getName(), document.getContent());
+    }
+    document.release();
+    String content = Ivy.cms().co(MessageUri.READ_FILES, List.of(1)) + "\n• " + document.getName();
+    chatHistory.add(SmartWorkflowMessage.aiFileReport(content, List.of(document)));
+    reportToClient(ClientParam.EXTRACTED, true);
+  }
+
+  private void postFile(ChatbotFile file) {
+    post(SmartWorkflowMessage.userFile(file));
   }
 }

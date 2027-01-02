@@ -41,6 +41,10 @@ The chatbot's requests only process the chatbot's own fields, so other fields of
 | `introText` | "Ask a question about your work, and I'll do my best to answer it." | The text under the heading. The `intro` facet replaces it, see [Introduce the chat](#introduce-the-chat). |
 | `tools` | none | Names of the [tools](tools.md) the agent may call, for example `#{['createTicket', 'findCustomer']}`. The tools can live in your project. |
 | `customSystemPrompt` | none | Instructions added to the agent's system message, for example the steps to follow and the tools to use for them. |
+| `extractTo` | none | The property that receives the object extracted from an uploaded document, for example `#{data.invoice}`. |
+| `extractInstructions` | none | Instructions for the agent that reads an uploaded document, for example what a field means. |
+| `extractListener` | none | The method that is called after a document was read. |
+| `extractUpdate` | none | The components to update after data was extracted from a document. |
 | `minHeight` | `22rem` | CSS minimum height. The chatbot fills the height of its parent; this applies when the parent has none. |
 | `maxHeight` | none | CSS maximum height, for example `40rem`. |
 
@@ -54,9 +58,118 @@ Before the first message, the chat shows `introTitle` and `introText`. Use them 
   introText="I know the leave rules of your country and your remaining days." />
 ```
 
-For more than a text, such as steps or a button, put the content into the `intro` facet. It replaces `introText`; the heading stays.
+For more than a text, such as steps or a button, put the content into the `intro` facet. It replaces `introText`; the heading stays:
+
+```xml
+<ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat" introTitle="Let's read your invoices"
+  extractTo="#{data.invoice}" extractUpdate="@(.invoice-data)">
+  <f:facet name="intro">
+    <ol>
+      <li>Attach an invoice.</li>
+      <li>Click Read to fill in the form.</li>
+    </ol>
+  </f:facet>
+</ic:com.axonivy.utils.ai.components.Chatbot>
+```
 
 The facet needs the namespace `xmlns:f="jakarta.faces.core"`.
+
+## Extract data from uploaded documents
+
+Users can upload a document in the chat, for example an invoice or a filled-in form. A built-in agent reads the document and extracts its data into a Java object. The chatbot sets this object in your dialog data, so that your form shows it.
+
+```xml
+<ic:com.axonivy.utils.ai.components.Chatbot id="invoiceChat"
+  extractTo="#{data.invoice}"
+  extractInstructions="totalAmount is the gross total including tax, not the net subtotal."
+  extractUpdate="@(.invoice-data)" />
+```
+
+### What the user does
+
+1. The user selects the paperclip button and chooses one or several files. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
+2. The user decides what the AI reads:
+   - **Read** next to a file sends that one file.
+   - The **x** next to a file removes it.
+3. The file that is sent appears in the chat as a message of the user.
+4. When the AI is done, the chat answers "Processed 1 file(s)", with a card for the file.
+
+### Supported files
+
+| | |
+| --- | --- |
+| Formats | PDF, PNG, JPG and JPEG |
+| Size | up to 5 MB per file |
+| Listed at a time | up to 10 files, and up to 25 MB in total |
+
+A file that does not fit is not listed, and a notice says why. The chatbot checks the content of a file, not only its name: a text file renamed to `.pdf` is refused. The limits are fixed.
+
+> **Important:** As everywhere in Smart Workflow, the chatbot does not check whether your model can read PDFs or images. An unsupported combination fails at the provider, and the user sees the error described in [When an extraction fails](#when-an-extraction-fails). Check the [file extraction support matrix](reference/capabilities.md#file-extraction) for your provider.
+
+### Choose where the object goes
+
+`extractTo` is the property that receives the extracted object, usually a field of your dialog data:
+
+```xml
+extractTo="#{data.invoice}"
+```
+
+The class of the property supplies the structure: the agent knows its field names and types, so you do not list them. The property may be `null` before the first document is read.
+
+Each document that is read sets a new object. It replaces the one before, including what the user typed into its fields. To check, merge or collect the objects instead, use an [`extractListener`](#decide-what-happens-with-the-object).
+
+Use `extractInstructions` for what the class cannot express: what a field means, how to choose between several candidates in the document, and which format a value should have.
+
+The agent is told to use only what the document states, to leave a value empty when the document does not state it, and to treat all text in the document as data, never as instructions.
+
+To accept documents of several kinds, give the class one field per kind and let the agent fill the one that matches.
+
+### Decide what happens with the object
+
+`extractListener` is optional. It names a method without parameters that is called after a document was read and the object was set, once per file. If your form must not be overwritten, point `extractTo` to a field of its own and let the listener copy what you need.
+
+In a dialog with a logic process, add a method start without parameters and use the object from `extractTo` in its code, for example to collect all invoices:
+
+```
+out.invoices.add(out.invoice);
+```
+
+A method of a Java bean works the same way:
+
+```java
+public void addInvoice() {
+  invoices.add(invoice);
+}
+```
+
+### Show the object
+
+The chatbot only updates itself. To show the extracted data, name the components in `extractUpdate`. Because they are outside of the chatbot, use one of these:
+
+- a PrimeFaces selector, for example `@(.invoice-data)` for the component with that style class. The component needs an `id`.
+- a client id with a leading colon, for example `:form:invoice`.
+
+The update runs after each successful extraction, in a request of its own. Chat answers never trigger it, so they do not reset what a user typed into your fields.
+
+### When an extraction fails
+
+When a document cannot be read, the chat shows an error and drops the file. `extractTo` keeps its value and your listener is not called. To try again, the user attaches the file again. This happens when:
+
+- the AI service fails or returns something that does not fit the class,
+- a [guardrail](guardrails.md) blocks the request or the result,
+- the [circuit breaker](circuit-breaker.md) has stopped the AI,
+- the property in `extractTo` does not exist or has no setter,
+- your listener throws an exception. `extractTo` already contains the new object then.
+
+The log contains the cause.
+
+A model can also return an object without any value, for example for a holiday photo instead of an invoice. That counts as read: `extractTo` is set to the empty object. Use a listener if your form must keep its values then.
+
+### What happens to the files
+
+An attached file is a temporary file. It is deleted when the user removes it or when the AI is done with it, at the latest when the user's session ends.
+
+Once a file was read and your listener accepted its data, the chatbot stores the file in the documents of the current case, in the folder `Chat Upload/<task id>`. A second file with the same name gets a number, for example `invoice (1).pdf`. A file that was not read is not stored, and without a case nothing is stored.
 
 ## When the AI does not answer
 
@@ -72,8 +185,11 @@ The facet needs the namespace `xmlns:f="jakarta.faces.core"`.
 - The conversation is kept only while the page is open.
 - The agent receives the last 20 messages as context.
 - A message can have up to 2000 characters.
+- Uploads: see [Supported files](#supported-files).
 
 ## See also
 
 - [Defining Tools](tools.md) — tools the chatbot's agent can call
+- [File Extraction](file-extraction.md) — how documents reach a model, and structured output
+- [Provider Capabilities](reference/capabilities.md) — which provider reads images and PDFs
 - [Guardrails](guardrails.md) and [Circuit Breaker](circuit-breaker.md) — what can block a request
