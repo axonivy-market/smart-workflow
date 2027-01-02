@@ -219,15 +219,15 @@ var AiChatbot = (function() {
     scrollToBottom(chat);
   }
 
-  function sendFile(chat, fileId) {
+  function readFile(chat, fileId) {
     if (isBusy(chat)) { return; }
     // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
     setAnswering(chat, true);
-    runCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
+    runCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
   }
 
-  function afterSendFile(chat, args) {
+  function afterReadFile(chat, args) {
     // the file is no longer attached, or the request failed
     if (args?.accepted !== true) {
       setAnswering(chat, false);
@@ -328,19 +328,19 @@ var AiChatbot = (function() {
 
   return {
     afterAnswer: withChat(afterAnswer),
+    afterReadFile: withChat(afterReadFile),
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
-    afterSendFile: withChat(afterSendFile),
     afterUpload: withChat(afterUpload),
     copyAnswer: copyAnswer,
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
     pickFiles: withChat(pickFiles),
+    readFile: withChat(readFile),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
     retryRequest: withChat(retryRequest),
-    sendFile: withChat(sendFile),
     uploadStarted: withChat(uploadStarted)
   };
 }());

@@ -115,7 +115,7 @@ public class ChatbotBean implements Serializable {
     attachments.deleteFile(id);
   }
 
-  public void sendFile(String id) {
+  public void readFile(String id) {
     Optional<ChatbotFile> file = attachments.removeFromList(id);
     file.ifPresent(this::postFile);
     reportAccepted(file.isPresent());

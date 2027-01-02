@@ -1,6 +1,7 @@
 package com.axonivy.utils.smart.workflow.components.chatbot;
 
 import static com.axonivy.utils.ai.mock.MockOpenAI.defineChat;
+import static com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat.CIRCUIT_BREAKER_ENABLED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -15,14 +16,12 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.axonivy.utils.ai.Invoice;
-import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.bpm.engine.client.BpmClient;
 import ch.ivyteam.ivy.bpm.engine.client.ExecutionResult;
@@ -45,15 +44,9 @@ class TestChatbotAgents {
   private static final BpmElement EXTRACT = BpmProcess.name("ChatbotAgents")
       .elementName("extractData(Binary,Class,String)");
 
-  private static final String CIRCUIT_BREAKER_ENABLED = "AI.CircuitBreaker.Enabled";
-
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chatbot"));
-    fixture.var(OpenAiConf.API_KEY, "");
-    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
-    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
-    fixture.var(CIRCUIT_BREAKER_ENABLED, "false");
+    ChatbotChat.useMockAi(fixture, "chatbot");
   }
 
   @Test

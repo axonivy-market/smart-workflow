@@ -3,7 +3,6 @@ package com.axonivy.utils.smart.workflow.components.chatbot;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
-import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -13,14 +12,12 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.axonivy.utils.ai.mock.MockOpenAI;
-import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.RecordingChatbotBean;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.test.RestResourceTest;
@@ -34,23 +31,12 @@ class TestChatbotBean {
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
-  private final Map<String, Object> clientParams = new HashMap<>();
-  private ChatbotBean bean;
+  private final RecordingChatbotBean bean = new RecordingChatbotBean();
+  private final Map<String, Object> clientParams = bean.clientParams();
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chatbot-bean"));
-    fixture.var(OpenAiConf.API_KEY, "");
-    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
-    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
-    fixture.var("AI.CircuitBreaker.Enabled", "false");
-
-    bean = new ChatbotBean() {
-      @Override
-      protected void reportToClient(String clientParam, Object value) {
-        clientParams.put(clientParam, value);
-      }
-    };
+    ChatbotChat.useMockAi(fixture, "chatbot-bean");
   }
 
   @ParameterizedTest
@@ -157,7 +143,7 @@ class TestChatbotBean {
 
   @Test
   void answer_circuitBreaker_keepsQuestionForRetry(AppFixture fixture) {
-    fixture.var("AI.CircuitBreaker.Enabled", "true");
+    fixture.var(ChatbotChat.CIRCUIT_BREAKER_ENABLED, "true");
     var ai = ChatbotChat.answering("unused");
     ask("Hi");
 
