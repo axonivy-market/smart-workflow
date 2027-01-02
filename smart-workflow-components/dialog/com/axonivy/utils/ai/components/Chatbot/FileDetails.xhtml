@@ -1,0 +1,41 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+  xmlns:h="jakarta.faces.html" xmlns:ui="jakarta.faces.facelets"
+  xmlns:pt="jakarta.faces.passthrough">
+  <!-- shown over the chat by chatbot.js -->
+  <h:panelGroup id="file-details" layout="block"
+    styleClass="chatbot-file-details absolute top-0 right-0 bottom-0 left-0 z-1 flex-column"
+    pt:role="dialog" pt:tabindex="-1" pt:aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileDetailsTitle')}">
+    <ui:fragment rendered="#{not empty chat.openFile}">
+      <ui:param name="openFile" value="#{chat.openFile}" />
+      <div class="chatbot-header flex align-items-center gap-2 border-bottom-1 surface-border">
+        <button type="button" class="chatbot-file-details-close chatbot-icon-button flex-none p-1 border-round text-xl"
+          title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/CloseFileDetails')}"
+          aria-label="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/CloseFileDetails')}"
+          onclick="AiChatbot.closeFile('#{chatId}');"><i class="ti ti-x" aria-hidden="true" /></button>
+        <span class="font-semibold text-color">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileDetailsTitle')}</span>
+      </div>
+
+      <div class="chatbot-file-details-body flex flex-column flex-1 gap-4 overflow-auto">
+        <div class="flex align-items-baseline gap-2">
+          <h:outputText value="#{openFile.name}" title="#{openFile.name}"
+            styleClass="min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis text-lg font-semibold text-color" />
+          <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(openFile.size)}</span>
+        </div>
+
+        <ui:fragment rendered="#{openFile.failed}">
+          <section class="flex flex-column gap-1">
+            <span class="pb-1">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileNotRead')}</span>
+            <h:outputText value="#{openFile.reason}" styleClass="text-color line-height-3" />
+          </section>
+        </ui:fragment>
+
+        <ui:fragment rendered="#{not openFile.failed}">
+          <section class="flex flex-column gap-1 min-h-0">
+            <span class="pb-1">#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/FileExtractedData')}</span>
+            <pre class="chatbot-file-details-data m-0 p-3 border-round text-sm"><h:outputText value="#{openFile.extractedData}" /></pre>
+          </section>
+        </ui:fragment>
+      </div>
+    </ui:fragment>
+  </h:panelGroup>
+</ui:composition>

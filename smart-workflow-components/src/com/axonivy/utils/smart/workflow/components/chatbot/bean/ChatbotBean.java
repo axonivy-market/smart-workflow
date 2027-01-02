@@ -10,6 +10,7 @@ import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 
 import com.axonivy.utils.smart.workflow.components.chatbot.agent.ChatbotAgents;
+import com.axonivy.utils.smart.workflow.components.chatbot.extraction.ExtractedData;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.AgentResult;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.ChatbotError;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowErrorMessage;
@@ -17,6 +18,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflow
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotAttachments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch;
+import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFileBatch.BatchFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
@@ -50,6 +52,7 @@ public class ChatbotBean implements Serializable {
 
   private final ChatbotAttachments attachments = new ChatbotAttachments();
   private ChatbotFileBatch batch;
+  private BatchFile openFile;
 
   public List<SmartWorkflowMessage> getChatHistory() {
     return chatHistory;
@@ -135,6 +138,20 @@ public class ChatbotBean implements Serializable {
 
   private boolean isReadingFiles() {
     return batch != null && batch.isInProgress();
+  }
+
+  public BatchFile getOpenFile() {
+    return openFile;
+  }
+
+  public void openFile(String id) {
+    openFile = chatHistory.stream()
+        .filter(SmartWorkflowMessage::isFileReport)
+        .flatMap(message -> message.getBatch().getFiles().stream())
+        .filter(file -> file.getId().equals(id))
+        .findFirst()
+        .orElse(null);
+    reportAccepted(openFile != null);
   }
 
   protected void reportAccepted(boolean accepted) {
@@ -245,7 +262,7 @@ public class ChatbotBean implements Serializable {
     batch.currentFile().ifPresent(file -> {
       switch (read(file, extractTo, instructions, listener)) {
         case AgentResult.Failed failed -> batch.markFailed(failed.error().getMessage(file.getName()));
-        case AgentResult.Answered _ -> completeReading(file);
+        case AgentResult.Answered answered -> completeReading(file, answered.value());
       }
       file.release();
     });
@@ -256,9 +273,9 @@ public class ChatbotBean implements Serializable {
     }
   }
 
-  private void completeReading(ChatbotFile file) {
+  private void completeReading(ChatbotFile file, Object extracted) {
     storeInCase(file);
-    batch.markRead();
+    batch.markRead(ExtractedData.toDisplayJson(extracted));
     reportToClient(ClientParam.EXTRACTED, true);
   }
 }

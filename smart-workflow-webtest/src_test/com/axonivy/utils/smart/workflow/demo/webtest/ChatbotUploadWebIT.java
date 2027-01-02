@@ -16,6 +16,7 @@ import static com.codeborne.selenide.Condition.value;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 import static com.codeborne.selenide.Selenide.$$;
+import static com.codeborne.selenide.Selenide.actions;
 import static com.codeborne.selenide.Selenide.executeJavaScript;
 import static com.codeborne.selenide.Selenide.open;
 import static com.codeborne.selenide.SetValueOptions.withDate;
@@ -32,6 +33,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.openqa.selenium.Keys;
+
 import com.axonivy.ivy.webtest.IvyWebTest;
 import com.axonivy.ivy.webtest.engine.EngineUrl;
 import com.axonivy.ivy.webtest.engine.WebAppFixture;
@@ -122,6 +125,31 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     $("[id$=':totalAmount']").shouldHave(text("119.00 USD"));
     $("[id$=':taxAmount']").shouldHave(text("19.00 USD"));
     items().shouldHave(size(1)).first().shouldHave(text(ITEM), text("No details yet"));
+  }
+
+  @Test
+  void fileDetails_showTheExtractedData_untilClosed() {
+    mockAi(whenRequestContains(EXTRACTION).thenAnswer(INVOICE));
+    openChatbot();
+    chatbot.upload(INVOICE_PDF);
+    chatbot.read("InvoicePdf.pdf");
+    chatbot.answers().shouldHave(size(1), ANSWER_TIMEOUT);
+    chatbot.fileDetails().shouldNotBe(visible);
+
+    chatbot.openFile("InvoicePdf.pdf");
+
+    chatbot.fileDetails().shouldBe(visible)
+        .shouldHave(text("File details"), text("InvoicePdf.pdf"), text("Extracted data"), text("INV-101"));
+    chatbot.question().shouldNotBe(visible);
+
+    chatbot.closeFile();
+    chatbot.fileDetails().shouldNotBe(visible);
+    chatbot.question().shouldBe(visible);
+
+    chatbot.openFile("InvoicePdf.pdf");
+    $(".chatbot-file-details-data").shouldBe(visible).click();
+    actions().sendKeys(Keys.ESCAPE).perform();
+    chatbot.fileDetails().shouldNotBe(visible);
   }
 
   @Test
@@ -290,6 +318,11 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     $(".chatbot-files .chatbot-file-failed").shouldHave(text("InvoiceImage.png"));
     chatbot.attachments().shouldHave(size(0));
     invoiceNumber().shouldHave(value("INV-101"));
+
+    chatbot.openFile("InvoiceImage.png");
+    chatbot.fileDetails().shouldBe(visible)
+        .shouldHave(text("Why I couldn't read it"), text("couldn't read InvoiceImage.png"));
+    chatbot.closeFile();
 
     mockAi(whenRequestContains(EXTRACTION).thenAnswer(invoice("INV-102", "Image Corp")));
     chatbot.upload(INVOICE_PNG);

@@ -44,3 +44,8 @@ Dialogs:
               ReadFilesFailedMessage: "I had trouble with these, so I couldn't read them:"
               ShowFewerFiles: Show less
               ShowMoreFiles: Show {0} more
+              ShowFileDetails: Show file details
+              FileDetailsTitle: File details
+              CloseFileDetails: Close and go back to the chat
+              FileNotRead: Why I couldn't read it
+              FileExtractedData: Extracted data

@@ -42,6 +42,7 @@ var AiChatbot = (function() {
     updateSendButton(chat);
     refreshThread(chat);
     enableFileDrop(chat);
+    enableFileDetails(chat);
   }
 
   function setHeight(chat) {
@@ -328,6 +329,42 @@ var AiChatbot = (function() {
     chat.fileInput.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  /* file details */
+
+  /* per chatbot: the card to focus again on close */
+  var fileOpeners = {};
+
+  function openFile(chat, fileId, card) {
+    if (isBusy(chat)) { return; }
+    fileOpeners[chat.root.id] = card;
+    runCommand(chat, 'openFile', [{ name: 'fileId', value: fileId }]);
+  }
+
+  function afterOpenFile(chat, args) {
+    if (args?.accepted !== true) { return; }
+    chat.root.classList.add('chatbot-file-open');
+    chat.root.querySelector('.chatbot-file-details-close')?.focus();
+  }
+
+  function closeFile(chat) {
+    if (!chat.root.classList.contains('chatbot-file-open')) { return; }
+    chat.root.classList.remove('chatbot-file-open');
+    var card = fileOpeners[chat.root.id];
+    delete fileOpeners[chat.root.id];
+    if (card?.isConnected) { card.focus(); }
+  }
+
+  function enableFileDetails(chat) {
+    if (chat.root.hasAttribute('data-file-details-enabled')) { return; }
+    chat.root.setAttribute('data-file-details-enabled', 'true');
+    chat.root.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && chat.root.classList.contains('chatbot-file-open')) {
+        event.preventDefault();
+        closeFile(chat);
+      }
+    });
+  }
+
   /* message thread */
 
   /* every update of the thread brings the times back unformatted */
@@ -413,14 +450,20 @@ var AiChatbot = (function() {
 
   return {
     afterAnswer: withChat(afterAnswer),
+    afterOpenFile: withChat(afterOpenFile),
     afterReadFile: withChat(afterReadFile),
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
     afterUpload: withChat(afterUpload),
+    closeFile: withChat(closeFile),
     copyAnswer: copyAnswer,
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
+    openFile: function(clientId, fileId, card) {
+      var chat = findParts(clientId);
+      if (chat) { openFile(chat, fileId, card); }
+    },
     pickFiles: withChat(pickFiles),
     readAllFiles: withChat(readAllFiles),
     readFile: withChat(readFile),

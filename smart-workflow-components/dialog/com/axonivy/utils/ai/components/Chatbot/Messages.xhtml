@@ -34,12 +34,14 @@
               <ui:fragment rendered="#{not empty msg.batch.readFiles}">
                 <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesMessage', [msg.batch.readFiles.size()])}</span>
                 <ui:include src="FileCards.xhtml">
+                  <ui:param name="chatId" value="#{chatId}" />
                   <ui:param name="files" value="#{msg.batch.readFiles}" />
                 </ui:include>
               </ui:fragment>
               <ui:fragment rendered="#{not empty msg.batch.failedFiles}">
                 <span>#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadFilesFailedMessage')}</span>
                 <ui:include src="FileCards.xhtml">
+                  <ui:param name="chatId" value="#{chatId}" />
                   <ui:param name="files" value="#{msg.batch.failedFiles}" />
                 </ui:include>
               </ui:fragment>

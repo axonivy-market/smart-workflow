@@ -252,7 +252,10 @@ class TestChatbotUpload {
     assertThat(report.isFileReport()).isTrue();
     assertThat(report.getContent()).isEqualTo("Processed 1 file(s)\n• invoice.pdf");
     assertThat(report.getBatch().getFailedFiles()).isEmpty();
-    assertThat(report.getBatch().getReadFiles()).extracting(BatchFile::getName).containsExactly("invoice.pdf");
+    assertThat(report.getBatch().getReadFiles()).singleElement().satisfies(read -> {
+      assertThat(read.getName()).isEqualTo("invoice.pdf");
+      assertThat(read.getExtractedData()).contains("\"invoiceNumber\"").contains("INV-101");
+    });
 
     assertThat(ai.requests()).hasSize(1);
     assertThat(ai.lastSystemMessage()).contains(INSTRUCTIONS);
@@ -418,6 +421,29 @@ class TestChatbotUpload {
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("third.jpg");
     assertThat(bean.getChatHistory()).hasSize(1);
+  }
+
+  /* file details */
+
+  @Test
+  void openFile_showsAReadFile() {
+    ChatbotChat.answering(invoiceJson("INV-1"));
+    startReading("invoice.pdf", PDF);
+    extract();
+    var read = bean.getChatHistory().getLast().getBatch().getReadFiles().getFirst();
+
+    bean.openFile(read.getId());
+
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
+    assertThat(bean.getOpenFile()).isSameAs(read);
+  }
+
+  @Test
+  void openFile_unknownFile_isRejected() {
+    bean.openFile("unknown");
+
+    assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
+    assertThat(bean.getOpenFile()).isNull();
   }
 
   /* chat and files */

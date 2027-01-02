@@ -31,7 +31,7 @@ class TestChatbotFileBatch {
   void markRead_movesOnToNextFile() {
     var batch = new ChatbotFileBatch(files("a.pdf", "b.pdf"));
 
-    batch.markRead();
+    batch.markRead("{}");
 
     assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.READING);
     assertThat(batch.currentFile()).map(ChatbotFile::getName).contains("b.pdf");
@@ -41,16 +41,16 @@ class TestChatbotFileBatch {
   void allDone_reportsResultOfEachFile() {
     var batch = new ChatbotFileBatch(files("a.pdf", "b.pdf", "c.pdf"));
 
-    batch.markRead();
+    batch.markRead("{\"number\":\"INV-1\"}");
     batch.markFailed("AI down");
-    batch.markRead();
+    batch.markRead("{}");
 
     assertThat(batch.isInProgress()).isFalse();
     assertThat(batch.currentFile()).isEmpty();
     assertThat(statuses(batch)).containsExactly(FileStatus.READ, FileStatus.FAILED, FileStatus.READ);
     assertThat(batch.getReadFiles())
-        .extracting(BatchFile::getName, BatchFile::getSize, BatchFile::isFailed)
-        .containsExactly(tuple("a.pdf", 1L, false), tuple("c.pdf", 1L, false));
+        .extracting(BatchFile::getName, BatchFile::getSize, BatchFile::isFailed, BatchFile::getExtractedData)
+        .containsExactly(tuple("a.pdf", 1L, false, "{\"number\":\"INV-1\"}"), tuple("c.pdf", 1L, false, "{}"));
     assertThat(batch.getFailedFiles())
         .extracting(BatchFile::getName, BatchFile::isFailed, BatchFile::getReason)
         .containsExactly(tuple("b.pdf", true, "AI down"));

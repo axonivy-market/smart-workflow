@@ -93,7 +93,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
    - **Read all** sends all listed files, when there are at least two. Each file is read on its own and gives one object.
    - The **x** next to a file removes it.
 3. The files that are sent appear in the chat as a message of the user.
-4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file.
+4. When the AI is done, the chat answers once, for example "Processed 3 file(s)", with a card for each file. A card opens the details of its file: its name and size, and the extracted data, or the reason why the file could not be read.
 
 The object of each file is set as soon as that file was read, so a form can fill up while the other files are still being read.
 

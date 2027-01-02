@@ -97,8 +97,8 @@ class TestChatbotUtils {
   @Test
   void toAgentQuery_uploadedDocuments_areNamedButNotIncluded() {
     var batch = new ChatbotFileBatch(List.of(pdf("invoice.pdf"), pdf("scan.pdf")));
-    batch.markRead();
-    batch.markRead();
+    batch.markRead("{\"invoiceNumber\":\"INV-1\"}");
+    batch.markRead("");
     var files = SmartWorkflowMessage.userFiles(batch);
     var history = List.of(
         files,
@@ -111,8 +111,9 @@ class TestChatbotUtils {
         .extracting(turn -> turn.get("content").asString())
         .containsExactly(files.getContent(), "Processed 2 file(s)\n• invoice.pdf\n• scan.pdf");
     assertThat(turns.toString())
-        .as("no document reaches the chat agent")
-        .doesNotContain("PDF-");
+        .as("neither the document nor its extracted data reach the chat agent")
+        .doesNotContain("PDF-")
+        .doesNotContain("INV-1");
   }
 
   private static ChatbotFile pdf(String name) {

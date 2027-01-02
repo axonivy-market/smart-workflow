@@ -20,9 +20,14 @@ public final class ChatbotFileBatch implements Serializable {
     private final ChatbotFile file;
     private FileStatus status = FileStatus.WAITING;
     private String reason = "";
+    private String extractedData = "";
 
     private BatchFile(ChatbotFile file) {
       this.file = file;
+    }
+
+    public String getId() {
+      return file.getId();
     }
 
     public String getName() {
@@ -43,6 +48,10 @@ public final class ChatbotFileBatch implements Serializable {
 
     public String getReason() {
       return reason;
+    }
+
+    public String getExtractedData() {
+      return extractedData;
     }
   }
 
@@ -65,8 +74,11 @@ public final class ChatbotFileBatch implements Serializable {
     return current().map(batchFile -> batchFile.file);
   }
 
-  public void markRead() {
-    current().ifPresent(batchFile -> finish(batchFile, FileStatus.READ));
+  public void markRead(String extractedData) {
+    current().ifPresent(batchFile -> {
+      batchFile.extractedData = extractedData;
+      finish(batchFile, FileStatus.READ);
+    });
   }
 
   public void markFailed(String reason) {
