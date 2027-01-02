@@ -25,7 +25,7 @@ public class ChatbotPage {
     String ATTACH = ".chatbot .chatbot-attach";
     String UPLOAD = ".chatbot .chatbot-upload input[type='file']";
     String ATTACHMENTS = ".chatbot-attachment";
-    String SEND_FILE = ".chatbot-send-file";
+    String READ_FILE = ".chatbot-read-file";
     String REMOVE_FILE = ".chatbot-remove-file";
     String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
   }
@@ -96,7 +96,7 @@ public class ChatbotPage {
   }
 
   public void read(String fileName) {
-    attachment(fileName).$(Css.SEND_FILE).click();
+    attachment(fileName).$(Css.READ_FILE).click();
   }
 
   public void remove(String fileName) {
