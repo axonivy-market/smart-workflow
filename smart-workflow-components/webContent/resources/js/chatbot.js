@@ -35,16 +35,13 @@ var AiChatbot = (function() {
     };
   }
 
-  /* mixins, which call back to findParts and isBusy */
-  var chatbot = Object.assign({ findParts: findParts, isBusy: isBusy }, AiChatbotFileDrop);
-
   /* called by Chatbot.xhtml on every render; safe to call repeatedly */
   function init(chat) {
     setHeight(chat);
     autoGrow(chat.input);
     updateSendButton(chat);
     refreshThread(chat);
-    chatbot.enableFileDrop(chat);
+    enableFileDrop(chat);
     enableFileDetails(chat);
   }
 
@@ -233,19 +230,19 @@ var AiChatbot = (function() {
     scrollToBottom(chat);
   }
 
-  function sendFile(chat, fileId) {
-    runSendCommand(chat, 'sendFile', [{ name: 'fileId', value: fileId }]);
+  function readFile(chat, fileId) {
+    runReadCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
   }
 
-  function sendAllFiles(chat) {
-    runSendCommand(chat, 'sendAllFiles');
+  function readAllFiles(chat) {
+    runReadCommand(chat, 'readAllFiles');
   }
 
   function setReadingFiles(chat, reading) {
     chat.root.classList.toggle('chatbot-reading-files', reading);
   }
 
-  function runSendCommand(chat, command, params) {
+  function runReadCommand(chat, command, params) {
     if (isBusy(chat)) { return; }
     // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
@@ -254,7 +251,7 @@ var AiChatbot = (function() {
     runCommand(chat, command, params);
   }
 
-  function afterSendFile(chat, args) {
+  function afterReadFile(chat, args) {
     // the file is no longer attached, or the request failed
     if (args?.accepted !== true) {
       setReadingFiles(chat, false);
@@ -280,6 +277,56 @@ var AiChatbot = (function() {
   function toggleMoreFiles(button) {
     var open = button.closest('.chatbot-file-cards').classList.toggle('chatbot-file-cards-open');
     button.setAttribute('aria-expanded', String(open));
+  }
+
+  /* drag and drop: files dropped on a chatbot are attached */
+
+  /* once per root: ajax updates replace only its parts */
+  function enableFileDrop(chat) {
+    var dropTarget = chat.root.querySelector('.chatbot-drop');
+    if (!dropTarget || chat.root.hasAttribute('data-file-drop-enabled')) { return; }
+    chat.root.setAttribute('data-file-drop-enabled', 'true');
+
+    // a drag enters the next element before it leaves the last one
+    var lastEntered;
+    chat.root.addEventListener('dragenter', function(event) {
+      if (!isFileDrag(event)) { return; }
+      event.preventDefault();
+      lastEntered = event.target;
+      showDropTarget(chat, true);
+    });
+    chat.root.addEventListener('dragleave', function(event) {
+      if (event.target === lastEntered) { showDropTarget(chat, false); }
+    });
+    dropTarget.addEventListener('dragover', function(event) {
+      if (!isFileDrag(event)) { return; }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = isBusy(chat) ? 'none' : 'copy';
+    });
+    dropTarget.addEventListener('drop', function(event) {
+      if (!isFileDrag(event)) { return; }
+      event.preventDefault();
+      showDropTarget(chat, false);
+      if (!isBusy(chat)) {
+        // ajax updates may have replaced the file input
+        uploadDroppedFiles(findParts(chat.root.id), event.dataTransfer.files);
+      }
+    });
+  }
+
+  function isFileDrag(event) {
+    return event.dataTransfer?.types.includes('Files');
+  }
+
+  function showDropTarget(chat, shown) {
+    chat.root.classList.toggle('chatbot-dragging', shown);
+  }
+
+  /* uploads like a choice in the file dialog */
+  function uploadDroppedFiles(chat, files) {
+    if (!files || files.length === 0) { return; }
+    chat.fileInput.files = files;
+    chat.fileInput.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   /* file details */
@@ -404,26 +451,26 @@ var AiChatbot = (function() {
   return {
     afterAnswer: withChat(afterAnswer),
     afterOpenFile: withChat(afterOpenFile),
-    closeFile: withChat(closeFile),
-    openFile: function(clientId, fileId, card) {
-      var chat = findParts(clientId);
-      if (chat) { openFile(chat, fileId, card); }
-    },
+    afterReadFile: withChat(afterReadFile),
     afterRetry: withChat(afterRetry),
     afterSend: withChat(afterSend),
-    afterSendFile: withChat(afterSendFile),
     afterUpload: withChat(afterUpload),
+    closeFile: withChat(closeFile),
     copyAnswer: copyAnswer,
     handleInput: handleInput,
     handleKeyDown: handleKeyDown,
     init: withChat(init),
+    openFile: function(clientId, fileId, card) {
+      var chat = findParts(clientId);
+      if (chat) { openFile(chat, fileId, card); }
+    },
     pickFiles: withChat(pickFiles),
+    readAllFiles: withChat(readAllFiles),
+    readFile: withChat(readFile),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
     toggleMoreFiles: toggleMoreFiles,
     retryRequest: withChat(retryRequest),
-    sendAllFiles: withChat(sendAllFiles),
-    sendFile: withChat(sendFile),
     uploadStarted: withChat(uploadStarted)
   };
 }());

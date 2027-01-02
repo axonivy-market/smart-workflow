@@ -37,7 +37,6 @@
 <cc:implementation>
   <ui:param name="uploadEnabled" value="#{cc.getValueExpression('extractTo') != null}" />
   <h:outputStylesheet library="css" name="chatbot.css" />
-  <h:outputScript library="js" name="chatbot-drop.js" target="body" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
 
   <div id="#{cc.clientId}" class="chatbot relative flex flex-column overflow-hidden"
@@ -128,12 +127,12 @@
           oncomplete="AiChatbot.afterUpload('#{cc.clientId}');" />
       </div>
 
-      <p:remoteCommand name="#{cc.id}_sendFile"
-        action="#{cc.attrs.managedBean.sendFile(param.fileId)}" process="@this" update="thread attachments" global="false"
-        oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
-      <p:remoteCommand name="#{cc.id}_sendAllFiles"
-        action="#{cc.attrs.managedBean.sendAllFiles}" process="@this" update="thread attachments" global="false"
-        oncomplete="AiChatbot.afterSendFile('#{cc.clientId}', args);" />
+      <p:remoteCommand name="#{cc.id}_readFile"
+        action="#{cc.attrs.managedBean.readFile(param.fileId)}" process="@this" update="thread attachments" global="false"
+        oncomplete="AiChatbot.afterReadFile('#{cc.clientId}', args);" />
+      <p:remoteCommand name="#{cc.id}_readAllFiles"
+        action="#{cc.attrs.managedBean.readAllFiles}" process="@this" update="thread attachments" global="false"
+        oncomplete="AiChatbot.afterReadFile('#{cc.clientId}', args);" />
       <p:remoteCommand name="#{cc.id}_removeFile"
         action="#{cc.attrs.managedBean.removeFile(param.fileId)}" process="@this" update="attachments" global="false" />
       <p:remoteCommand name="#{cc.id}_showExtracted" rendered="#{not empty cc.attrs.extractUpdate}"
