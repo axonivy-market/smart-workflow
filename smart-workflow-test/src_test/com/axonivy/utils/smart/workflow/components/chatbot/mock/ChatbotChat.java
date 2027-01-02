@@ -4,13 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.axonivy.utils.ai.mock.MockOpenAI;
+import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
+import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
+import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
+import ch.ivyteam.ivy.environment.AppFixture;
 import jakarta.ws.rs.core.Response;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 public class ChatbotChat {
+
+  public static final String CIRCUIT_BREAKER_ENABLED = "AI.CircuitBreaker.Enabled";
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -19,6 +25,14 @@ public class ChatbotChat {
 
   private ChatbotChat(List<String> answers) {
     this.answers = answers;
+  }
+
+  public static void useMockAi(AppFixture fixture, String mockName) {
+    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl(mockName));
+    fixture.var(OpenAiConf.API_KEY, "");
+    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
+    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
+    fixture.var(CIRCUIT_BREAKER_ENABLED, "false");
   }
 
   public static ChatbotChat answering(String... answers) {

@@ -1,5 +1,6 @@
 package com.axonivy.utils.smart.workflow.components.chatbot;
 
+import static com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat.CIRCUIT_BREAKER_ENABLED;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.JPEG;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PDF;
 import static com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments.PNG;
@@ -13,7 +14,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -30,18 +30,16 @@ import org.primefaces.model.file.UploadedFiles;
 
 import com.axonivy.utils.ai.Invoice;
 import com.axonivy.utils.ai.mock.MockOpenAI;
-import com.axonivy.utils.smart.workflow.client.OpenAiTestClient;
-import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.bean.ChatbotBean.ClientParam;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.MessageRole;
 import com.axonivy.utils.smart.workflow.components.chatbot.message.SmartWorkflowMessage;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.InvoiceForm;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.RecordingChatbotBean;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.SampleDocuments;
 import com.axonivy.utils.smart.workflow.components.chatbot.upload.ChatbotFile;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.guardrails.GuardrailCollector;
-import com.axonivy.utils.smart.workflow.model.openai.internal.OpenAiServiceConnector.OpenAiConf;
 
 import ch.ivyteam.ivy.environment.AppFixture;
 import ch.ivyteam.test.RestResourceTest;
@@ -56,33 +54,16 @@ class TestChatbotUpload {
 
   private static final String UNSUPPORTED_TYPE = "PDF, PNG, JPG, JPEG";
   private static final String CONTENT_MISMATCH = "match its file type";
-  private static final String CIRCUIT_BREAKER_ENABLED = "AI.CircuitBreaker.Enabled";
   private static final String INSTRUCTIONS = "totalAmount is the gross total including tax.";
 
-  private final Map<String, Object> clientParams = new HashMap<>();
-  private final InvoiceForm form = new InvoiceForm();
+  private final RecordingChatbotBean bean = new RecordingChatbotBean();
+  private final Map<String, Object> clientParams = bean.clientParams();
+  private final InvoiceForm form = bean.form();
   private final RecordingListener listener = new RecordingListener(form);
-  private ChatbotBean bean;
 
   @BeforeEach
   void setup(AppFixture fixture) {
-    fixture.var(OpenAiConf.BASE_URL, OpenAiTestClient.localMockApiUrl("chatbot-upload"));
-    fixture.var(OpenAiConf.API_KEY, "");
-    fixture.var(GuardrailCollector.DEFAULT_INPUT_GUARDRAILS, "");
-    fixture.var(GuardrailCollector.DEFAULT_OUTPUT_GUARDRAILS, "");
-    fixture.var(CIRCUIT_BREAKER_ENABLED, "false");
-
-    bean = new ChatbotBean() {
-      @Override
-      protected void reportToClient(String clientParam, Object value) {
-        clientParams.put(clientParam, value);
-      }
-
-      @Override
-      protected ELContext elContext() {
-        return form.elContext();
-      }
-    };
+    ChatbotChat.useMockAi(fixture, "chatbot-upload");
   }
 
   /* upload */
