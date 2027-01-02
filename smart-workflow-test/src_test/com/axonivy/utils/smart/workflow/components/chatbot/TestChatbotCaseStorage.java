@@ -63,7 +63,7 @@ class TestChatbotCaseStorage {
     bean.getAttachments().stream()
         .filter(file -> file.getName().equals(fileName))
         .findFirst()
-        .ifPresent(file -> bean.sendFile(file.getId()));
+        .ifPresent(file -> bean.readFile(file.getId()));
     bean.answer(null, null, bean.form().expression("invoice"), null, null);
   }
 }

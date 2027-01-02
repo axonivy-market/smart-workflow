@@ -188,13 +188,13 @@ class TestChatbotUpload {
     assertThat(new ch.ivyteam.ivy.scripting.objects.File("chatbot/" + removedId, true).getJavaFile()).doesNotExist();
   }
 
-  /* send */
+  /* start reading */
 
   @Test
-  void sendFile_showsFileAsUserMessage() {
+  void readFile_showsFileAsUserMessage() {
     upload(file("invoice.pdf", PDF), file("scan.png", PNG));
 
-    bean.sendFile(attachment("invoice.pdf").getId());
+    bean.readFile(attachment("invoice.pdf").getId());
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getAttachments()).extracting(ChatbotFile::getName).containsExactly("scan.png");
@@ -204,10 +204,10 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendFile_unknownFile_isRejected() {
+  void readFile_unknownFile_isRejected() {
     upload(file("invoice.pdf", PDF));
 
-    bean.sendFile("unknown");
+    bean.readFile("unknown");
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getChatHistory()).isEmpty();
@@ -219,7 +219,7 @@ class TestChatbotUpload {
   @Test
   void answer_extractsFile_fillsForm_callsListener_reportsReadFile() {
     var ai = ChatbotChat.answering(invoiceJson("INV-101"));
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
 
     extract();
 
@@ -259,7 +259,7 @@ class TestChatbotUpload {
   @MethodSource("acceptedFormats")
   void answer_everyAcceptedFormat_reachesTheAi(String fileName, byte[] content) {
     var ai = ChatbotChat.answering(invoiceJson("INV-102"));
-    send(fileName, content);
+    startReading(fileName, content);
 
     extract();
 
@@ -282,7 +282,7 @@ class TestChatbotUpload {
   @Test
   void answer_withoutListener_fillsForm() {
     ChatbotChat.answering(invoiceJson("INV-104"));
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression("invoice"), null, null);
 
@@ -313,7 +313,7 @@ class TestChatbotUpload {
       AppFixture fixture) {
     fixture.var(variable, value);
     ai.run();
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
 
     extract();
 
@@ -328,7 +328,7 @@ class TestChatbotUpload {
   void answer_propertyOrListenerFails_dropsFile(String property, int aiRequests) {
     var ai = ChatbotChat.answering(invoiceJson("INV-107"));
     listener.failure = new IllegalStateException("the host dialog failed");
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
 
     bean.answer(null, null, form.expression(property), null, listener);
 
@@ -349,7 +349,7 @@ class TestChatbotUpload {
   @Test
   void question_afterFile_isAnsweredByChatAgent() {
     ChatbotChat.answering(invoiceJson("INV-1"), "It is in the form.");
-    send("invoice.pdf", PDF);
+    startReading("invoice.pdf", PDF);
     extract();
 
     bean.setUserMessage("Where is the data?");
@@ -360,9 +360,9 @@ class TestChatbotUpload {
     assertThat(listener.invoices).hasSize(1);
   }
 
-  private void send(String fileName, byte[] content) {
+  private void startReading(String fileName, byte[] content) {
     upload(file(fileName, content));
-    bean.sendFile(attachment(fileName).getId());
+    bean.readFile(attachment(fileName).getId());
   }
 
   private void upload(UploadedFile... files) {
