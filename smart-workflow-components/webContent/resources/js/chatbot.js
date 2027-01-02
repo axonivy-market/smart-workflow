@@ -229,18 +229,18 @@ var AiChatbot = (function() {
   }
 
   function readFile(chat, fileId) {
-    runSendCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
+    runReadCommand(chat, 'readFile', [{ name: 'fileId', value: fileId }]);
   }
 
-  function sendAllFiles(chat) {
-    runSendCommand(chat, 'sendAllFiles');
+  function readAllFiles(chat) {
+    runReadCommand(chat, 'readAllFiles');
   }
 
   function setReadingFiles(chat, reading) {
     chat.root.classList.toggle('chatbot-reading-files', reading);
   }
 
-  function runSendCommand(chat, command, params) {
+  function runReadCommand(chat, command, params) {
     if (isBusy(chat)) { return; }
     // busy at once, so that no second file is sent
     chat.requestError.hidden = true;
@@ -371,12 +371,12 @@ var AiChatbot = (function() {
     handleKeyDown: handleKeyDown,
     init: withChat(init),
     pickFiles: withChat(pickFiles),
+    readAllFiles: withChat(readAllFiles),
     readFile: withChat(readFile),
     removeFile: withChat(removeFile),
     requestFailed: withChat(requestFailed),
     toggleMoreFiles: toggleMoreFiles,
     retryRequest: withChat(retryRequest),
-    sendAllFiles: withChat(sendAllFiles),
     uploadStarted: withChat(uploadStarted)
   };
 }());

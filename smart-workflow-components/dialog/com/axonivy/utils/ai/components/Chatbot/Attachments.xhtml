@@ -21,9 +21,9 @@
       </ui:repeat>
       <!-- read all -->
       <ui:fragment rendered="#{chat.attachments.size() ge 2}">
-        <button type="button" class="chatbot-send-all-files chatbot-text-button chatbot-icon-button align-self-end align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
+        <button type="button" class="chatbot-read-all-files chatbot-text-button chatbot-icon-button align-self-end align-items-center gap-1 py-1 px-2 border-round text-primary font-semibold"
           title="#{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFilesTitle')}"
-          onclick="AiChatbot.sendAllFiles('#{chatId}');">
+          onclick="AiChatbot.readAllFiles('#{chatId}');">
           <i class="ti ti-files" aria-hidden="true" />
           #{ivy.cms.co('/Dialogs/com/axonivy/utils/ai/components/Chatbot/ReadAllFiles')} (#{chat.attachments.size()})
         </button>

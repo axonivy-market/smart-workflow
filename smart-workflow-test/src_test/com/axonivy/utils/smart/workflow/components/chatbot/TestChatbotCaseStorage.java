@@ -43,7 +43,7 @@ class TestChatbotCaseStorage {
   void readAll_storesEachFileOnceItIsRead_andNoFailedFile() {
     ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice");
     upload("invoice.pdf", "failed.pdf");
-    bean.sendAllFiles();
+    bean.readAllFiles();
 
     answer();
 

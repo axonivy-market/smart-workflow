@@ -217,8 +217,8 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendAllFiles_withoutFiles_isRejected() {
-    bean.sendAllFiles();
+  void readAllFiles_withoutFiles_isRejected() {
+    bean.readAllFiles();
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);
     assertThat(bean.getChatHistory()).isEmpty();
@@ -358,11 +358,11 @@ class TestChatbotUpload {
   /* read all */
 
   @Test
-  void sendAllFiles_showsFilesInOneMessage_readsThemOneByOne() {
+  void readAllFiles_showsFilesInOneMessage_readsThemOneByOne() {
     var ai = ChatbotChat.answering(invoiceJson("INV-1"), invoiceJson("INV-2"), invoiceJson("INV-3"));
     upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
 
-    bean.sendAllFiles();
+    bean.readAllFiles();
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, true);
     assertThat(bean.getAttachments()).isEmpty();
@@ -387,11 +387,11 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendAllFiles_failedFile_isReportedAndDropped() {
+  void readAllFiles_failedFile_isReportedAndDropped() {
     ChatbotChat.answering(invoiceJson("INV-1"), "not an invoice", invoiceJson("INV-3"));
     upload(file("first.pdf", PDF), file("second.png", PNG), file("third.jpg", JPEG));
 
-    bean.sendAllFiles();
+    bean.readAllFiles();
     assertThat(extractWhileNextFileIsPending()).as("a failure does not stop the others").isEqualTo(3);
 
     assertThat(bean.getError()).as("the report tells about the failure").isNull();
@@ -409,13 +409,13 @@ class TestChatbotUpload {
   }
 
   @Test
-  void sendFiles_whileReading_isRejected() {
+  void readFiles_whileReading_isRejected() {
     ChatbotChat.answering(invoiceJson("INV-1"));
     upload(file("first.pdf", PDF), file("second.png", PNG));
-    bean.sendAllFiles();
+    bean.readAllFiles();
     upload(file("third.jpg", JPEG));
 
-    bean.sendAllFiles();
+    bean.readAllFiles();
     bean.readFile(attachment("third.jpg").getId());
 
     assertThat(clientParams).containsEntry(ClientParam.ACCEPTED, false);

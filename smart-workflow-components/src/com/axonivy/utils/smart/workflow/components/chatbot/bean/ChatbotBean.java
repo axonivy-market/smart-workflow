@@ -120,7 +120,7 @@ public class ChatbotBean implements Serializable {
     startReading(attachments.removeFromList(id).stream().toList());
   }
 
-  public void sendAllFiles() {
+  public void readAllFiles() {
     if (isReadingFiles()) {
       reportAccepted(false);
       return;

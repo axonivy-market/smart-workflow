@@ -28,7 +28,7 @@ public class ChatbotPage {
     String ATTACHMENTS = ".chatbot-attachment";
     String READ_FILE = ".chatbot-read-file";
     String REMOVE_FILE = ".chatbot-remove-file";
-    String SEND_ALL_FILES = ".chatbot .chatbot-send-all-files";
+    String READ_ALL_FILES = ".chatbot .chatbot-read-all-files";
     String UPLOAD_NOTICES = ".chatbot .chatbot-upload-notice";
   }
 
@@ -88,7 +88,7 @@ public class ChatbotPage {
   }
 
   public SelenideElement readAllFiles() {
-    return $(Css.SEND_ALL_FILES);
+    return $(Css.READ_ALL_FILES);
   }
 
   public ElementsCollection uploadNotices() {
