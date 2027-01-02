@@ -21,6 +21,7 @@ import com.axonivy.utils.smart.workflow.components.chatbot.utils.ChatbotUtils;
 import com.axonivy.utils.smart.workflow.components.constants.ChatbotConstant;
 import com.axonivy.utils.smart.workflow.components.service.IvyDocumentService;
 
+import ch.ivyteam.ivy.environment.Ivy;
 import ch.ivyteam.ivy.workflow.ICase;
 import jakarta.el.ELContext;
 import jakarta.el.MethodExpression;
@@ -33,6 +34,8 @@ import jakarta.inject.Named;
 @ViewScoped
 public class ChatbotBean implements Serializable {
   private static final long serialVersionUID = 1L;
+
+  private static final String DROP_HINT_URI = "/Dialogs/com/axonivy/utils/ai/components/Chatbot/DropHint";
 
   public interface ClientParam {
     String ACCEPTED = "accepted";
@@ -85,6 +88,11 @@ public class ChatbotBean implements Serializable {
 
   public List<String> getUploadNotices() {
     return attachments.getNotices();
+  }
+
+  public String getDropHint() {
+    return Ivy.cms().co(DROP_HINT_URI,
+        List.of(ChatbotUtils.displaySupportedFileTypes(), ChatbotConstant.MAX_FILE_SIZE_MB));
   }
 
   public void uploadFiles(FilesUploadEvent event) {

@@ -32,6 +32,9 @@ Dialogs:
               ExtractGuardrailMessage: El archivo {0} no superó un control de seguridad, por lo que sus datos no se utilizan.
               UploadRejectedMessage: El archivo {0} no se adjuntó. Puede adjuntar como máximo {1} archivos de tipo {2}, de hasta {3} MB cada uno y {4} MB en total.
               NoFilesAttachedMessage: No se adjuntó ningún archivo.
+              DropTitle: Suelte los archivos para adjuntarlos
+              DropHint: '{0} · de {1} MB como máximo cada uno'
+              DropBusy: El chat está ocupado. Vuelva a intentarlo más tarde.
               UploadContentMismatchMessage: El archivo {0} no se adjuntó porque su contenido no coincide con su tipo de archivo.
               ReadingWaiting: En espera
               ReadingInProgress: Leyendo...

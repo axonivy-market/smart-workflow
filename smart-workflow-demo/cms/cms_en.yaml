@@ -17,7 +17,7 @@ Dialogs:
                 DownloadDemoDocuments: Download demo documents
                 DueDate: Due date
                 Duration: Duration
-                IntroStepAttach: Attach an invoice.
+                IntroStepAttach: Drop or attach an invoice.
                 IntroStepDetails: Read the item documents, then click an item for its details.
                 IntroStepRead: Click Read to fill in the form.
                 IntroTitle: Let's read your invoices

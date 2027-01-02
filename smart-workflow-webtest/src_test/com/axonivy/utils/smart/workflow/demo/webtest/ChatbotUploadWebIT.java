@@ -84,7 +84,7 @@ class ChatbotUploadWebIT implements LoginFixture, MockAiFixture {
     mockAi(always().thenAnswer("Noted."));
     openChatbot();
 
-    chatbot.intro().shouldBe(visible).shouldHave(text("Let's read your invoices"), text("Attach an invoice."));
+    chatbot.intro().shouldBe(visible).shouldHave(text("Let's read your invoices"), text("Drop or attach an invoice."));
     $("[id$=':downloadDemoDocuments']").shouldBe(visible);
 
     chatbot.ask("Hello");

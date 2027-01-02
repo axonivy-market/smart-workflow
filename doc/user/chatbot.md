@@ -65,7 +65,7 @@ For more than a text, such as steps or a button, put the content into the `intro
   extractTo="#{data.invoice}" extractUpdate="@(.invoice-data)">
   <f:facet name="intro">
     <ol>
-      <li>Attach an invoice.</li>
+      <li>Drop or attach an invoice.</li>
       <li>Click Read to fill in the form.</li>
     </ol>
   </f:facet>
@@ -87,7 +87,7 @@ Users can upload a document in the chat, for example an invoice or a filled-in f
 
 ### What the user does
 
-1. The user selects the paperclip button and chooses one or several files. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
+1. The user selects the paperclip button and chooses one or several files, or drags them from the computer onto the chat. The files are uploaded and listed above the message box. Nothing is sent to the AI yet.
 2. The user decides what the AI reads:
    - **Read** next to a file sends that one file.
    - **Read all** sends all listed files, when there are at least two. Each file is read on its own and gives one object.

@@ -41,6 +41,7 @@ var AiChatbot = (function() {
     autoGrow(chat.input);
     updateSendButton(chat);
     refreshThread(chat);
+    enableFileDrop(chat);
   }
 
   function setHeight(chat) {
@@ -275,6 +276,56 @@ var AiChatbot = (function() {
   function toggleMoreFiles(button) {
     var open = button.closest('.chatbot-file-cards').classList.toggle('chatbot-file-cards-open');
     button.setAttribute('aria-expanded', String(open));
+  }
+
+  /* drag and drop: files dropped on a chatbot are attached */
+
+  /* once per root: ajax updates replace only its parts */
+  function enableFileDrop(chat) {
+    var dropTarget = chat.root.querySelector('.chatbot-drop');
+    if (!dropTarget || chat.root.hasAttribute('data-file-drop-enabled')) { return; }
+    chat.root.setAttribute('data-file-drop-enabled', 'true');
+
+    // a drag enters the next element before it leaves the last one
+    var lastEntered;
+    chat.root.addEventListener('dragenter', function(event) {
+      if (!isFileDrag(event)) { return; }
+      event.preventDefault();
+      lastEntered = event.target;
+      showDropTarget(chat, true);
+    });
+    chat.root.addEventListener('dragleave', function(event) {
+      if (event.target === lastEntered) { showDropTarget(chat, false); }
+    });
+    dropTarget.addEventListener('dragover', function(event) {
+      if (!isFileDrag(event)) { return; }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = isBusy(chat) ? 'none' : 'copy';
+    });
+    dropTarget.addEventListener('drop', function(event) {
+      if (!isFileDrag(event)) { return; }
+      event.preventDefault();
+      showDropTarget(chat, false);
+      if (!isBusy(chat)) {
+        // ajax updates may have replaced the file input
+        uploadDroppedFiles(findParts(chat.root.id), event.dataTransfer.files);
+      }
+    });
+  }
+
+  function isFileDrag(event) {
+    return event.dataTransfer?.types.includes('Files');
+  }
+
+  function showDropTarget(chat, shown) {
+    chat.root.classList.toggle('chatbot-dragging', shown);
+  }
+
+  /* uploads like a choice in the file dialog */
+  function uploadDroppedFiles(chat, files) {
+    if (!files || files.length === 0) { return; }
+    chat.fileInput.files = files;
+    chat.fileInput.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   /* message thread */

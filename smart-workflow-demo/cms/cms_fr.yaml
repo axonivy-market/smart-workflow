@@ -17,7 +17,7 @@ Dialogs:
                 DownloadDemoDocuments: Télécharger les documents de démonstration
                 DueDate: Date d'échéance
                 Duration: Durée
-                IntroStepAttach: Joignez une facture.
+                IntroStepAttach: Déposez ou joignez une facture.
                 IntroStepDetails: Lisez les documents des articles, puis cliquez sur un article pour voir ses détails.
                 IntroStepRead: Cliquez sur Lire pour remplir le formulaire.
                 IntroTitle: Lisons vos factures

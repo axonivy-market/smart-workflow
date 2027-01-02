@@ -32,6 +32,9 @@ Dialogs:
               ExtractGuardrailMessage: Le fichier {0} n'a pas passé un contrôle de sécurité, ses données ne sont donc pas utilisées.
               UploadRejectedMessage: Le fichier {0} n'a pas été joint. Vous pouvez joindre jusqu'à {1} fichiers de type {2}, de {3} Mo maximum chacun et de {4} Mo au total.
               NoFilesAttachedMessage: Aucun fichier n'a été joint.
+              DropTitle: Déposez les fichiers pour les joindre
+              DropHint: '{0} · {1} Mo au maximum par fichier'
+              DropBusy: Le chat est occupé. Réessayez plus tard.
               UploadContentMismatchMessage: Le fichier {0} n'a pas été joint, car son contenu ne correspond pas à son type de fichier.
               ReadingWaiting: En attente
               ReadingInProgress: Lecture...
