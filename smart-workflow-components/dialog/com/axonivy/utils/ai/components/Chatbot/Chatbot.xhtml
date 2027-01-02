@@ -37,7 +37,6 @@
 <cc:implementation>
   <ui:param name="uploadEnabled" value="#{cc.getValueExpression('extractTo') != null}" />
   <h:outputStylesheet library="css" name="chatbot.css" />
-  <h:outputScript library="js" name="chatbot-drop.js" target="body" />
   <h:outputScript library="js" name="chatbot.js" target="body" />
 
   <div id="#{cc.clientId}" class="chatbot relative flex flex-column overflow-hidden"
