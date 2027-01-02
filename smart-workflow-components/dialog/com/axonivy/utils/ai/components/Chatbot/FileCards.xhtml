@@ -4,7 +4,7 @@
     <ui:repeat value="#{files}" var="file" varStatus="status">
       <div class="chatbot-file-card #{file.failed ? 'chatbot-file-card-failed' : ''} #{status.index ge 2 ? 'chatbot-file-card-more' : ''} flex align-items-center gap-2 w-full py-1 px-2 border-1 border-round"
         title="#{file.reason}">
-        <i class="#{file.failed ? 'ti ti-alert-circle' : fileDisplayBean.icon(file.name)} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
+        <i class="#{fileDisplayBean.readingIcon(file.name, file.status)} chatbot-file-icon flex-none text-lg" aria-hidden="true" />
         <h:outputText value="#{file.name}" styleClass="flex-1 min-w-0 white-space-nowrap overflow-hidden text-overflow-ellipsis" />
         <span class="flex-none text-sm text-color-secondary white-space-nowrap">#{fileDisplayBean.displaySize(file.size)}</span>
       </div>
