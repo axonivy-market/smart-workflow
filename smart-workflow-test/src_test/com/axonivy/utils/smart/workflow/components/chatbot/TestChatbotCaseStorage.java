@@ -13,8 +13,8 @@ import org.primefaces.event.FilesUploadEvent;
 import org.primefaces.model.file.UploadedFile;
 import org.primefaces.model.file.UploadedFiles;
 
-import com.axonivy.utils.smart.workflow.components.chatbot.TestChatbotUpload.ChosenFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChatbotChat;
+import com.axonivy.utils.smart.workflow.components.chatbot.mock.ChosenFile;
 import com.axonivy.utils.smart.workflow.components.chatbot.mock.RecordingChatbotBean;
 
 import ch.ivyteam.ivy.environment.AppFixture;
